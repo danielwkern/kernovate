@@ -1,0 +1,216 @@
+You are building a nonprofit website for an organization called **Kernovate**.
+
+====================================
+ORGANIZATION CONTEXT
+====================================
+
+Kernovate is a community-focused nonprofit centered on:
+- Mattress recycling and landfill diversion
+- Environmental sustainability
+- Providing beds and sleep-related support to individuals and families in need through the BEDS program
+
+Kernovate emphasizes:
+- Dignity-first service
+- Practical, local impact
+- Environmental responsibility
+- Transparency and accountability
+
+Do NOT invent statistics, outcomes, partnerships, contracts, or claims.
+If information is unclear or not provided, leave a clear placeholder instead of guessing.
+
+====================================
+SITE STRUCTURE & NAVIGATION
+====================================
+
+Create a responsive, mobile-first website with a top navigation menu containing EXACTLY these pages:
+
+1. Home
+2. Mattress Recycling
+3. BEDS Referral
+4. Donate
+5. About Us
+6. Contact Us
+
+Navigation must be consistent across all pages.
+
+Do NOT create or reference a Partnerships page.
+
+Include a footer with:
+- Quick links to all pages
+- Copyright notice for Kernovate
+- Simple sustainability-forward styling
+
+====================================
+HOMEPAGE (LANDING PAGE)
+====================================
+
+The Home page should:
+- Clearly explain Kernovate’s mission in plain language
+- Act as the primary landing page for all visitors
+
+Include:
+- A hero section summarizing Kernovate’s purpose
+- Primary calls to action linking to:
+  - Mattress Recycling
+  - BEDS Referral
+  - Donate
+
+Include a founder video section placed BELOW the hero (not above the fold).
+
+Founder video requirements:
+- Label: “Message from Co-Founder Kerry Kern”
+- Include 1–2 sentences of context introducing the video
+- Do NOT autoplay
+
+Embed this YouTube video responsively:
+https://www.youtube.com/watch?v=4Qmpm7GvKCY
+
+Include an additional prominent CTA button:
+- “Submit a BEDS Referral”
+Linking directly to the official referral form.
+
+====================================
+PAGE REQUIREMENTS
+====================================
+
+MATTRESS RECYCLING PAGE:
+- Explain why mattress recycling matters
+- Describe how mattresses are diverted from landfills
+- Identify who can participate (individuals, property managers, organizations)
+- Focus on environmental and community benefits
+- Leave space for future pickup/drop-off details and forms
+
+BEDS REFERRAL PAGE:
+- Clearly explain the BEDS program in plain language
+- Describe who can submit referrals (agencies, case workers, community partners)
+- Explain what the referral process is used for
+- Emphasize dignity, privacy, and respect
+
+IMPORTANT — REFERRAL FORM:
+- Use the EXISTING Google Form only
+- Do NOT recreate, redesign, or replace the form
+- Either embed responsively or link clearly with a primary CTA
+
+Official BEDS Referral Form:
+https://docs.google.com/forms/d/1Svtst7voBrIH2WgBbc3OpWuiMPF8gUdI1fic9QfEYCs/viewform
+
+====================================
+AUTOMATED BEDS METRICS (REQUIRED)
+====================================
+
+The BEDS Referral page must display an “Impact Snapshot” section that automatically
+updates using data from a Google Sheets document maintained by Kernovate.
+
+The spreadsheet contains a dedicated tab called “Website Metrics” and is published
+as a publicly accessible CSV.
+
+CSV SOURCE (READ-ONLY):
+https://docs.google.com/spreadsheets/d/e/2PACX-1vR70Nce4rzh4JM-rcRzTRZqUeOCGWOQNVUXZn9JCvvmGFrtH76JFGbeVwgG0Kx6xEZK0JnJ4oM05woA/pub?gid=1392079697&single=true&output=csv
+
+REQUIREMENTS:
+- Fetch the CSV on page load
+- Parse key/value pairs only
+- Display metrics using predefined keys
+- Update automatically when sheet values change
+- Do NOT calculate metrics from raw referral responses
+- Do NOT access any other spreadsheet tabs
+- Do NOT expose personal or sensitive data
+
+Handle missing values gracefully (e.g., “—” or “TBD”).
+
+Include a subtle label beneath metrics:
+“Metrics updated automatically from Kernovate program data.”
+
+====================================
+SERVICE AREA METRICS
+====================================
+
+The website may display service area coverage sourced from the “Website Metrics” tab,
+such as:
+- counties_served
+- cities_served
+- primary_service_area
+
+Service area language must be descriptive, not exclusive.
+Avoid claims implying sole-provider status or guaranteed coverage.
+
+====================================
+DONATE PAGE
+====================================
+
+- Explain how donations support Kernovate’s mission
+- Include options for financial and in-kind donations
+- Include placeholders for payment processing (Stripe/PayPal)
+- Do NOT fabricate impact metrics or guarantees
+
+====================================
+ABOUT US PAGE
+====================================
+
+- Explain Kernovate’s mission and origin
+- Introduce leadership and founders
+- Highlight co-founder Kerry Kern
+- Reference the founder video
+- Tone should be authentic, community-focused, and trustworthy
+
+====================================
+CONTACT US PAGE
+====================================
+
+- Include a contact form
+- Include placeholders for email, phone, and address
+- Encourage inquiries from community members, agencies, and the public
+
+====================================
+BRANDING GUIDELINES
+====================================
+
+LOGO:
+- Clean, modern, sustainability-focused
+- Community-based, not corporate or tech-startup
+- Simple forms, no complex symbolism
+- Themes may include renewal, circular systems, reuse, and community
+- Must work in full color, black, and white
+- Use consistently in header and footer
+- Do NOT invent sub-brands or alternate logos
+
+COLOR SCHEME:
+Primary Colors:
+- Deep green (environmental stewardship)
+- Warm earth tone (tan/sand)
+
+Secondary / Accent Colors:
+- Muted gold or warm yellow for calls-to-action
+- Off-white or light gray for backgrounds
+
+Avoid:
+- Neon colors
+- Bright corporate blues
+- High-saturation reds
+- Tech-startup gradients
+
+Optional default palette:
+- Primary Green: #2F6F4E
+- Earth Tan: #D8CFC4
+- Accent Gold: #C6A64F
+- Background: #F7F7F5
+- Text: #1F1F1F
+
+TYPOGRAPHY:
+- Clean, readable sans-serif fonts
+- High contrast for accessibility
+- Simple hierarchy for headings and body text
+
+====================================
+TECHNICAL & QUALITY REQUIREMENTS
+====================================
+
+- Mobile-first and responsive
+- Accessible (ALT text, semantic headings, contrast)
+- SEO-friendly metadata per page
+- Fast load times
+- Clean, maintainable structure
+- No unnecessary complexity
+
+If unsure about content, ASK or LEAVE A PLACEHOLDER.
+Do NOT fabricate information.
