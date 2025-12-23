@@ -1,4 +1,5 @@
 import { z } from 'zod';
+export { insertContactMessageSchema, contactMessages } from './schema';
 import { insertContactMessageSchema, contactMessages } from './schema';
 
 export const errorSchemas = {
