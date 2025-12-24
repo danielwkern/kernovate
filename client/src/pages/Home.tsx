@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { ArrowRight, Recycle, BedDouble, Heart, Play } from "lucide-react";
 import { SectionHeader } from "@/components/SectionHeader";
+import { HeroGraphic } from "@/components/HeroGraphic";
 
 export default function Home() {
   return (
@@ -53,15 +54,10 @@ export default function Home() {
               transition={{ duration: 0.8, delay: 0.2 }}
               className="relative hidden lg:block"
             >
-              {/* Using Unsplash image for sustainability/community theme */}
-              {/* sustainability community volunteering */}
-              <div className="relative rounded-3xl overflow-hidden shadow-2xl border-8 border-white">
-                <img 
-                  src="https://images.unsplash.com/photo-1593113598332-cd288d649433?w=800&q=80" 
-                  alt="Community volunteers" 
-                  className="w-full h-auto object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-primary/80 to-transparent flex items-end p-8">
+              {/* Custom SVG hero graphic - mattress recycling concept */}
+              <div className="relative rounded-3xl overflow-hidden shadow-2xl border-8 border-white bg-gradient-to-br from-secondary/40 via-background to-primary/10 aspect-square flex items-center justify-center">
+                <HeroGraphic />
+                <div className="absolute inset-0 bg-gradient-to-t from-primary/60 to-transparent flex items-end p-8">
                   <div className="text-white">
                     <p className="font-display font-bold text-2xl">Making a Difference</p>
                     <p className="opacity-90">One mattress at a time.</p>
