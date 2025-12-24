@@ -35,7 +35,7 @@ export default function About() {
                 It started with a simple observation: perfectly good mattresses were being thrown away while families just miles away were sleeping on the floor.
               </p>
               <p className="text-lg text-muted-foreground leading-relaxed">
-                Co-Founder Kerry Kern saw an opportunity to bridge this gap. What began as a small project in a garage has grown into a full-scale recycling and donation operation, partnering with local agencies, waste management facilities, and community organizations.
+                Founder Kerry Kern saw an opportunity to bridge this gap. What began as a small project in a garage has grown into a full-scale recycling and donation operation, partnering with local agencies, waste management facilities, and community organizations.
               </p>
             </section>
 
@@ -48,7 +48,7 @@ export default function About() {
                 </div>
                 <div>
                   <h3 className="font-bold text-xl text-primary">Kerry Kern</h3>
-                  <p className="text-accent font-medium mb-3">Co-Founder & Executive Director</p>
+                  <p className="text-accent font-medium mb-3">Founder & Executive Director</p>
                   <p className="text-muted-foreground text-sm leading-relaxed">
                     With over 20 years of experience in community organizing and logistics, Kerry leads Kernovate with passion and a hands-on approach. He believes that every item has value and every person deserves dignity.
                   </p>

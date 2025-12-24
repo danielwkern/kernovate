@@ -2,7 +2,6 @@ import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { ArrowRight, Recycle, BedDouble, Heart, Play } from "lucide-react";
 import { SectionHeader } from "@/components/SectionHeader";
-import { HeroGraphic } from "@/components/HeroGraphic";
 
 export default function Home() {
   return (
@@ -54,10 +53,14 @@ export default function Home() {
               transition={{ duration: 0.8, delay: 0.2 }}
               className="relative hidden lg:block"
             >
-              {/* Custom SVG hero graphic - mattress recycling concept */}
-              <div className="relative rounded-3xl overflow-hidden shadow-2xl border-8 border-white bg-gradient-to-br from-secondary/40 via-background to-primary/10 aspect-square flex items-center justify-center">
-                <HeroGraphic />
-                <div className="absolute inset-0 bg-gradient-to-t from-primary/60 to-transparent flex items-end p-8">
+              {/* Mattress delivery team image */}
+              <div className="relative rounded-3xl overflow-hidden shadow-2xl border-8 border-white">
+                <img 
+                  src="/hero-mattress.jpg" 
+                  alt="Team delivering mattresses" 
+                  className="w-full h-auto object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-primary/80 to-transparent flex items-end p-8">
                   <div className="text-white">
                     <p className="font-display font-bold text-2xl">Making a Difference</p>
                     <p className="opacity-90">One mattress at a time.</p>
@@ -73,7 +76,7 @@ export default function Home() {
       <section className="py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeader 
-            title="A Message from Our Co-Founder" 
+            title="A Message from Our Founder" 
             subtitle="Hear from Kerry Kern about why this mission matters to our community."
             centered
           />
@@ -83,7 +86,7 @@ export default function Home() {
               <iframe 
                 className="w-full h-full"
                 src="https://www.youtube.com/embed/4Qmpm7GvKCY?si=NoAutoplay" 
-                title="Message from Co-Founder Kerry Kern" 
+                title="Message from Founder Kerry Kern" 
                 frameBorder="0" 
                 allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
                 referrerPolicy="strict-origin-when-cross-origin" 
