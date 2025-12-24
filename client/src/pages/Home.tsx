@@ -21,7 +21,7 @@ export default function Home() {
             >
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white shadow-sm border border-border mb-6">
                 <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                <span className="text-sm font-medium text-muted-foreground">Serving Kern County</span>
+                <span className="text-sm font-medium text-muted-foreground">Serving Central Illinois</span>
               </div>
               <h1 className="font-display font-bold text-5xl md:text-6xl lg:text-7xl leading-[1.1] text-primary mb-6">
                 Recycle with <span className="text-accent">Purpose.</span> Give with <span className="text-accent">Heart.</span>
