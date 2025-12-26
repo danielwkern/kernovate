@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { Recycle, Facebook, Twitter, Instagram, Mail } from "lucide-react";
+import { Facebook, Twitter, Instagram, Mail } from "lucide-react";
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
@@ -9,14 +9,11 @@ export function Footer() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
           <div className="col-span-1 md:col-span-2">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center text-primary">
-                <Recycle className="w-5 h-5" />
-              </div>
-              <span className="font-display font-bold text-2xl tracking-tight">
-                Kernovate
-              </span>
-            </div>
+            <img 
+              src="/logo-below.png" 
+              alt="Kernovate" 
+              className="h-20 w-auto mb-6"
+            />
             <p className="text-primary-foreground/80 max-w-sm leading-relaxed mb-6">
               Diverting waste, creating hope, and building a sustainable community one mattress at a time.
             </p>

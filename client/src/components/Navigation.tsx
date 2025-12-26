@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { useState } from "react";
-import { Menu, X, Recycle, Heart } from "lucide-react";
+import { Menu, X, Heart } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 export function Navigation() {
@@ -24,12 +24,11 @@ export function Navigation() {
         <div className="flex justify-between h-20">
           <div className="flex items-center">
             <Link href="/" className="flex-shrink-0 flex items-center gap-2 group cursor-pointer">
-              <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white transition-transform group-hover:scale-110">
-                <Recycle className="w-6 h-6" />
-              </div>
-              <span className="font-display font-bold text-2xl text-primary tracking-tight">
-                Kernovate
-              </span>
+              <img 
+                src="/logo-side.png" 
+                alt="Kernovate" 
+                className="h-12 w-auto transition-transform group-hover:scale-105"
+              />
             </Link>
           </div>
 
