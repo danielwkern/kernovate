@@ -21,13 +21,13 @@ export function Navigation() {
   return (
     <nav className="sticky top-0 z-50 w-full bg-white/90 backdrop-blur-md border-b border-primary/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-20">
+        <div className="flex justify-between h-auto md:h-24 py-3 md:py-0">
           <div className="flex items-center">
             <Link href="/" className="flex-shrink-0 flex items-center gap-2 group cursor-pointer">
               <img 
                 src="/logo-side.png" 
                 alt="Kernovate" 
-                className="h-20 w-auto transition-transform group-hover:scale-105"
+                className="h-14 md:h-18 w-auto transition-transform group-hover:scale-105"
               />
             </Link>
           </div>
