@@ -60,10 +60,10 @@ export default function Home() {
                   alt="Team delivering mattresses" 
                   className="w-full h-auto object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-primary/80 to-transparent flex items-end p-8">
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex items-end p-8">
                   <div className="text-white">
-                    <p className="font-display font-bold text-2xl">Making a Difference</p>
-                    <p className="opacity-90">One mattress at a time.</p>
+                    <p className="font-display font-bold text-2xl drop-shadow-sm">Making a Difference</p>
+                    <p className="opacity-95 drop-shadow-sm">One mattress at a time.</p>
                   </div>
                 </div>
               </div>

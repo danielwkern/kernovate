@@ -35,11 +35,11 @@
 
   /* Earth Tan but lighter for muted backgrounds */
   --muted: 33 18% 90%;
-  --muted-foreground: 149 20% 40%;
+  --muted-foreground: 149 30% 25%;
 
   /* Muted Gold */
   --accent: 44 49% 54%;
-  --accent-foreground: 0 0% 12%;
+  --accent-foreground: 0 0% 5%;
 
   --destructive: 0 84.2% 60.2%;
   --destructive-foreground: 210 40% 98%;
