@@ -13,7 +13,7 @@ export default function About() {
           >
             <h1 className="font-display font-bold text-4xl md:text-6xl mb-8">About Us</h1>
             <p className="text-2xl text-white/90 leading-relaxed font-light">
-              We are a community of problem solvers, environmentalists, and neighbors committed to building a better future for Kern County.
+              We are a community of problem solvers, environmentalists, and neighbors committed to building a better future for McLean County.
             </p>
           </motion.div>
         </div>

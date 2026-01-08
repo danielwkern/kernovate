@@ -33,7 +33,7 @@ export default function Recycling() {
             />
             <div className="space-y-6 text-lg text-muted-foreground leading-relaxed">
               <p>
-                Every year, thousands of mattresses end up in Kern County landfills. They take up massive amounts of space, create air pockets that can trap dangerous gases, and jam heavy machinery.
+                Every year, thousands of mattresses end up in McLean County landfills. They take up massive amounts of space, create air pockets that can trap dangerous gases, and jam heavy machinery.
               </p>
               <p>
                 At Kernovate, we see things differently. Up to <strong>80% of a mattress</strong> can be recycled. Steel springs, foam, wood, and fibers can all be reclaimed and given a new life.
