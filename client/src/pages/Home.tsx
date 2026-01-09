@@ -104,55 +104,55 @@ export default function Home() {
       </section>
 
       {/* Impact Stats / Three Pillars */}
-      <section className="py-24 bg-primary text-white relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23ffffff\' fill-opacity=\'1\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")' }}></div>
+      <section className="py-24 bg-primary relative overflow-hidden">
+        <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23ffffff\' fill-opacity=\'1\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")' }}></div>
         
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid md:grid-cols-3 gap-12 text-center">
             <motion.div 
               whileHover={{ y: -10 }}
-              className="bg-white/5 backdrop-blur-sm p-8 rounded-2xl border border-white/10"
+              className="bg-white p-8 rounded-2xl shadow-xl border border-secondary/20"
             >
               <div className="w-16 h-16 bg-accent rounded-full flex items-center justify-center text-primary mx-auto mb-6">
                 <Recycle className="w-8 h-8" />
               </div>
-              <h3 className="font-display font-bold text-2xl mb-4">Mattress Recycling</h3>
-              <p className="text-white/80 leading-relaxed mb-6">
+              <h3 className="font-display font-bold text-2xl mb-4 text-primary">Mattress Recycling</h3>
+              <p className="text-foreground/80 leading-relaxed mb-6">
                 We accept mattresses from individuals and organizations, keeping tons of waste out of our landfills every year.
               </p>
-              <Link href="/recycling" className="font-bold text-accent hover:text-white transition-colors inline-flex items-center gap-1">
+              <Link href="/recycling" className="font-bold text-primary hover:text-accent transition-colors inline-flex items-center gap-1">
                 Learn How <ArrowRight className="w-4 h-4" />
               </Link>
             </motion.div>
 
             <motion.div 
               whileHover={{ y: -10 }}
-              className="bg-white/5 backdrop-blur-sm p-8 rounded-2xl border border-white/10"
+              className="bg-white p-8 rounded-2xl shadow-xl border border-secondary/20"
             >
               <div className="w-16 h-16 bg-accent rounded-full flex items-center justify-center text-primary mx-auto mb-6">
                 <BedDouble className="w-8 h-8" />
               </div>
-              <h3 className="font-display font-bold text-2xl mb-4">BEDS Program</h3>
-              <p className="text-white/80 leading-relaxed mb-6">
+              <h3 className="font-display font-bold text-2xl mb-4 text-primary">BEDS Program</h3>
+              <p className="text-foreground/80 leading-relaxed mb-6">
                 We refurbish quality mattresses and deliver them to families in need, ensuring everyone has a safe place to sleep.
               </p>
-              <Link href="/beds" className="font-bold text-accent hover:text-white transition-colors inline-flex items-center gap-1">
+              <Link href="/beds" className="font-bold text-primary hover:text-accent transition-colors inline-flex items-center gap-1">
                 Our Impact <ArrowRight className="w-4 h-4" />
               </Link>
             </motion.div>
 
             <motion.div 
               whileHover={{ y: -10 }}
-              className="bg-white/5 backdrop-blur-sm p-8 rounded-2xl border border-white/10"
+              className="bg-white p-8 rounded-2xl shadow-xl border border-secondary/20"
             >
               <div className="w-16 h-16 bg-accent rounded-full flex items-center justify-center text-primary mx-auto mb-6">
                 <Heart className="w-8 h-8" />
               </div>
-              <h3 className="font-display font-bold text-2xl mb-4">Community Support</h3>
-              <p className="text-white/80 leading-relaxed mb-6">
+              <h3 className="font-display font-bold text-2xl mb-4 text-primary">Community Support</h3>
+              <p className="text-foreground/80 leading-relaxed mb-6">
                 Your donations power our trucks, sanitization supplies, and delivery logistics. Every dollar helps a neighbor.
               </p>
-              <Link href="/donate" className="font-bold text-accent hover:text-white transition-colors inline-flex items-center gap-1">
+              <Link href="/donate" className="font-bold text-primary hover:text-accent transition-colors inline-flex items-center gap-1">
                 Support Us <ArrowRight className="w-4 h-4" />
               </Link>
             </motion.div>
