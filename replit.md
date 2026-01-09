@@ -63,6 +63,9 @@ shared/           # Shared code between client/server
 - **Mobile-first responsive design**: Tailwind breakpoints with consistent navigation across all pages
 - **Custom fonts**: DM Sans (body) and Playfair Display (headings) loaded via Google Fonts
 
+### Key Components
+- **MattressLayersExplorer** (`client/src/components/MattressLayersExplorer.tsx`): Interactive graphic replicating the Mattress Recycling Council's "Why Recycle" diagram. Uses official MRC images with clickable hotspot overlays. Features tabbed Mattress/Foundation views, verbatim MRC text for each layer's Composition, Current re-use, and Challenges. Fully keyboard accessible.
+
 ## External Dependencies
 
 ### Database
