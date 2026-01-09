@@ -1,0 +1,93 @@
+Copy/paste this into Replit Agent. It’s written to (1) inspect the published hero as-is, (2) make the domino mattresses unmistakably mattresses, and (3) add an animated surrounding environment + more color without turning the hero into visual noise.
+
+Replit Agent prompt (v2 – more recognizable mattresses + environment + color)
+
+Please open the currently published Kernovate site and review the animated hero you implemented (domino mattresses + retro heart/recycling glow). It’s a solid improvement, but the “dominos” still don’t read as mattresses—they look like generic blocks. Also, the overall hero needs more surrounding environment/background support art and more color.
+
+Primary goals
+
+Mattresses must be instantly recognizable as mattresses (even at a quick glance).
+
+Add an animated environment around them so the scene has context (collection → stacking → BEDS heart glow).
+
+Increase color richness while staying brand-aligned and readable.
+
+Step 1 — Diagnose what’s making them feel like blocks (do this first)
+
+Identify what visual cues are missing (edge piping, quilt pattern, border thickness, handle/tag details, perspective, shadow separation, etc.).
+
+Confirm whether the issue is scale (details too small), low contrast, or lack of depth.
+
+Step 2 — Make each mattress clearly “mattress-like”
+
+Update the mattress illustration style so each one includes:
+
+A visible top quilt pattern (diamond quilting or stitched channels—large enough to read)
+
+Edge piping/seam around the perimeter (contrasting line)
+
+A sidewall that’s clearly distinct from the top (two-tone or gradient)
+
+At least one “tell” detail per mattress: handle, law tag, or panel stitching
+
+Slight perspective (not full 3D, but enough that it isn’t a flat rectangle)
+
+Drop shadow or contact shadow so mattresses separate from background and from each other
+
+Important: increase these details enough to be readable on mobile.
+
+Step 3 — Add animated background/environment (supporting art)
+
+Add a simple but richer environment that frames the story. Keep it tasteful and not cluttered. Options (choose 2–4 that work best):
+
+A stylized warehouse/collection bay backdrop (light structural lines, pallet outlines, shelving silhouettes)
+
+A minimal conveyor/sorting station line-art element behind the stack (very subtle motion)
+
+A small truck/van in the background with a gentle “arrive” or “idle” motion
+
+Floating small icon accents that drift slowly: foam, spring, fabric, recycle arrows
+
+A subtle Central Illinois / Illinois outline shape watermark behind everything (very low opacity) to ground the geography
+
+Animation guidance:
+
+Add mild parallax: background moves slower than foreground mattresses.
+
+Add low-motion ambient animation (slow drift, soft bob) that never competes with the headline.
+
+Step 4 — More color (but controlled)
+
+Right now it feels too monochrome. Increase color using:
+
+2–3 mattress color variants (still realistic): light neutral + one accent edge + one darker border
+
+Add soft gradients/highlights (not harsh) to improve depth
+
+Make the retro heart + recycle glow more vivid (neon accent), but keep it brief and subtle:
+
+materialize → glow/pulse slowly 2–3 times → hold → loop reset
+
+Step 5 — Keep performance + accessibility correct
+
+Keep it lightweight (SVG + CSS/JS preferred).
+
+Must respect prefers-reduced-motion: reduce with a static hero.
+
+No flashing; pulse/glow should be slow.
+
+Ensure hero text/CTAs remain the focal point; no overlap; no reduced contrast.
+
+Acceptance criteria (how you know it’s done)
+
+On desktop and mobile, within 1–2 seconds, a user clearly sees: mattresses stacking like dominos, then a heart/recycle glow representing BEDS.
+
+The scene feels more “alive” due to background context, but remains professional.
+
+Colors feel richer and more engaging without making the hero busy.
+
+Deliverable:
+
+Implement the updated animation and background environment.
+
+Briefly summarize what you changed (mattress cues added, environment elements added, color changes made, reduced-motion behavior).
