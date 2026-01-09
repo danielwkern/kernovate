@@ -1,0 +1,57 @@
+Update the homepage hero animation to make the “reveal” more natural and visually clear by staging it on a loading dock / ledge.
+
+Core storyboard (must implement)
+
+Start with a large stack of mattresses on a slightly elevated loading dock ledge (foreground/right hero area).
+
+The retro heart + recycling symbol begins fully hidden behind the stack (occluded), so it is not visible at first.
+
+Animate 3–4 upright mattresses (vertical position) that tip forward toward the viewer like controlled dominoes.
+
+As each mattress tips, it drops slightly down (small elevation change) as if falling off the dock edge or stepping down to the floor—this gravity drop should make the motion feel more realistic.
+
+After the 3rd/4th mattress falls forward and down, enough of the stack clears that the heart becomes revealed (not just appearing).
+
+Once revealed, the heart materializes the last 10–20% (subtle fade-in + glow onset) and then glows/pulses slowly to symbolize the BEDS program.
+
+Hold final state 1–2 seconds, then loop smoothly.
+
+Visual environment support (so it doesn’t feel abstract)
+
+Add a simple warehouse/loading dock context:
+
+A clear dock platform edge (lip/line) and a lower floor plane
+
+Subtle warehouse frame (light structural lines) behind
+
+Optional: a faint dock ramp / safety stripe detail
+
+Add mild parallax: background shifts slightly slower than falling mattresses
+
+Make the falling objects unmistakably mattresses (not “credit cards”)
+
+Each falling mattress must show at hero scale:
+
+visible top quilting (large readable pattern)
+
+edge piping (contrasting outline)
+
+distinct sidewall thickness (increase depth)
+
+at least one “tell”: law tag and/or handles
+
+contact shadows on dock and floor to sell the drop in elevation
+
+Composition requirement (alignment)
+
+In the final frame, the heart should be centered relative to the final stacked group (same center axis), and the reveal should look intentional (heart framed by cleared space).
+
+Accessibility/performance
+
+Must respect prefers-reduced-motion: reduce with a static hero.
+
+No flashing; glow pulse slow and tasteful.
+
+Keep lightweight (SVG + CSS/JS preferred) and ensure hero text/CTAs remain the focal point.
+
+Deliverable: implement the dock-ledged domino reveal so the heart is genuinely hidden at the start and naturally revealed by the falling mattresses, with stronger mattress detail and improved depth.
