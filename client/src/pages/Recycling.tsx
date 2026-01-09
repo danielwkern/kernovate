@@ -7,7 +7,7 @@ export default function Recycling() {
     <div className="min-h-screen bg-background pb-24">
       {/* Header */}
       <div className="bg-primary text-white py-20 relative overflow-hidden">
-        <div className="absolute inset-0 bg-black/10"></div>
+        <div className="absolute inset-0 bg-black/40"></div>
         {/* recycling center mattress stack */}
         <div className="absolute inset-0 mix-blend-overlay opacity-20" style={{ backgroundImage: 'url("https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?w=1920&q=80")' }}></div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
