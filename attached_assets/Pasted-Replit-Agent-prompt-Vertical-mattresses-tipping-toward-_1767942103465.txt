@@ -1,0 +1,59 @@
+Replit Agent prompt (Vertical mattresses tipping toward viewer + reveal heart)
+
+Please update the animated hero so the mattresses begin in a vertical/upright position (standing on their long edge) and then tip forward toward the viewer (like controlled dominoes falling toward camera). After 3–4 mattresses tip and settle, the line of sight / framing opens up to reveal the retro heart + recycling symbol clearly (the heart should feel “revealed” rather than just appearing on top of clutter).
+
+Animation choreography (must implement)
+
+Start with 3–4 mattresses upright/vertical, slightly staggered in depth so they read as a sequence.
+
+Each mattress falls forward toward the viewer with:
+
+subtle rotation on the x-axis (toward camera)
+
+slight lateral movement so they don’t overlap awkwardly
+
+easing + controlled “settle” (not chaotic)
+
+After the 3rd or 4th mattress settles, increase the line of sight so the heart moment is more dramatic:
+
+either “camera pulls back” (scale down the scene slightly)
+
+or the stack shifts lower/sideways to create negative space
+
+or background elements subtly move to frame the reveal
+
+Then the retro heart + recycle symbol materializes and glows/pulses (slow, tasteful), symbolizing the BEDS program.
+
+Hold the final state for 1–2 seconds, then loop smoothly.
+
+Mattress recognizability requirements (critical)
+
+The upright orientation must clearly show they are mattresses:
+
+distinct top quilt pattern (large enough to read)
+
+sidewall/border with piping/seam
+
+at least one handle or law-tag detail per mattress
+
+thickness + corner rounding + contact shadows so they don’t read as flat blocks
+
+Visual + environment support
+
+Add simple surrounding context so it feels less abstract:
+
+subtle warehouse/collection bay background lines OR minimal conveyor motif
+
+mild parallax (background slower than mattresses)
+
+more color richness (still brand-aligned), with 2–3 mattress tones and clear edge contrast
+
+Accessibility/performance
+
+Must respect prefers-reduced-motion: reduce with a static fallback.
+
+No flashing; glow pulse must be slow and subtle.
+
+Keep animation lightweight and ensure hero text/CTAs remain the focal point.
+
+Deliverable: implement the updated vertical-to-forward domino animation with the “line of sight” reveal of the heart, confirm it reads clearly as mattresses on desktop and mobile, and summarize what changed.
