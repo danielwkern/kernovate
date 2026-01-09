@@ -3,35 +3,36 @@ import { motion, useReducedMotion } from "framer-motion";
 export function MattressHero() {
   const shouldReduceMotion = useReducedMotion();
 
+  // Mattresses start upright (vertical, tall) on the dock and tip forward/down
   const mattresses = [
     { 
       id: 1, 
-      initial: { rotateX: -90, y: -40, opacity: 1, z: 0 }, 
-      animate: { rotateX: 0, y: 100, z: 100 }, 
+      initial: { rotateX: -90, y: -80, opacity: 1, z: 0 }, 
+      animate: { rotateX: 0, y: 150, z: 120 }, 
       delay: 0.5,
       color: "#FFFFFF",
       sideColor: "#E5E7EB"
     },
     { 
       id: 2, 
-      initial: { rotateX: -90, y: -40, opacity: 1, z: -40 }, 
-      animate: { rotateX: 0, y: 85, z: 80 }, 
+      initial: { rotateX: -90, y: -80, opacity: 1, z: -50 }, 
+      animate: { rotateX: 0, y: 130, z: 90 }, 
       delay: 1.2,
       color: "#F9FAFB",
       sideColor: "#D1D5DB"
     },
     { 
       id: 3, 
-      initial: { rotateX: -90, y: -40, opacity: 1, z: -80 }, 
-      animate: { rotateX: 0, y: 70, z: 60 }, 
+      initial: { rotateX: -90, y: -80, opacity: 1, z: -100 }, 
+      animate: { rotateX: 0, y: 110, z: 60 }, 
       delay: 1.9,
       color: "#FFFFFF",
       sideColor: "#E5E7EB"
     },
     { 
       id: 4, 
-      initial: { rotateX: -90, y: -40, opacity: 1, z: -120 }, 
-      animate: { rotateX: 0, y: 55, z: 40 }, 
+      initial: { rotateX: -90, y: -80, opacity: 1, z: -150 }, 
+      animate: { rotateX: 0, y: 90, z: 30 }, 
       delay: 2.6,
       color: "#F3F4F6",
       sideColor: "#D1D5DB"
@@ -39,15 +40,15 @@ export function MattressHero() {
   ];
 
   const heartVariants = {
-    initial: { scale: 0.5, opacity: 0, y: -20 },
+    initial: { scale: 0.4, opacity: 0, y: -30 },
     reveal: { 
       scale: 1, 
       opacity: 1, 
       y: 0,
-      transition: { delay: 3.8, duration: 1, ease: "easeOut" }
+      transition: { delay: 4.0, duration: 1.2, ease: "easeOut" }
     },
     glow: {
-      filter: ["drop-shadow(0 0 2px hsl(var(--accent)))", "drop-shadow(0 0 12px hsl(var(--accent)))", "drop-shadow(0 0 2px hsl(var(--accent)))"],
+      filter: ["drop-shadow(0 0 2px hsl(var(--accent)))", "drop-shadow(0 0 15px hsl(var(--accent)))", "drop-shadow(0 0 2px hsl(var(--accent)))"],
       scale: [1, 1.05, 1],
       transition: { repeat: Infinity, duration: 3, ease: "easeInOut" }
     }
@@ -58,33 +59,46 @@ export function MattressHero() {
       <div className="relative w-full aspect-square max-w-[500px] mx-auto flex items-center justify-center">
         <svg viewBox="0 0 500 500" className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
           <circle cx="250" cy="250" r="220" fill="hsl(var(--secondary) / 0.1)" />
-          <rect x="50" y="400" width="400" height="40" fill="hsl(var(--secondary) / 0.2)" />
-          <g transform="translate(250, 350)">
-            {[0, -15, -30, -45].map((y, i) => (
-              <rect key={i} x="-120" y={y} width="240" height="60" rx="10" fill="white" stroke="#D1D5DB" strokeWidth="2" />
+          <rect x="50" y="420" width="400" height="30" fill="hsl(var(--secondary) / 0.2)" />
+          <g transform="translate(250, 380)">
+            {[0, -20, -40, -60].map((y, i) => (
+              <rect key={i} x="-110" y={y} width="220" height="70" rx="10" fill="white" stroke="#D1D5DB" strokeWidth="2" />
             ))}
           </g>
-          <path d="M 250 150 C 250 150 200 100 175 125 C 150 150 188 188 250 238 C 312 188 350 150 325 125 C 300 100 250 150 250 150" fill="hsl(var(--accent) / 0.2)" stroke="hsl(var(--accent))" strokeWidth="3" />
+          <path d="M 250 160 C 250 160 200 110 175 135 C 150 160 188 198 250 248 C 312 198 350 160 325 135 C 300 110 250 160 250 160" fill="hsl(var(--accent) / 0.2)" stroke="hsl(var(--accent))" strokeWidth="3" />
         </svg>
       </div>
     );
   }
 
   return (
-    <div className="relative w-full aspect-square max-w-[550px] mx-auto flex items-center justify-center perspective-[1000px]">
+    <div className="relative w-full aspect-square max-w-[550px] mx-auto flex items-center justify-center perspective-[1200px]">
       <svg 
         viewBox="0 0 500 500" 
         className="w-full h-full overflow-visible"
         xmlns="http://www.w3.org/2000/svg"
       >
-        <g opacity="0.2">
-          <path d="M 50 450 L 450 450 M 80 450 L 80 100 M 420 450 L 420 100" stroke="currentColor" strokeWidth="2" fill="none" />
+        {/* Environment - Loading Dock Staging */}
+        <g opacity="0.15">
+          {/* Warehouse Background */}
+          <path d="M 50 100 L 50 450 L 450 450 L 450 100" stroke="currentColor" strokeWidth="2" fill="none" />
+          <path d="M 50 150 L 450 150 M 50 250 L 450 250" stroke="currentColor" strokeWidth="1" strokeDasharray="10 5" />
+          
+          {/* Dock Platform Ledge */}
           <rect x="50" y="240" width="400" height="20" fill="currentColor" />
           <path d="M 50 260 L 450 260" stroke="currentColor" strokeWidth="1" />
-          <path d="M 50 450 L 450 450" stroke="currentColor" strokeWidth="4" />
-          <path d="M 50 255 L 70 240 M 80 255 L 100 240 M 110 255 L 130 240" stroke="currentColor" strokeWidth="1" opacity="0.5" />
+          {/* Safety Stripes */}
+          <g stroke="currentColor" strokeWidth="1" opacity="0.6">
+            <line x1="60" y1="260" x2="80" y2="240" />
+            <line x1="90" y1="260" x2="110" y2="240" />
+            <line x1="120" y1="260" x2="140" y2="240" />
+          </g>
+          
+          {/* Floor Plane */}
+          <rect x="50" y="440" width="400" height="10" fill="currentColor" />
         </g>
 
+        {/* Occluded BEDS Heart (Truly behind the initial stack) */}
         <motion.g
           variants={heartVariants}
           initial="initial"
@@ -104,65 +118,77 @@ export function MattressHero() {
           </g>
         </motion.g>
 
-        <g transform="translate(250, 240)">
+        {/* Mattresses Group */}
+        <g transform="translate(250, 220)">
           {mattresses.map((m) => (
             <motion.g
               key={m.id}
               initial={m.initial}
               animate={m.animate}
               transition={{ 
-                duration: 1.2, 
+                duration: 1.3, 
                 ease: [0.34, 1.56, 0.64, 1], 
                 delay: m.delay,
                 y: {
                   type: "spring",
-                  stiffness: 260,
-                  damping: 20,
+                  stiffness: 220,
+                  damping: 18,
                   delay: m.delay
                 }
               }}
               style={{ transformStyle: "preserve-3d" }}
             >
-              <rect x="-130" y="-5" width="260" height="50" rx="8" fill={m.sideColor} />
-              <rect x="-130" y="-30" width="260" height="65" rx="10" fill={m.color} stroke="#9CA3AF" strokeWidth="1.5" />
+              {/* Mattress Detail - Tall Perspective */}
+              {/* Sidewall thickness */}
+              <rect x="-110" y="-10" width="220" height="70" rx="8" fill={m.sideColor} />
+              
+              {/* Top Quilted Surface */}
+              <rect x="-110" y="-45" width="220" height="90" rx="12" fill={m.color} stroke="#9CA3AF" strokeWidth="1.5" />
+              
+              {/* Large Quilt Pattern */}
               <path 
-                d="M -100 -10 L 100 -10 M -100 10 L 100 10 M -60 -30 L -60 35 M 0 -30 L 0 35 M 60 -30 L 60 35" 
+                d="M -80 -25 L 80 -25 M -80 -5 L 80 -5 M -80 15 L 80 15 M -45 -45 L -45 45 M 0 -45 L 0 45 M 45 -45 L 45 45" 
                 stroke="#E5E7EB" 
-                strokeWidth="1.5" 
-                strokeDasharray="8 4" 
-                opacity="0.8"
+                strokeWidth="2" 
+                strokeDasharray="10 5" 
+                opacity="0.7"
               />
-              <rect x="-125" y="-25" width="250" height="55" rx="6" fill="none" stroke="#F3F4F6" strokeWidth="1" opacity="0.5" />
-              <rect x="90" y="-20" width="25" height="18" fill="#E2E8F0" rx="2" />
-              <rect x="94" y="-14" width="16" height="2" fill="#CBD5E1" />
-              <rect x="-115" y="-10" width="12" height="25" fill="#CBD5E1" rx="1" opacity="0.3" />
-              <rect x="103" y="-10" width="12" height="25" fill="#CBD5E1" rx="1" opacity="0.3" />
+              
+              {/* Perimeter Piping */}
+              <rect x="-105" y="-40" width="210" height="80" rx="8" fill="none" stroke="#F3F4F6" strokeWidth="1.5" opacity="0.4" />
+              
+              {/* Tell Details: Law Tag & Handles */}
+              <rect x="75" y="-30" width="22" height="16" fill="#E2E8F0" rx="2" />
+              <rect x="78" y="-26" width="16" height="2" fill="#CBD5E1" />
+              <rect x="-100" y="-15" width="10" height="30" fill="#CBD5E1" rx="1" opacity="0.4" /> {/* Handle L */}
+              <rect x="90" y="-15" width="10" height="30" fill="#CBD5E1" rx="1" opacity="0.4" /> {/* Handle R */}
 
+              {/* Contact Shadow for Floor landing */}
               <motion.ellipse 
-                cx="0" cy="40" rx="120" ry="10" 
+                cx="0" cy="55" rx="110" ry="12" 
                 fill="black" opacity="0.1" 
                 initial={{ opacity: 0 }} 
-                animate={{ opacity: 0.15, y: [0, 160] }} 
-                transition={{ duration: 1.2, delay: m.delay }}
+                animate={{ opacity: 0.12, y: [0, 210] }} 
+                transition={{ duration: 1.3, delay: m.delay }}
               />
 
-              {/* Impact Dust/Puff */}
+              {/* Impact Puff */}
               <motion.g
-                initial={{ opacity: 0, scale: 0, y: 40 }}
+                initial={{ opacity: 0, scale: 0, y: 50 }}
                 animate={{ 
                   opacity: [0, 0.4, 0], 
-                  scale: [0.5, 1.5, 2],
-                  y: [40, 30, 20] 
+                  scale: [0.5, 1.8, 2.2],
+                  y: [50, 30, 10] 
                 }}
                 transition={{ 
                   delay: m.delay + 0.9, 
-                  duration: 0.6,
+                  duration: 0.7,
                   ease: "easeOut" 
                 }}
               >
-                <circle cx="-100" cy="0" r="10" fill="#E2E8F0" />
-                <circle cx="100" cy="0" r="10" fill="#E2E8F0" />
-                <circle cx="0" cy="5" r="8" fill="#E2E8F0" />
+                <circle cx="-90" cy="0" r="12" fill="#E5E7EB" />
+                <circle cx="90" cy="0" r="12" fill="#E5E7EB" />
+                <circle cx="0" cy="8" r="10" fill="#E5E7EB" />
               </motion.g>
             </motion.g>
           ))}

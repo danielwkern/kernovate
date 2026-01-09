@@ -1,0 +1,76 @@
+Update the homepage hero animation to improve realism and readability using a loading dock ledge staging and a true reveal of the heart behind the mattresses.
+
+Must-have staging and scale
+
+The mattresses must start upright/vertical in a tall head-to-foot orientation (not sideways “cards”).
+
+The mattresses must be large relative to the loading dock ledge:
+
+The ledge should look like a platform edge, not a big wall.
+
+Each mattress should visually dominate the scene (clearly thicker/taller than the ledge height).
+
+The heart + recycling symbol starts hidden behind a large stack (occluded), and is revealed only when the mattresses fall forward and down.
+
+Animation choreography (natural motion with gravity + elevation drop)
+
+Start with a large stack of mattresses on the dock (foreground/right). The heart is fully hidden behind it.
+
+Animate 3–4 upright mattresses tipping forward toward the viewer like controlled dominoes.
+
+Add a small drop in elevation during each fall so it feels like the mattress tips off the dock edge and lands on the lower floor plane.
+
+Each landing should include:
+
+a tiny micro-bounce / settle (very subtle)
+
+a faint impact puff/dust (tasteful, minimal opacity, quick fade)
+
+a clear contact shadow on the floor to sell depth
+
+After the final mattress lands, the stack clears enough that the heart is revealed (not simply appearing). Then:
+
+heart finishes materializing the last 10–20% (small fade + glow onset)
+
+slow, subtle glow/pulse (no flashing)
+
+Hold final state 1–2 seconds, loop smoothly.
+
+Make them unmistakably mattresses (avoid “credit card” look)
+
+For each mattress, ensure at hero scale:
+
+visible top quilting (big readable pattern)
+
+edge piping (contrasting line)
+
+distinct sidewall thickness (increase depth)
+
+at least one strong “tell” per mattress: law tag and/or handles
+
+slight 3/4 perspective so viewers see top + side during the fall
+
+Environment support art (keep simple but not empty)
+
+Add subtle loading-dock context:
+
+a clear dock lip/edge line and a lower floor plane
+
+faint warehouse frame lines in background
+
+optional safety stripe detail on dock edge
+Use mild parallax; background motion must be slower than foreground.
+
+Composition requirement
+
+In the final frame, the heart should be centered relative to the final stacked group (same x-center axis), framed by negative space created by the fallen mattresses.
+
+Accessibility/performance
+
+Respect prefers-reduced-motion: reduce with a static fallback.
+
+Keep lightweight (SVG + CSS/JS preferred).
+
+Dust/puff must be subtle, non-distracting, and brief.
+
+Deliverable: implement these updates and confirm the mattresses read as tall, thick, head-to-foot mattresses (not cards), the dock drop sells gravity, and the heart reveal is a true occlusion reveal.
