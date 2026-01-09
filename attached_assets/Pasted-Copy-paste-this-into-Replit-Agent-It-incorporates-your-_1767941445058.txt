@@ -1,0 +1,67 @@
+Copy/paste this into Replit Agent. It incorporates your domino-fall concept and the retro heart + recycling symbol materializing/glowing to represent the BEDS program, with real motion and accessibility controls.
+
+Prompt (Animated Hero – Domino Mattresses + Retro Heart/Recycle Glow for BEDS):
+
+Create an original, animated hero graphic for the Kernovate homepage with real motion animation.
+
+Concept / storyboard (must follow):
+
+3–4 mattresses enter and “fall” into place like dominoes, but controlled and satisfying (gentle rotation + slide + ease-out).
+
+They settle into a clean, neat final stack (pause briefly).
+
+Immediately after the stack forms, a retro-styled heart + recycling symbol materializes above or beside the stack (your choice for best composition), then glows/pulses subtly to symbolize the BEDS program.
+
+Loop smoothly (or loop 2–3 times then rest, if feasible), total loop length ~6–8 seconds including a 1–2 second pause at the end state.
+
+Mattress clarity (must look like mattresses, not abstract blocks):
+
+Visible top quilt/tuft pattern (stitch lines or diamond quilting)
+
+Edge piping/seam around perimeter
+
+Sidewall/border with at least one detail (handle, tag/label, layered stitching)
+
+Slight depth/shading to read as 3D-ish (still clean vector)
+
+Retro heart + recycle symbol (BEDS moment):
+
+Must be original (no copying/derivative tracing of any third-party icon)
+
+Style: “retro neon” vibe but tasteful (soft glow, not gaudy)
+
+Animation: materialize (fade + scale up + slight blur to crisp) then a slow, subtle pulse/glow
+
+Ensure it reads as heart + recycling (either recycle arrows inside the heart or a heart integrated into a recycle loop)
+
+Implementation requirements:
+
+Preferred format: SVG with CSS/JS animation (lightweight).
+
+Must be performant (no heavy libraries unless necessary).
+
+Must respect prefers-reduced-motion: reduce:
+
+Provide a static hero image (no motion) when reduced motion is enabled.
+
+No flashing; no rapid oscillation; glow pulse should be slow and subtle.
+
+Responsive:
+
+Desktop: hero text remains primary; animation positioned to the side (match existing layout).
+
+Mobile: stack vertically; animation scales without cropping important elements.
+
+Brand / visual constraints:
+
+Keep it professional and aligned to Kernovate’s palette; the heart glow can use an accent “neon” tone that still fits the brand.
+
+Do not reduce readability of hero headline or CTAs; do not overlay animation on text.
+
+Deliverables:
+
+Animated hero integrated into the homepage hero section.
+
+Static fallback for reduced-motion.
+
+Brief summary describing: mattress-detail choices, animation timeline, and how reduced-motion is handled.
