@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { ArrowRight, Recycle, BedDouble, Heart, Play } from "lucide-react";
 import { SectionHeader } from "@/components/SectionHeader";
+import { MattressHero } from "@/components/MattressHero";
 
 export default function Home() {
   return (
@@ -21,7 +22,7 @@ export default function Home() {
             >
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white shadow-sm border border-border mb-6">
                 <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                <span className="text-sm font-medium text-muted-foreground">Serving Central Illinois</span>
+                <span className="text-sm font-medium text-muted-foreground">Serving McLean County</span>
               </div>
               <h1 className="font-display font-bold text-5xl md:text-6xl lg:text-7xl leading-[1.1] text-primary mb-6">
                 Recycle with <span className="text-accent">Purpose.</span> Give with <span className="text-accent">Heart.</span>
@@ -53,20 +54,7 @@ export default function Home() {
               transition={{ duration: 0.8, delay: 0.2 }}
               className="relative hidden lg:block"
             >
-              {/* Mattress delivery team image */}
-              <div className="relative rounded-3xl overflow-hidden shadow-2xl border-8 border-white">
-                <img 
-                  src="/hero-mattress.jpg" 
-                  alt="Team delivering mattresses" 
-                  className="w-full h-auto object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex items-end p-8">
-                  <div className="text-white">
-                    <p className="font-display font-bold text-2xl drop-shadow-sm">Making a Difference</p>
-                    <p className="opacity-95 drop-shadow-sm">One mattress at a time.</p>
-                  </div>
-                </div>
-              </div>
+              <MattressHero />
             </motion.div>
           </div>
         </div>

@@ -1,0 +1,71 @@
+Create an original, animated hero graphic for the Kernovate homepage that communicates mattress recycling and progress through a real motion animation.
+
+Core concept:
+
+Show a final neat stack of mattresses as the end state.
+
+Animate 3–5 mattresses entering the scene one-by-one (gentle slide + slight tilt/rotate) and settling into the stack (soft “ease-out” with a subtle bounce).
+
+Optional: a recycling loop arrow that lightly animates (slow draw/rotate) to reinforce recycling without being distracting.
+
+Hard requirements:
+
+The artwork must be 100% original (no tracing/copying any third-party hero graphics, including Mattress Recycling Council).
+
+Implement actual motion as a lightweight web animation:
+
+Preferred: SVG with CSS/JS animation (or SMIL if appropriate).
+
+Alternate: Lottie/JSON only if it stays lightweight and doesn’t bloat performance.
+
+The animation must be subtle, professional, and non-distracting:
+
+Total duration: ~4–6 seconds.
+
+Include a pause at the final stacked state (1–2 seconds).
+
+Loop smoothly (or loop only 2–3 times then rest—if feasible).
+
+Respect accessibility:
+
+If user has prefers-reduced-motion: reduce, show a static version (no movement).
+
+Animation must not flash; keep motion gentle and low amplitude.
+
+Responsive behavior:
+
+Desktop: hero text on left, animated graphic on right (match existing layout).
+
+Mobile: stack cleanly; animation scales without cropping key elements.
+
+Integration:
+
+Replace the current homepage hero image with this animated asset.
+
+Ensure the hero headline/buttons remain the focal point (animation should not overlap or reduce text contrast).
+
+Deliverables:
+
+Animated hero implemented and working on the homepage.
+
+Static fallback asset included.
+
+Brief summary of what was created and how reduced-motion is handled.
+
+Animation specifics (to guide implementation quality):
+
+Mattress 1 enters from slightly above-left, settles.
+
+Mattress 2 enters from left, slight tilt, settles onto stack.
+
+Mattress 3 enters from above, minimal bounce on landing.
+
+Recycling arrow gently draws/rotates at low speed (optional).
+
+Use smooth easing (ease-out) and keep motion minimal.
+
+After implementation, verify:
+
+No text/background contrast issues introduced.
+
+Animation performs well (no jank) and doesn’t block page load.
