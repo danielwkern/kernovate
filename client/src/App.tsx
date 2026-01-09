@@ -17,6 +17,7 @@ import BEDS from "@/pages/BEDS";
 import Donate from "@/pages/Donate";
 import About from "@/pages/About";
 import Contact from "@/pages/Contact";
+import Lab from "@/pages/Lab";
 import NotFound from "@/pages/not-found";
 
 function ScrollToTop() {
@@ -46,7 +47,8 @@ function Router() {
           <Route path="/donate" component={Donate} />
           <Route path="/about" component={About} />
           <Route path="/contact" component={Contact} />
-          <Route component={NotFound} />
+          <Route path="/lab" component={Lab} />
+      <Route component={NotFound} />
         </Switch>
       </motion.div>
     </AnimatePresence>
