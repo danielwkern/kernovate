@@ -14,6 +14,7 @@ import { Footer } from "@/components/Footer";
 import Home from "@/pages/Home";
 import Recycling from "@/pages/Recycling";
 import SchedulePickup from "@/pages/SchedulePickup";
+import AdminDashboard from "@/pages/AdminDashboard";
 import BEDS from "@/pages/BEDS";
 import Donate from "@/pages/Donate";
 import About from "@/pages/About";
@@ -45,6 +46,7 @@ function Router() {
           <Route path="/" component={Home} />
           <Route path="/recycling" component={Recycling} />
           <Route path="/schedule-pickup" component={SchedulePickup} />
+          <Route path="/admin" component={AdminDashboard} />
           <Route path="/beds" component={BEDS} />
           <Route path="/donate" component={Donate} />
           <Route path="/about" component={About} />
