@@ -5,6 +5,39 @@ import { api } from "@shared/routes";
 import { z } from "zod";
 import { parse } from "csv-parse/sync";
 
+// Generate available pickup slots for the next 5 business days
+function generateAvailableSlots() {
+  const slots = [];
+  const today = new Date();
+  let daysAdded = 0;
+  
+  while (daysAdded < 5) {
+    today.setDate(today.getDate() + 1);
+    const dayOfWeek = today.getDay();
+    
+    // Skip weekends (0 = Sunday, 6 = Saturday)
+    if (dayOfWeek === 0 || dayOfWeek === 6) continue;
+    
+    const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const dateStr = today.toISOString().split('T')[0];
+    
+    slots.push({
+      date: dateStr,
+      day: dayNames[dayOfWeek],
+      slots: ['9:00 AM', '11:00 AM', '1:00 PM', '3:00 PM'],
+    });
+    
+    daysAdded++;
+  }
+  
+  return slots;
+}
+
+// Generate confirmation number
+function generateConfirmationNumber() {
+  return 'KRN-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+}
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -28,7 +61,6 @@ export async function registerRoutes(
 
   app.get(api.metrics.get.path, async (req, res) => {
     try {
-      // Fetch CSV from the public Google Sheet
       const csvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR70Nce4rzh4JM-rcRzTRZqUeOCGWOQNVUXZn9JCvvmGFrtH76JFGbeVwgG0Kx6xEZK0JnJ4oM05woA/pub?gid=1392079697&single=true&output=csv';
       
       const response = await fetch(csvUrl);
@@ -37,14 +69,6 @@ export async function registerRoutes(
       }
       
       const csvText = await response.text();
-      
-      // Parse CSV
-      // Assuming simple key,value structure based on prompt "Parse key/value pairs only"
-      // We'll use a robust parser just in case, or simple split if dependencies are an issue.
-      // But we can use 'csv-parse' if available, or just split lines.
-      // Let's do a simple line split for robustness without extra heavy deps if possible, 
-      // but 'csv-parse' is good. I'll add it to dependencies later. 
-      // For now, I'll implement a simple parser since the data is likely simple.
       
       const records: Record<string, string> = {};
       const lines = csvText.split(/\r?\n/);
@@ -65,6 +89,68 @@ export async function registerRoutes(
     } catch (error) {
       console.error('Error fetching metrics:', error);
       res.status(500).json({ message: "Failed to fetch metrics" });
+    }
+  });
+
+  // Pickup scheduling endpoints
+  app.get(api.pickup.getSlots.path, async (req, res) => {
+    try {
+      const slots = generateAvailableSlots();
+      res.json(slots);
+    } catch (error) {
+      console.error('Error generating slots:', error);
+      res.status(500).json({ message: "Failed to get available slots" });
+    }
+  });
+
+  app.post(api.pickup.submit.path, async (req, res) => {
+    try {
+      const input = api.pickup.submit.input.parse(req.body);
+      const confirmationNumber = generateConfirmationNumber();
+      const request = await storage.createPickupRequest({
+        ...input,
+        confirmationNumber,
+      });
+      res.status(201).json(request);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      console.error('Error creating pickup request:', err);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get(api.pickup.list.path, async (req, res) => {
+    try {
+      const requests = await storage.getPickupRequests();
+      res.json(requests);
+    } catch (error) {
+      console.error('Error fetching pickup requests:', error);
+      res.status(500).json({ message: "Failed to fetch pickup requests" });
+    }
+  });
+
+  app.patch('/api/pickup/:id/status', async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { status } = api.pickup.updateStatus.input.parse(req.body);
+      const updated = await storage.updatePickupStatus(id, status);
+      if (!updated) {
+        return res.status(404).json({ message: "Pickup request not found" });
+      }
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      res.status(500).json({ message: "Internal server error" });
     }
   });
 

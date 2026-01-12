@@ -13,6 +13,7 @@ import { Footer } from "@/components/Footer";
 // Pages
 import Home from "@/pages/Home";
 import Recycling from "@/pages/Recycling";
+import SchedulePickup from "@/pages/SchedulePickup";
 import BEDS from "@/pages/BEDS";
 import Donate from "@/pages/Donate";
 import About from "@/pages/About";
@@ -43,6 +44,7 @@ function Router() {
         <Switch>
           <Route path="/" component={Home} />
           <Route path="/recycling" component={Recycling} />
+          <Route path="/schedule-pickup" component={SchedulePickup} />
           <Route path="/beds" component={BEDS} />
           <Route path="/donate" component={Donate} />
           <Route path="/about" component={About} />

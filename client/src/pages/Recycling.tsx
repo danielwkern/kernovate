@@ -2,6 +2,7 @@ import { SectionHeader } from "@/components/SectionHeader";
 import { MattressLayersExplorer } from "@/components/MattressLayersExplorer";
 import { CheckCircle2, Truck, Users, Building2, Warehouse } from "lucide-react";
 import { motion } from "framer-motion";
+import { Link } from "wouter";
 
 export default function Recycling() {
   return (
@@ -87,11 +88,13 @@ export default function Recycling() {
             </div>
 
             <div className="mt-8 pt-8 border-t border-primary/10">
-              <button className="w-full bg-primary text-white font-bold py-4 rounded-xl shadow-lg hover:bg-primary/90 transition-colors flex items-center justify-center gap-2">
-                <Truck className="w-5 h-5" />
-                <span>Schedule a Drop-off or Pickup</span>
-              </button>
-              <p className="text-center text-sm text-muted-foreground mt-4">Call us at (309) 846-1070 for rates and scheduling.</p>
+              <Link href="/schedule-pickup">
+                <button className="w-full bg-primary text-white font-bold py-4 rounded-xl shadow-lg hover:bg-primary/90 transition-colors flex items-center justify-center gap-2" data-testid="button-schedule-pickup">
+                  <Truck className="w-5 h-5" />
+                  <span>Schedule a Pickup — $30</span>
+                </button>
+              </Link>
+              <p className="text-center text-sm text-muted-foreground mt-4">Or call us at (309) 846-1070 for drop-off scheduling.</p>
             </div>
           </div>
         </div>
