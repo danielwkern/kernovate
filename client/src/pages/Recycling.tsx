@@ -91,9 +91,7 @@ export default function Recycling() {
                 <Truck className="w-5 h-5" />
                 <span>Schedule a Drop-off or Pickup</span>
               </button>
-              <p className="text-center text-sm text-muted-foreground mt-4">
-                Call us at (555) 123-4567 for rates and scheduling.
-              </p>
+              <p className="text-center text-sm text-muted-foreground mt-4">Call us at (309) 846-1070 for rates and scheduling.</p>
             </div>
           </div>
         </div>
