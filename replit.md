@@ -56,6 +56,7 @@ shared/           # Shared code between client/server
 
 ### Database Schema
 - **contact_messages**: Stores contact form submissions (id, name, email, message, createdAt)
+- **pickup_requests**: Stores mattress pickup scheduling requests (id, confirmationNumber, fullName, email, phone, address fields, item selections with sizes, scheduledDate, scheduledTime, status, amount, createdAt)
 
 ### Key Design Decisions
 - **Shared route definitions**: API contracts defined once in `shared/routes.ts` with Zod schemas, ensuring frontend and backend stay in sync
@@ -65,6 +66,18 @@ shared/           # Shared code between client/server
 
 ### Key Components
 - **MattressLayersExplorer** (`client/src/components/MattressLayersExplorer.tsx`): Interactive graphic replicating the Mattress Recycling Council's "Why Recycle" diagram. Uses official MRC images with clickable hotspot overlays. Features tabbed Mattress/Foundation views, verbatim MRC text for each layer's Composition, Current re-use, and Challenges. Fully keyboard accessible.
+
+### Key Pages
+- **SchedulePickup** (`client/src/pages/SchedulePickup.tsx`): 5-step wizard for scheduling mattress pickups. Steps: Contact Info, Address, Items Selection, Date/Time Selection, Payment ($30 flat rate). Generates unique KRN- confirmation numbers.
+- **AdminDashboard** (`client/src/pages/AdminDashboard.tsx`): Admin interface at `/admin` for managing pickup bookings. Features stats cards (upcoming/completed/revenue), searchable booking table, status filtering, and detail modal with status update actions.
+
+### API Endpoints
+- `POST /api/contact` - Submit contact form
+- `GET /api/metrics` - Fetch metrics from Google Sheets CSV
+- `GET /api/pickup/slots` - Get available pickup time slots for next 5 business days
+- `POST /api/pickup` - Submit new pickup request (server generates confirmation number)
+- `GET /api/pickup` - List all pickup requests
+- `PATCH /api/pickup/:id/status` - Update pickup request status (upcoming/completed/cancelled)
 
 ## External Dependencies
 
