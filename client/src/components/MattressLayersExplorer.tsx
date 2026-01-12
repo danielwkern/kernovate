@@ -216,7 +216,6 @@ export function MattressLayersExplorer() {
           Explore how mattress and foundation components can be recycled into new consumer and industrial products
         </p>
       </div>
-
       <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
         <TabsList className="grid w-full max-w-md mx-auto grid-cols-2 mb-8">
           <TabsTrigger value="mattress" data-testid="tab-mattress">Mattresses</TabsTrigger>
@@ -318,10 +317,9 @@ export function MattressLayersExplorer() {
           </AnimatePresence>
         </div>
       </Tabs>
-
       <div className="mt-10 p-5 bg-primary/5 rounded-xl border border-primary/20 text-center">
         <p className="text-primary font-medium">
-          More than <strong className="text-accent text-lg">75%</strong> of a mattress can be recycled into other products, diverting valuable resources from local landfills.
+          More than <strong className="text-accent text-lg">90%</strong> of a mattress can be recycled into other products, diverting valuable resources from local landfills.
         </p>
       </div>
     </div>
