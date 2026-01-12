@@ -24,7 +24,6 @@ export default function Recycling() {
           </p>
         </div>
       </div>
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="grid lg:grid-cols-2 gap-16 items-start">
           <div>
@@ -37,7 +36,7 @@ export default function Recycling() {
                 Every year, thousands of mattresses end up in McLean County landfills. They take up massive amounts of space, create air pockets that can trap dangerous gases, and jam heavy machinery.
               </p>
               <p>
-                At Kernovate, we see things differently. Up to <strong>80% of a mattress</strong> can be recycled. Steel springs, foam, wood, and fibers can all be reclaimed and given a new life.
+                At Kernovate, we see things differently. Up to <strong>90% of a mattress</strong> can be recycled. Steel springs, foam, wood, and fibers can all be reclaimed and given a new life.
               </p>
               <p>
                 Even better, mattresses that are in good condition are sanitized and refurbished through our BEDS Program, going directly to local families in need.
@@ -101,7 +100,6 @@ export default function Recycling() {
           </div>
         </div>
       </div>
-
       {/* Interactive Mattress Layers Section */}
       <div className="bg-secondary/10 py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
