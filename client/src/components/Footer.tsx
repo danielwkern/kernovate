@@ -12,7 +12,7 @@ export function Footer() {
             <img 
               src="/logo-below.png" 
               alt="Kernovate" 
-              className="h-20 w-auto mb-6"
+              className="h-32 w-auto mb-6"
             />
             <p className="text-primary-foreground/80 max-w-sm leading-relaxed mb-6">
               Diverting waste, creating hope, and building a sustainable community one mattress at a time.
