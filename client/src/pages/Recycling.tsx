@@ -38,9 +38,7 @@ export default function Recycling() {
               <p>
                 At Kernovate, we see things differently. Up to <strong>90% of a mattress</strong> can be recycled. Steel springs, foam, wood, and fibers can all be reclaimed and given a new life.
               </p>
-              <p>
-                Even better, mattresses that are in good condition are sanitized and refurbished through our BEDS Program, going directly to local families in need.
-              </p>
+              <p>Even better, mattresses that are in good condition are sanitized and refurbished through our BEDS Program, going directly to local families in need. Hands down the best thing about mattress recylcing are the JOBS it creates! </p>
             </div>
 
             <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
