@@ -68,7 +68,7 @@ export default function Contact() {
                 <div>
                   <h4 className="font-bold text-lg text-primary">Call Us</h4>
                   <p className="text-muted-foreground mb-1">Mon-Fri, 9am - 5pm</p>
-                  <a href="tel:+13098461070" className="text-accent font-medium hover:underline">(555) 123-4567</a>
+                  <a href="tel:+13098461070" className="text-accent font-medium hover:underline">(309) 846-1070</a>
                 </div>
               </div>
 
@@ -86,14 +86,19 @@ export default function Contact() {
               </div>
             </div>
 
-            {/* Map Placeholder */}
-            <div className="mt-12 h-64 bg-gray-200 rounded-2xl overflow-hidden shadow-inner">
-               <div className="w-full h-full flex items-center justify-center text-muted-foreground">
-                 <p>Map Embed Placeholder</p>
-               </div>
+            <div className="mt-12 h-64 w-full rounded-2xl overflow-hidden shadow-inner">
+              <iframe 
+                width="100%" 
+                height="100%" 
+                id="gmap_canvas" 
+                src="https://maps.google.com/maps?q=107%20Caroline%20St%20Bloomington%20IL&t=&z=15&ie=UTF8&iwloc=&output=embed" 
+                frameBorder="0" 
+                scrolling="no" 
+                style={{ border: 0 }}
+                allowFullScreen
+              ></iframe>
             </div>
-          </div>
-
+            </div>
           {/* Contact Form */}
           <div className="bg-white p-8 md:p-10 rounded-3xl border border-border shadow-lg">
             <h3 className="font-display font-bold text-2xl text-primary mb-6">Send us a Message</h3>
