@@ -68,7 +68,7 @@ export default function Contact() {
                 <div>
                   <h4 className="font-bold text-lg text-primary">Call Us</h4>
                   <p className="text-muted-foreground mb-1">Mon-Fri, 9am - 5pm</p>
-                  <a href="tel:+15551234567" className="text-accent font-medium hover:underline">(555) 123-4567</a>
+                  <a href="tel:+13098461070" className="text-accent font-medium hover:underline">(555) 123-4567</a>
                 </div>
               </div>
 
@@ -79,8 +79,8 @@ export default function Contact() {
                 <div>
                   <h4 className="font-bold text-lg text-primary">Visit Us</h4>
                   <p className="text-muted-foreground">
-                    1234 Green Valley Rd.<br />
-                    Bakersfield, CA 93311
+                    107 Caroline St<br />
+                    Bloomington, IL 61701
                   </p>
                 </div>
               </div>
