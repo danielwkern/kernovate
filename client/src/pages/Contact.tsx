@@ -57,7 +57,7 @@ export default function Contact() {
                 <div>
                   <h4 className="font-bold text-lg text-primary">Email Us</h4>
                   <p className="text-muted-foreground mb-1">For general inquiries:</p>
-                  <a href="mailto:info@kernovate.org" className="text-accent font-medium hover:underline">info@kernovate.org</a>
+                  <a href="mailto:info@kernovate.com" className="text-accent font-medium hover:underline">info@kernovate.com</a>
                 </div>
               </div>
 
