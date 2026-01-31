@@ -13,7 +13,10 @@ export interface IStorage {
   createContactMessage(message: InsertContactMessage): Promise<ContactMessage>;
   createPickupRequest(request: FullPickupRequest): Promise<PickupRequest>;
   getPickupRequests(): Promise<PickupRequest[]>;
+  getPickupRequestById(id: number): Promise<PickupRequest | null>;
   updatePickupStatus(id: number, status: string): Promise<PickupRequest | null>;
+  updatePickupPaymentStatus(id: number, paymentStatus: string, stripePaymentIntentId?: string): Promise<PickupRequest | null>;
+  updatePickupStripePaymentIntentId(id: number, stripePaymentIntentId: string): Promise<PickupRequest | null>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -35,6 +38,36 @@ export class DatabaseStorage implements IStorage {
     const [updated] = await db
       .update(pickupRequests)
       .set({ status })
+      .where(eq(pickupRequests.id, id))
+      .returning();
+    return updated || null;
+  }
+
+  async getPickupRequestById(id: number): Promise<PickupRequest | null> {
+    const [request] = await db
+      .select()
+      .from(pickupRequests)
+      .where(eq(pickupRequests.id, id));
+    return request || null;
+  }
+
+  async updatePickupPaymentStatus(id: number, paymentStatus: string, stripePaymentIntentId?: string): Promise<PickupRequest | null> {
+    const updateData: any = { paymentStatus };
+    if (stripePaymentIntentId) {
+      updateData.stripePaymentIntentId = stripePaymentIntentId;
+    }
+    const [updated] = await db
+      .update(pickupRequests)
+      .set(updateData)
+      .where(eq(pickupRequests.id, id))
+      .returning();
+    return updated || null;
+  }
+
+  async updatePickupStripePaymentIntentId(id: number, stripePaymentIntentId: string): Promise<PickupRequest | null> {
+    const [updated] = await db
+      .update(pickupRequests)
+      .set({ stripePaymentIntentId })
       .where(eq(pickupRequests.id, id))
       .returning();
     return updated || null;

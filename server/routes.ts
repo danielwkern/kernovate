@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import { parse } from "csv-parse/sync";
+import { getUncachableStripeClient, getStripePublishableKey } from "./stripeClient";
 
 // Generate available pickup slots for the next 5 business days
 function generateAvailableSlots() {
@@ -151,6 +152,112 @@ export async function registerRoutes(
         });
       }
       res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get('/api/stripe/publishable-key', async (req, res) => {
+    try {
+      const publishableKey = await getStripePublishableKey();
+      res.json({ publishableKey });
+    } catch (error) {
+      console.error('Error getting publishable key:', error);
+      res.status(500).json({ message: "Failed to get Stripe publishable key" });
+    }
+  });
+
+  app.post('/api/pickup/:id/create-payment-intent', async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const pickupRequest = await storage.getPickupRequestById(id);
+      
+      if (!pickupRequest) {
+        return res.status(404).json({ message: "Pickup request not found" });
+      }
+
+      if (pickupRequest.paymentStatus === 'paid') {
+        return res.status(400).json({ message: "Payment already completed" });
+      }
+
+      if (pickupRequest.stripePaymentIntentId) {
+        const stripe = await getUncachableStripeClient();
+        const existingIntent = await stripe.paymentIntents.retrieve(pickupRequest.stripePaymentIntentId);
+        
+        if (existingIntent.status === 'succeeded') {
+          await storage.updatePickupPaymentStatus(id, 'paid', existingIntent.id);
+          return res.status(400).json({ message: "Payment already completed" });
+        }
+        
+        if (existingIntent.status !== 'canceled') {
+          return res.json({ clientSecret: existingIntent.client_secret });
+        }
+      }
+
+      const stripe = await getUncachableStripeClient();
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: pickupRequest.amount * 100,
+        currency: 'usd',
+        description: 'Mattress Recycling Pickup – Kernovate',
+        metadata: {
+          pickup_request_id: id.toString(),
+          customer_email: pickupRequest.email,
+          confirmation_number: pickupRequest.confirmationNumber,
+        },
+      });
+
+      await storage.updatePickupStripePaymentIntentId(id, paymentIntent.id);
+
+      res.json({ clientSecret: paymentIntent.client_secret });
+    } catch (error) {
+      console.error('Error creating payment intent:', error);
+      res.status(500).json({ message: "Failed to create payment intent" });
+    }
+  });
+
+  app.post('/api/pickup/:id/verify-payment', async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const pickupRequest = await storage.getPickupRequestById(id);
+      
+      if (!pickupRequest) {
+        return res.status(404).json({ message: "Pickup request not found" });
+      }
+
+      if (pickupRequest.paymentStatus === 'paid') {
+        return res.json({ verified: true, pickupRequest });
+      }
+
+      if (!pickupRequest.stripePaymentIntentId) {
+        return res.json({ verified: false, message: "No payment intent found" });
+      }
+
+      const stripe = await getUncachableStripeClient();
+      const paymentIntent = await stripe.paymentIntents.retrieve(pickupRequest.stripePaymentIntentId);
+
+      if (paymentIntent.status === 'succeeded') {
+        const updated = await storage.updatePickupPaymentStatus(id, 'paid', paymentIntent.id);
+        return res.json({ verified: true, pickupRequest: updated });
+      }
+
+      return res.json({ verified: false, message: "Payment not completed" });
+    } catch (error) {
+      console.error('Error verifying payment:', error);
+      res.status(500).json({ message: "Failed to verify payment" });
+    }
+  });
+
+  app.get('/api/pickup/:id', async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const pickupRequest = await storage.getPickupRequestById(id);
+      
+      if (!pickupRequest) {
+        return res.status(404).json({ message: "Pickup request not found" });
+      }
+
+      res.json(pickupRequest);
+    } catch (error) {
+      console.error('Error fetching pickup request:', error);
+      res.status(500).json({ message: "Failed to fetch pickup request" });
     }
   });
 

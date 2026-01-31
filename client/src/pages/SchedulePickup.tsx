@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { Link } from "wouter";
-import { ArrowLeft, ArrowRight, Check, User, MapPin, Package, Calendar, CreditCard, CheckCircle, Shield, Lock, Loader2 } from "lucide-react";
+import { Link, useLocation } from "wouter";
+import { ArrowLeft, ArrowRight, Check, User, MapPin, Package, Calendar, CreditCard, Shield, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,6 +8,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { usePickupSlots, useSubmitPickup } from "@/hooks/use-pickup";
+import { loadStripe } from "@stripe/stripe-js";
+import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
+import { apiRequest } from "@/lib/queryClient";
 import type { PickupRequest } from "@shared/schema";
 
 const STEPS = [
@@ -44,17 +47,97 @@ interface FormData {
   adjustableBaseSize: string;
   selectedDate: string;
   selectedTime: string;
-  cardNumber: string;
-  expiry: string;
-  cvc: string;
-  nameOnCard: string;
+}
+
+interface PaymentFormProps {
+  pickupRequest: PickupRequest;
+  onBack: () => void;
+}
+
+function PaymentForm({ pickupRequest, onBack }: PaymentFormProps) {
+  const stripe = useStripe();
+  const elements = useElements();
+  const [, setLocation] = useLocation();
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!stripe || !elements) {
+      return;
+    }
+
+    setIsProcessing(true);
+    setPaymentError(null);
+
+    const { error } = await stripe.confirmPayment({
+      elements,
+      confirmParams: {
+        return_url: `${window.location.origin}/success?pickup_id=${pickupRequest.id}`,
+      },
+    });
+
+    if (error) {
+      setPaymentError(error.message || "Payment failed. Please try again.");
+      setIsProcessing(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-foreground mb-2">Payment</h2>
+        <p className="text-muted-foreground">Secure payment processing via Stripe</p>
+      </div>
+
+      <div className="p-4 bg-accent/20 border border-accent/30 rounded-xl flex items-center gap-3 mb-4">
+        <Shield className="w-5 h-5 text-accent" />
+        <p className="text-sm text-muted-foreground">
+          Your payment information is encrypted and secure
+        </p>
+      </div>
+
+      {paymentError && (
+        <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
+          <p className="text-sm text-destructive">{paymentError}</p>
+        </div>
+      )}
+
+      <div className="border border-border rounded-xl p-4">
+        <PaymentElement />
+      </div>
+
+      <div className="flex justify-between mt-8 pt-6 border-t border-border">
+        <Button type="button" variant="outline" onClick={onBack} disabled={isProcessing} data-testid="button-back">
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Back
+        </Button>
+        <Button type="submit" disabled={!stripe || isProcessing} data-testid="button-pay">
+          {isProcessing ? (
+            <>
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              Processing...
+            </>
+          ) : (
+            <>
+              Pay $30.00
+              <ArrowRight className="w-4 h-4 ml-2" />
+            </>
+          )}
+        </Button>
+      </div>
+    </form>
+  );
 }
 
 export default function SchedulePickup() {
   const [currentStep, setCurrentStep] = useState(1);
-  const [isComplete, setIsComplete] = useState(false);
-  const [completedBooking, setCompletedBooking] = useState<PickupRequest | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [stripePromise, setStripePromise] = useState<any>(null);
+  const [clientSecret, setClientSecret] = useState<string | null>(null);
+  const [pickupRequest, setPickupRequest] = useState<PickupRequest | null>(null);
+  const [isCreatingPickup, setIsCreatingPickup] = useState(false);
 
   const { data: slots = [], isLoading: slotsLoading } = usePickupSlots();
   const submitPickup = useSubmitPickup();
@@ -83,11 +166,20 @@ export default function SchedulePickup() {
     adjustableBaseSize: "Queen",
     selectedDate: "",
     selectedTime: "",
-    cardNumber: "",
-    expiry: "",
-    cvc: "",
-    nameOnCard: "",
   });
+
+  useEffect(() => {
+    async function loadStripePublishableKey() {
+      try {
+        const response = await fetch("/api/stripe/publishable-key");
+        const { publishableKey } = await response.json();
+        setStripePromise(loadStripe(publishableKey));
+      } catch (error) {
+        console.error("Failed to load Stripe:", error);
+      }
+    }
+    loadStripePublishableKey();
+  }, []);
 
   const updateField = (field: keyof FormData, value: string | boolean) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -129,32 +221,24 @@ export default function SchedulePickup() {
       }
     }
 
-    if (step === 5) {
-      if (!formData.cardNumber.trim()) newErrors.cardNumber = "Card number is required";
-      if (!formData.expiry.trim()) newErrors.expiry = "Expiry date is required";
-      if (!formData.cvc.trim()) newErrors.cvc = "CVC is required";
-      if (!formData.nameOnCard.trim()) newErrors.nameOnCard = "Name on card is required";
-    }
-
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleNext = () => {
+  const handleNext = async () => {
     if (validateStep(currentStep)) {
-      if (currentStep === 5) {
-        handlePayment();
+      if (currentStep === 4) {
+        await createPickupAndGetPaymentIntent();
       } else {
         setCurrentStep((prev) => prev + 1);
       }
     }
   };
 
-  const handleBack = () => {
-    setCurrentStep((prev) => prev - 1);
-  };
+  const createPickupAndGetPaymentIntent = async () => {
+    setIsCreatingPickup(true);
+    setErrors({});
 
-  const handlePayment = async () => {
     try {
       const result = await submitPickup.mutateAsync({
         fullName: formData.fullName,
@@ -183,98 +267,32 @@ export default function SchedulePickup() {
         status: "upcoming",
         amount: 30,
       });
-      setCompletedBooking(result);
-      setIsComplete(true);
+
+      setPickupRequest(result);
+
+      const paymentResponse = await apiRequest("POST", `/api/pickup/${result.id}/create-payment-intent`);
+      const { clientSecret: secret } = await paymentResponse.json();
+      setClientSecret(secret);
+      setCurrentStep(5);
     } catch (error) {
-      console.error("Error submitting pickup:", error);
-      setErrors({ submit: "Failed to submit pickup request. Please try again." });
+      console.error("Error creating pickup:", error);
+      setErrors({ submit: "Failed to create pickup request. Please try again." });
+    } finally {
+      setIsCreatingPickup(false);
     }
+  };
+
+  const handleBack = () => {
+    if (currentStep === 5) {
+      setClientSecret(null);
+    }
+    setCurrentStep((prev) => prev - 1);
   };
 
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr);
     return date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
   };
-
-  if (isComplete && completedBooking) {
-    return (
-      <div className="min-h-screen bg-background">
-        <header className="border-b border-border bg-card/80 backdrop-blur-sm">
-          <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-            <Link href="/" data-testid="link-home">
-              <img src="/logo-side.png" alt="Kernovate" className="h-12 w-auto" />
-            </Link>
-          </div>
-        </header>
-
-        <div className="max-w-2xl mx-auto px-4 py-16">
-          <div className="text-center mb-8">
-            <div className="w-20 h-20 rounded-full bg-primary flex items-center justify-center mx-auto mb-6 shadow-lg">
-              <CheckCircle className="w-10 h-10 text-white" />
-            </div>
-            <h1 className="text-3xl font-bold text-foreground mb-2">Pickup Scheduled!</h1>
-            <p className="text-muted-foreground">
-              A confirmation email has been sent to {formData.email}
-            </p>
-          </div>
-
-          <div className="bg-card border border-border rounded-2xl p-6 md:p-8 shadow-sm">
-            <h2 className="font-semibold text-lg text-foreground mb-4">Booking Details</h2>
-            <div className="space-y-4">
-              <div className="flex justify-between py-2 border-b border-border">
-                <span className="text-muted-foreground">Confirmation #</span>
-                <span className="font-medium text-foreground" data-testid="text-confirmation-number">{completedBooking.confirmationNumber}</span>
-              </div>
-              <div className="flex justify-between py-2 border-b border-border">
-                <span className="text-muted-foreground">Date & Time</span>
-                <span className="font-medium text-foreground" data-testid="text-booking-datetime">
-                  {formatDate(formData.selectedDate)}, {formData.selectedTime}
-                </span>
-              </div>
-              <div className="flex justify-between py-2 border-b border-border">
-                <span className="text-muted-foreground">Items</span>
-                <span className="font-medium text-foreground text-right" data-testid="text-booking-items">
-                  {[
-                    formData.hasMattress && `${formData.mattressSize} Mattress`,
-                    formData.hasBoxSpring && `${formData.boxSpringSize} Box Spring`,
-                    formData.hasBedFrame && `${formData.bedFrameSize} Bed Frame`,
-                    formData.hasMattressTopper && `${formData.mattressTopperSize} Topper`,
-                    formData.hasAdjustableBase && `${formData.adjustableBaseSize} Adjustable Base`,
-                  ]
-                    .filter(Boolean)
-                    .join(", ")}
-                </span>
-              </div>
-              <div className="flex justify-between py-2 border-b border-border">
-                <span className="text-muted-foreground">Address</span>
-                <span className="font-medium text-foreground text-right" data-testid="text-booking-address">
-                  {formData.address1}
-                  {formData.address2 && `, ${formData.address2}`}
-                  <br />
-                  {formData.city}, {formData.state} {formData.zip}
-                </span>
-              </div>
-              <div className="flex justify-between py-2">
-                <span className="text-muted-foreground">Total Paid</span>
-                <span className="font-bold text-lg text-primary" data-testid="text-booking-total">$30.00</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-8 text-center space-y-4">
-            <p className="text-sm text-muted-foreground">
-              Need to reschedule? Contact us at info@kernovate.org
-            </p>
-            <Link href="/recycling">
-              <Button variant="outline" data-testid="button-back-to-home">
-                Back to Recycling
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -582,6 +600,11 @@ export default function SchedulePickup() {
                       <p className="text-sm text-destructive">{errors.schedule}</p>
                     </div>
                   )}
+                  {errors.submit && (
+                    <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
+                      <p className="text-sm text-destructive">{errors.submit}</p>
+                    </div>
+                  )}
                   {slotsLoading ? (
                     <div className="flex items-center justify-center py-12">
                       <Loader2 className="w-8 h-8 animate-spin text-primary" />
@@ -619,121 +642,46 @@ export default function SchedulePickup() {
                 </div>
               )}
 
-              {currentStep === 5 && (
-                <div className="space-y-6">
-                  <div>
-                    <h2 className="text-2xl font-bold text-foreground mb-2">Payment</h2>
-                    <p className="text-muted-foreground">Secure payment processing</p>
-                  </div>
-                  {errors.submit && (
-                    <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
-                      <p className="text-sm text-destructive">{errors.submit}</p>
-                    </div>
-                  )}
-                  <div className="p-4 bg-accent/20 border border-accent/30 rounded-xl flex items-center gap-3 mb-4">
-                    <Shield className="w-5 h-5 text-accent" />
-                    <p className="text-sm text-muted-foreground">
-                      Your payment information is encrypted and secure
-                    </p>
-                  </div>
-                  <div className="space-y-4">
-                    <div>
-                      <Label htmlFor="nameOnCard">Name on Card *</Label>
-                      <Input
-                        id="nameOnCard"
-                        placeholder="John Doe"
-                        value={formData.nameOnCard}
-                        onChange={(e) => updateField("nameOnCard", e.target.value)}
-                        className={errors.nameOnCard ? "border-destructive" : ""}
-                        data-testid="input-name-on-card"
-                      />
-                      {errors.nameOnCard && (
-                        <p className="text-sm text-destructive mt-1">{errors.nameOnCard}</p>
-                      )}
-                    </div>
-                    <div>
-                      <Label htmlFor="cardNumber">Card Number *</Label>
-                      <div className="relative">
-                        <Input
-                          id="cardNumber"
-                          placeholder="4242 4242 4242 4242"
-                          value={formData.cardNumber}
-                          onChange={(e) => updateField("cardNumber", e.target.value)}
-                          className={errors.cardNumber ? "border-destructive pr-10" : "pr-10"}
-                          data-testid="input-card-number"
-                        />
-                        <Lock className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      </div>
-                      {errors.cardNumber && (
-                        <p className="text-sm text-destructive mt-1">{errors.cardNumber}</p>
-                      )}
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <Label htmlFor="expiry">Expiry Date *</Label>
-                        <Input
-                          id="expiry"
-                          placeholder="MM/YY"
-                          value={formData.expiry}
-                          onChange={(e) => updateField("expiry", e.target.value)}
-                          className={errors.expiry ? "border-destructive" : ""}
-                          data-testid="input-expiry"
-                        />
-                        {errors.expiry && (
-                          <p className="text-sm text-destructive mt-1">{errors.expiry}</p>
-                        )}
-                      </div>
-                      <div>
-                        <Label htmlFor="cvc">CVC *</Label>
-                        <Input
-                          id="cvc"
-                          placeholder="123"
-                          value={formData.cvc}
-                          onChange={(e) => updateField("cvc", e.target.value)}
-                          className={errors.cvc ? "border-destructive" : ""}
-                          data-testid="input-cvc"
-                        />
-                        {errors.cvc && (
-                          <p className="text-sm text-destructive mt-1">{errors.cvc}</p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
+              {currentStep === 5 && stripePromise && clientSecret && pickupRequest && (
+                <Elements stripe={stripePromise} options={{ clientSecret }}>
+                  <PaymentForm pickupRequest={pickupRequest} onBack={handleBack} />
+                </Elements>
               )}
 
-              <div className="flex justify-between mt-8 pt-6 border-t border-border">
-                {currentStep > 1 ? (
-                  <Button variant="outline" onClick={handleBack} data-testid="button-back">
-                    <ArrowLeft className="w-4 h-4 mr-2" />
-                    Back
-                  </Button>
-                ) : (
-                  <div />
-                )}
-                <Button 
-                  onClick={handleNext} 
-                  disabled={submitPickup.isPending}
-                  data-testid="button-next"
-                >
-                  {submitPickup.isPending ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Processing...
-                    </>
-                  ) : currentStep === 5 ? (
-                    <>
-                      Pay $30.00
-                      <ArrowRight className="w-4 h-4 ml-2" />
-                    </>
+              {currentStep < 5 && (
+                <div className="flex justify-between mt-8 pt-6 border-t border-border">
+                  {currentStep > 1 ? (
+                    <Button variant="outline" onClick={handleBack} data-testid="button-back">
+                      <ArrowLeft className="w-4 h-4 mr-2" />
+                      Back
+                    </Button>
                   ) : (
-                    <>
-                      Continue
-                      <ArrowRight className="w-4 h-4 ml-2" />
-                    </>
+                    <div />
                   )}
-                </Button>
-              </div>
+                  <Button 
+                    onClick={handleNext} 
+                    disabled={isCreatingPickup}
+                    data-testid="button-next"
+                  >
+                    {isCreatingPickup ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Preparing Payment...
+                      </>
+                    ) : currentStep === 4 ? (
+                      <>
+                        Continue to Payment
+                        <ArrowRight className="w-4 h-4 ml-2" />
+                      </>
+                    ) : (
+                      <>
+                        Continue
+                        <ArrowRight className="w-4 h-4 ml-2" />
+                      </>
+                    )}
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
 

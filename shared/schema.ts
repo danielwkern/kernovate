@@ -60,6 +60,10 @@ export const pickupRequests = pgTable("pickup_requests", {
   status: text("status").default("upcoming").notNull(), // upcoming, completed, cancelled
   amount: integer("amount").default(30).notNull(),
   
+  // Stripe payment fields
+  stripePaymentIntentId: text("stripe_payment_intent_id"),
+  paymentStatus: text("payment_status").default("pending").notNull(), // pending, paid, failed
+  
   createdAt: timestamp("created_at").defaultNow(),
 });
 
