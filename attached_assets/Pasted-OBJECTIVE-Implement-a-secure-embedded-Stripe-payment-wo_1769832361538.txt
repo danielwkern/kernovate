@@ -1,0 +1,213 @@
+OBJECTIVE
+
+Implement a secure, embedded Stripe payment workflow for mattress pickup requests that:
+
+Requires payment before a pickup is confirmed
+
+Does not store or handle raw credit card data
+
+Verifies payment server-side before showing success
+
+Sends confirmation emails via Google Workspace
+
+Creates a Google Calendar pickup event after payment
+
+Redirects users to a custom /success page only after payment is confirmed
+
+No optimistic UI. No frontend-only confirmation.
+
+TECH REQUIREMENTS (NO SUBSTITUTIONS)
+Payments
+
+Use Stripe Payment Element (embedded)
+
+Do NOT use Stripe Checkout redirects
+
+Do NOT collect card data directly
+
+Stripe must be the only entity handling card details
+
+Database
+
+Use PostgreSQL as the source of truth
+
+Store pickup requests and payment state
+
+Email
+
+Use Google Workspace (Gmail API)
+
+Send from info@kernovate.com
+
+Send emails only after payment is confirmed
+
+Scheduling
+
+Use Google Calendar API
+
+Create pickup events only after payment is confirmed
+
+DATABASE SCHEMA (MINIMUM)
+pickup_requests
+
+id (UUID, primary key)
+
+name
+
+email
+
+phone
+
+address
+
+items
+
+scheduled_date
+
+amount_due
+
+stripe_payment_intent_id
+
+payment_status (pending, paid, failed)
+
+created_at
+
+REQUIRED FLOW (STRICT ORDER)
+1️⃣ Pickup Request Submission
+
+User submits pickup form (NO payment yet)
+
+Save record to DB with payment_status = 'pending'
+
+2️⃣ Create Stripe PaymentIntent (SERVER)
+
+Amount in cents (e.g. 3000 for $30)
+
+Currency: USD
+
+Description: “Mattress Recycling Pickup – Kernovate”
+
+Metadata:
+
+pickup_request_id
+
+customer_email
+
+Return client_secret to frontend.
+
+3️⃣ Embedded Payment Element (FRONTEND)
+
+Render Stripe Payment Element using client_secret
+
+User enters card details
+
+User clicks Confirm & Pay
+
+4️⃣ Payment Verification (MANDATORY)
+
+Use ONE of the following (Webhook preferred):
+
+Option A (Preferred): Stripe Webhook
+
+Listen for payment_intent.succeeded
+
+Verify Stripe signature
+
+Update DB:
+
+payment_status = 'paid'
+
+Store stripe_payment_intent_id
+
+Option B (Backup): Server Validation
+
+Fetch PaymentIntent from Stripe
+
+Confirm status === "succeeded"
+
+⚠️ Do NOT show success or schedule anything unless this step succeeds
+
+5️⃣ Post-Payment Actions (ONLY AFTER PAID)
+Emails (Gmail API)
+
+Send:
+
+Customer confirmation email
+
+Internal operations email
+
+Calendar (Google Calendar API)
+
+Create event:
+
+Title: Kernovate Mattress Pickup – {Name}
+
+Date/time
+
+Address
+
+Confirmation ID
+
+Paid status
+
+6️⃣ Success Page
+
+Redirect to:
+
+/success?pickup_id={id}
+
+
+The success page must:
+
+Fetch pickup from DB
+
+Confirm payment_status === 'paid'
+
+Display:
+
+Confirmation number
+
+Pickup date/time
+
+Address
+
+Items
+
+Amount paid
+
+If NOT paid:
+
+Show error
+
+Do NOT display confirmation
+
+STRICT RULES
+
+Never mark a pickup as paid unless Stripe confirms it
+
+Never send confirmation emails unless payment is confirmed
+
+Never create calendar events unless payment is confirmed
+
+UI must reflect backend truth only
+
+If payment fails, pickup remains pending
+
+DELIVERABLES
+
+Updated pickup request flow
+
+Embedded Stripe Payment Element
+
+Verified payment enforcement
+
+Working email confirmations
+
+Automatic calendar scheduling
+
+Accurate /success page
+
+FINAL NOTE
+
+This is a live nonprofit system.
+Reliability, auditability, and trust matter more than speed or shortcuts
