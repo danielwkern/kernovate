@@ -65,21 +65,35 @@ function PaymentForm({ pickupRequest, onBack }: PaymentFormProps) {
     e.preventDefault();
 
     if (!stripe || !elements) {
+      setPaymentError("Payment system not ready. Please wait a moment and try again.");
+      return;
+    }
+
+    if (isProcessing) {
       return;
     }
 
     setIsProcessing(true);
     setPaymentError(null);
 
-    const { error } = await stripe.confirmPayment({
-      elements,
-      confirmParams: {
-        return_url: `${window.location.origin}/success?pickup_id=${pickupRequest.id}`,
-      },
-    });
+    try {
+      const { error } = await stripe.confirmPayment({
+        elements,
+        confirmParams: {
+          return_url: `${window.location.origin}/success?pickup_id=${pickupRequest.id}`,
+        },
+      });
 
-    if (error) {
-      setPaymentError(error.message || "Payment failed. Please try again.");
+      if (error) {
+        if (error.type === "card_error" || error.type === "validation_error") {
+          setPaymentError(error.message || "Your card was declined. Please check your card details and try again.");
+        } else {
+          setPaymentError("An unexpected error occurred. Please try again.");
+        }
+      }
+    } catch (err) {
+      setPaymentError("Payment processing failed. Please try again.");
+    } finally {
       setIsProcessing(false);
     }
   };
@@ -98,6 +112,11 @@ function PaymentForm({ pickupRequest, onBack }: PaymentFormProps) {
         </p>
       </div>
 
+      <div className="p-3 bg-muted/50 border border-muted rounded-lg text-sm text-muted-foreground">
+        <p className="font-medium mb-1">Test Mode</p>
+        <p>Use card number <span className="font-mono bg-background px-1 rounded">4242 4242 4242 4242</span> with any future expiration date and any CVC.</p>
+      </div>
+
       {paymentError && (
         <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
           <p className="text-sm text-destructive">{paymentError}</p>
@@ -113,7 +132,7 @@ function PaymentForm({ pickupRequest, onBack }: PaymentFormProps) {
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back
         </Button>
-        <Button type="submit" disabled={!stripe || isProcessing} data-testid="button-pay">
+        <Button type="submit" disabled={isProcessing} data-testid="button-pay">
           {isProcessing ? (
             <>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
