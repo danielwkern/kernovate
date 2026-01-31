@@ -1,5 +1,7 @@
-import { getStripeSync, getUncachableStripeClient } from './stripeClient';
+import { getStripeSync } from './stripeClient';
 import { storage } from './storage';
+import { sendPickupConfirmationEmail } from './emailService';
+import { createPickupCalendarEvent } from './calendarService';
 
 export class WebhookHandlers {
   static async processWebhook(payload: Buffer, signature: string): Promise<void> {
@@ -13,35 +15,48 @@ export class WebhookHandlers {
     }
 
     const sync = await getStripeSync();
-    await sync.processWebhook(payload, signature);
+    
+    // stripe-replit-sync handles webhook signature verification internally
+    // It also syncs the event data to our database
+    const event = await sync.processWebhook(payload, signature);
 
-    const stripe = await getUncachableStripeClient();
-    const event = stripe.webhooks.constructEvent(
-      payload,
-      signature,
-      (await sync.findOrCreateManagedWebhook('')).webhook.secret
-    );
+    if (!event) {
+      console.log('Webhook processed by stripe-replit-sync (no event returned)');
+      return;
+    }
 
+    // Handle payment_intent.succeeded event
     if (event.type === 'payment_intent.succeeded') {
       const paymentIntent = event.data.object as any;
       const pickupRequestId = paymentIntent.metadata?.pickup_request_id;
 
       if (pickupRequestId) {
-        console.log(`Payment succeeded for pickup request ${pickupRequestId}`);
-        await storage.updatePickupPaymentStatus(
+        console.log(`Webhook: Payment succeeded for pickup request ${pickupRequestId}`);
+        const updated = await storage.updatePickupPaymentStatus(
           parseInt(pickupRequestId),
           'paid',
           paymentIntent.id
         );
+
+        // Send confirmation email and create calendar event
+        if (updated) {
+          sendPickupConfirmationEmail(updated).catch(err => {
+            console.error('Webhook: Failed to send confirmation email:', err);
+          });
+          createPickupCalendarEvent(updated).catch(err => {
+            console.error('Webhook: Failed to create calendar event:', err);
+          });
+        }
       }
     }
 
+    // Handle payment_intent.payment_failed event
     if (event.type === 'payment_intent.payment_failed') {
       const paymentIntent = event.data.object as any;
       const pickupRequestId = paymentIntent.metadata?.pickup_request_id;
 
       if (pickupRequestId) {
-        console.log(`Payment failed for pickup request ${pickupRequestId}`);
+        console.log(`Webhook: Payment failed for pickup request ${pickupRequestId}`);
         await storage.updatePickupPaymentStatus(
           parseInt(pickupRequestId),
           'failed',

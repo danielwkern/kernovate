@@ -56,7 +56,7 @@ shared/           # Shared code between client/server
 
 ### Database Schema
 - **contact_messages**: Stores contact form submissions (id, name, email, message, createdAt)
-- **pickup_requests**: Stores mattress pickup scheduling requests (id, confirmationNumber, fullName, email, phone, address fields, item selections with sizes, scheduledDate, scheduledTime, status, amount, createdAt)
+- **pickup_requests**: Stores mattress pickup scheduling requests (id, confirmationNumber, fullName, email, phone, address fields, item selections with sizes, scheduledDate, scheduledTime, status, amount, stripePaymentIntentId, paymentStatus, createdAt)
 
 ### Key Design Decisions
 - **Shared route definitions**: API contracts defined once in `shared/routes.ts` with Zod schemas, ensuring frontend and backend stay in sync
@@ -68,7 +68,8 @@ shared/           # Shared code between client/server
 - **MattressLayersExplorer** (`client/src/components/MattressLayersExplorer.tsx`): Interactive graphic replicating the Mattress Recycling Council's "Why Recycle" diagram. Uses official MRC images with clickable hotspot overlays. Features tabbed Mattress/Foundation views, verbatim MRC text for each layer's Composition, Current re-use, and Challenges. Fully keyboard accessible.
 
 ### Key Pages
-- **SchedulePickup** (`client/src/pages/SchedulePickup.tsx`): 5-step wizard for scheduling mattress pickups. Steps: Contact Info, Address, Items Selection, Date/Time Selection, Payment ($30 flat rate). Generates unique KRN- confirmation numbers.
+- **SchedulePickup** (`client/src/pages/SchedulePickup.tsx`): 5-step wizard for scheduling mattress pickups. Steps: Contact Info, Address, Items Selection, Date/Time Selection, Payment ($30 flat rate via embedded Stripe Payment Element). Generates unique KRN- confirmation numbers.
+- **Success** (`client/src/pages/Success.tsx`): Post-payment confirmation page that verifies payment with Stripe before displaying booking details.
 - **AdminDashboard** (`client/src/pages/AdminDashboard.tsx`): Admin interface at `/admin` for managing pickup bookings. Features stats cards (upcoming/completed/revenue), searchable booking table, status filtering, and detail modal with status update actions.
 
 ### API Endpoints
@@ -77,7 +78,12 @@ shared/           # Shared code between client/server
 - `GET /api/pickup/slots` - Get available pickup time slots for next 5 business days
 - `POST /api/pickup` - Submit new pickup request (server generates confirmation number)
 - `GET /api/pickup` - List all pickup requests
+- `GET /api/pickup/:id` - Get single pickup request by ID
 - `PATCH /api/pickup/:id/status` - Update pickup request status (upcoming/completed/cancelled)
+- `GET /api/stripe/publishable-key` - Get Stripe publishable key for frontend
+- `POST /api/pickup/:id/create-payment-intent` - Create Stripe PaymentIntent for a pickup request
+- `POST /api/pickup/:id/verify-payment` - Verify payment status and trigger email/calendar integrations
+- `POST /api/stripe/webhook` - Stripe webhook endpoint for payment events
 
 ## External Dependencies
 
@@ -88,8 +94,10 @@ shared/           # Shared code between client/server
 ### External Data Sources
 - **Google Sheets CSV**: Metrics data fetched from a public Google Sheets export URL (parsed server-side)
 
-### Third-Party Integrations (Placeholders)
-- **Stripe**: Donation processing (placeholder on Donate page)
+### Third-Party Integrations
+- **Stripe**: Real payment processing for pickup scheduling via embedded Payment Element. Uses `stripe-replit-sync` for webhook management. Server files: `server/stripeClient.ts`, `server/webhookHandlers.ts`
+- **Gmail**: Sends HTML confirmation emails after successful payment. Uses Replit's Gmail connector. Server files: `server/gmailClient.ts`, `server/emailService.ts`
+- **Google Calendar**: Creates pickup events in the operator's calendar after successful payment. Uses Replit's Google Calendar connector. Server files: `server/calendarClient.ts`, `server/calendarService.ts`
 - **PayPal**: Alternative donation method (placeholder on Donate page)
 - **Google Forms**: BEDS referral submissions link to external form
 
@@ -101,3 +109,11 @@ shared/           # Shared code between client/server
 - `csv-parse` - Server-side CSV parsing for metrics
 - `wouter` - Client-side routing
 - `lucide-react` - Icon library
+- `stripe` / `stripe-replit-sync` - Stripe payment processing and webhook sync
+- `@stripe/stripe-js` / `@stripe/react-stripe-js` - Frontend Stripe Payment Element
+- `googleapis` - Gmail and Google Calendar API integration
+
+### Security Notes
+- Admin dashboard (`/admin`) and status-update APIs are currently exposed without authentication. Add access controls before production use.
+- Payment verification happens server-side before showing confirmation to prevent spoofing.
+- Stripe webhook signature verification ensures only legitimate events are processed.
