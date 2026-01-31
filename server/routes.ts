@@ -6,6 +6,7 @@ import { z } from "zod";
 import { parse } from "csv-parse/sync";
 import { getUncachableStripeClient, getStripePublishableKey } from "./stripeClient";
 import { sendPickupConfirmationEmail } from "./emailService";
+import { createPickupCalendarEvent } from "./calendarService";
 
 // Generate available pickup slots for the next 5 business days
 function generateAvailableSlots() {
@@ -237,10 +238,13 @@ export async function registerRoutes(
       if (paymentIntent.status === 'succeeded') {
         const updated = await storage.updatePickupPaymentStatus(id, 'paid', paymentIntent.id);
         
-        // Send confirmation email
+        // Send confirmation email and create calendar event
         if (updated) {
           sendPickupConfirmationEmail(updated).catch(err => {
             console.error('Failed to send confirmation email:', err);
+          });
+          createPickupCalendarEvent(updated).catch(err => {
+            console.error('Failed to create calendar event:', err);
           });
         }
         
