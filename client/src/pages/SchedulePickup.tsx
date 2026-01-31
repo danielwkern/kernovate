@@ -122,10 +122,6 @@ function PaymentForm({ pickupRequest, onBack }: PaymentFormProps) {
         </p>
       </div>
 
-      <div className="p-3 bg-muted/50 border border-muted rounded-lg text-sm text-muted-foreground">
-        <p className="font-medium mb-1">Test Mode</p>
-        <p>Use card number <span className="font-mono bg-background px-1 rounded">4242 4242 4242 4242</span> with any future expiration date and any CVC.</p>
-      </div>
 
       {paymentError && (
         <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg">

@@ -147,6 +147,7 @@ function createRawEmail(to: string, subject: string, htmlContent: string): strin
   const boundary = 'boundary_' + Date.now().toString(16);
   
   const emailLines = [
+    'From: Kernovate <info@kernovate.com>',
     `To: ${to}`,
     `Subject: ${subject}`,
     'MIME-Version: 1.0',
