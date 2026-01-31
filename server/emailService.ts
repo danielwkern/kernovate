@@ -1,0 +1,198 @@
+// Email service for sending pickup confirmation emails
+import { getUncachableGmailClient } from './gmailClient';
+import type { PickupRequest } from '@shared/schema';
+
+function formatDate(dateStr: string): string {
+  const date = new Date(dateStr);
+  return date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+}
+
+function getItemsList(request: PickupRequest): string[] {
+  const items: string[] = [];
+  if (request.hasMattress) items.push(`${request.mattressSize || ''} Mattress`.trim());
+  if (request.hasBoxSpring) items.push(`${request.boxSpringSize || ''} Box Spring`.trim());
+  if (request.hasBedFrame) items.push(`${request.bedFrameSize || ''} Bed Frame`.trim());
+  if (request.hasMattressTopper) items.push(`${request.mattressTopperSize || ''} Mattress Topper`.trim());
+  if (request.hasAdjustableBase) items.push(`${request.adjustableBaseSize || ''} Adjustable Base`.trim());
+  return items;
+}
+
+function createPickupConfirmationEmail(pickup: PickupRequest): string {
+  const items = getItemsList(pickup);
+  
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pickup Confirmation - Kernovate</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f5f5f5;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f5f5; padding: 20px 0;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+          <!-- Header -->
+          <tr>
+            <td style="background-color: #2F6F4E; padding: 30px; text-align: center;">
+              <h1 style="color: #ffffff; margin: 0; font-size: 28px; font-weight: 600;">Kernovate</h1>
+              <p style="color: #D8CFC4; margin: 8px 0 0 0; font-size: 14px;">Mattress Recycling & BEDS Program</p>
+            </td>
+          </tr>
+          
+          <!-- Success Badge -->
+          <tr>
+            <td style="padding: 40px 30px 20px 30px; text-align: center;">
+              <div style="display: inline-block; background-color: #2F6F4E; border-radius: 50%; width: 80px; height: 80px; line-height: 80px;">
+                <span style="color: #ffffff; font-size: 40px;">✓</span>
+              </div>
+              <h2 style="color: #333333; margin: 20px 0 10px 0; font-size: 24px;">Pickup Scheduled!</h2>
+              <p style="color: #666666; margin: 0; font-size: 16px;">Your mattress recycling pickup has been confirmed.</p>
+            </td>
+          </tr>
+          
+          <!-- Confirmation Number -->
+          <tr>
+            <td style="padding: 0 30px;">
+              <div style="background-color: #f8f9fa; border-radius: 8px; padding: 20px; text-align: center; border: 2px dashed #2F6F4E;">
+                <p style="color: #666666; margin: 0 0 5px 0; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">Confirmation Number</p>
+                <p style="color: #2F6F4E; margin: 0; font-size: 28px; font-weight: 700; font-family: monospace;">${pickup.confirmationNumber}</p>
+              </div>
+            </td>
+          </tr>
+          
+          <!-- Booking Details -->
+          <tr>
+            <td style="padding: 30px;">
+              <h3 style="color: #333333; margin: 0 0 20px 0; font-size: 18px; border-bottom: 2px solid #D8CFC4; padding-bottom: 10px;">Booking Details</h3>
+              
+              <table width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee;">
+                    <span style="color: #666666; font-size: 14px;">📅 Date & Time</span>
+                  </td>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee; text-align: right;">
+                    <span style="color: #333333; font-size: 14px; font-weight: 600;">${formatDate(pickup.scheduledDate)}, ${pickup.scheduledTime}</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee;">
+                    <span style="color: #666666; font-size: 14px;">📍 Address</span>
+                  </td>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee; text-align: right;">
+                    <span style="color: #333333; font-size: 14px; font-weight: 600;">
+                      ${pickup.address1}${pickup.address2 ? `, ${pickup.address2}` : ''}<br>
+                      ${pickup.city}, ${pickup.state} ${pickup.zip}
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee;">
+                    <span style="color: #666666; font-size: 14px;">📦 Items</span>
+                  </td>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee; text-align: right;">
+                    <span style="color: #333333; font-size: 14px; font-weight: 600;">${items.join(', ')}</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 12px 0;">
+                    <span style="color: #666666; font-size: 14px;">💰 Total Paid</span>
+                  </td>
+                  <td style="padding: 12px 0; text-align: right;">
+                    <span style="color: #2F6F4E; font-size: 20px; font-weight: 700;">$${pickup.amount}.00</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          
+          <!-- What's Next -->
+          <tr>
+            <td style="padding: 0 30px 30px 30px;">
+              <div style="background-color: #FFF8E7; border-radius: 8px; padding: 20px; border-left: 4px solid #C6A64F;">
+                <h4 style="color: #333333; margin: 0 0 10px 0; font-size: 16px;">What's Next?</h4>
+                <ul style="color: #666666; margin: 0; padding: 0 0 0 20px; font-size: 14px; line-height: 1.8;">
+                  <li>Place your items outside by your scheduled pickup time</li>
+                  <li>Our team will arrive during your selected time window</li>
+                  <li>We'll responsibly recycle your mattress materials</li>
+                </ul>
+              </div>
+            </td>
+          </tr>
+          
+          <!-- Footer -->
+          <tr>
+            <td style="background-color: #f8f9fa; padding: 30px; text-align: center; border-top: 1px solid #eeeeee;">
+              <p style="color: #666666; margin: 0 0 10px 0; font-size: 14px;">
+                Need to reschedule? Contact us at<br>
+                <a href="mailto:info@kernovate.org" style="color: #2F6F4E; text-decoration: none; font-weight: 600;">info@kernovate.org</a>
+              </p>
+              <p style="color: #999999; margin: 20px 0 0 0; font-size: 12px;">
+                Kernovate • McLean County, Illinois<br>
+                Diverting mattresses from landfills, one pickup at a time.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+  `.trim();
+}
+
+function createRawEmail(to: string, subject: string, htmlContent: string): string {
+  const boundary = 'boundary_' + Date.now().toString(16);
+  
+  const emailLines = [
+    `To: ${to}`,
+    `Subject: ${subject}`,
+    'MIME-Version: 1.0',
+    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+    '',
+    `--${boundary}`,
+    'Content-Type: text/plain; charset="UTF-8"',
+    '',
+    'Your Kernovate mattress pickup has been confirmed. Please view this email in an HTML-capable email client for full details.',
+    '',
+    `--${boundary}`,
+    'Content-Type: text/html; charset="UTF-8"',
+    '',
+    htmlContent,
+    '',
+    `--${boundary}--`,
+  ];
+  
+  return Buffer.from(emailLines.join('\r\n'))
+    .toString('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+}
+
+export async function sendPickupConfirmationEmail(pickup: PickupRequest): Promise<boolean> {
+  try {
+    const gmail = await getUncachableGmailClient();
+    const htmlContent = createPickupConfirmationEmail(pickup);
+    const rawEmail = createRawEmail(
+      pickup.email,
+      `Pickup Confirmed - ${pickup.confirmationNumber} | Kernovate`,
+      htmlContent
+    );
+
+    await gmail.users.messages.send({
+      userId: 'me',
+      requestBody: {
+        raw: rawEmail,
+      },
+    });
+
+    console.log(`Confirmation email sent to ${pickup.email} for ${pickup.confirmationNumber}`);
+    return true;
+  } catch (error) {
+    console.error('Failed to send confirmation email:', error);
+    return false;
+  }
+}
