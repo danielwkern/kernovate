@@ -77,11 +77,12 @@ function PaymentForm({ pickupRequest, onBack }: PaymentFormProps) {
     setPaymentError(null);
 
     try {
-      const { error } = await stripe.confirmPayment({
+      const { error, paymentIntent } = await stripe.confirmPayment({
         elements,
         confirmParams: {
           return_url: `${window.location.origin}/success?pickup_id=${pickupRequest.id}`,
         },
+        redirect: 'if_required',
       });
 
       if (error) {
@@ -90,10 +91,19 @@ function PaymentForm({ pickupRequest, onBack }: PaymentFormProps) {
         } else {
           setPaymentError("An unexpected error occurred. Please try again.");
         }
+        setIsProcessing(false);
+        return;
+      }
+
+      // Payment succeeded without requiring redirect
+      if (paymentIntent && paymentIntent.status === 'succeeded') {
+        // Redirect to success page
+        setLocation(`/success?pickup_id=${pickupRequest.id}&payment_intent=${paymentIntent.id}`);
+        return;
       }
     } catch (err) {
+      console.error("Payment error:", err);
       setPaymentError("Payment processing failed. Please try again.");
-    } finally {
       setIsProcessing(false);
     }
   };

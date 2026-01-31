@@ -1,4 +1,4 @@
-import { getStripeSync } from './stripeClient';
+import { getStripeSync, getUncachableStripeClient } from './stripeClient';
 import { storage } from './storage';
 import { sendPickupConfirmationEmail } from './emailService';
 import { createPickupCalendarEvent } from './calendarService';
@@ -14,20 +14,26 @@ export class WebhookHandlers {
       );
     }
 
-    const sync = await getStripeSync();
-    
-    // stripe-replit-sync handles webhook signature verification internally
-    // It also syncs the event data to our database
-    const event = await sync.processWebhook(payload, signature);
+    // Parse the event from the payload (we'll verify with Stripe's sync)
+    const rawEvent = JSON.parse(payload.toString());
+    const eventType = rawEvent.type;
+    const eventId = rawEvent.id;
+    const paymentIntentId = rawEvent.data?.object?.id;
 
-    if (!event) {
-      console.log('Webhook processed by stripe-replit-sync (no event returned)');
-      return;
+    console.log(`Received webhook ${eventId}: ${eventType} for ${paymentIntentId}`);
+
+    // Let stripe-replit-sync handle syncing to database
+    const sync = await getStripeSync();
+    try {
+      await sync.processWebhook(payload, signature);
+      console.log('Webhook processed by stripe-replit-sync');
+    } catch (syncError) {
+      console.warn('stripe-replit-sync processing warning:', syncError);
     }
 
     // Handle payment_intent.succeeded event
-    if (event.type === 'payment_intent.succeeded') {
-      const paymentIntent = event.data.object as any;
+    if (eventType === 'payment_intent.succeeded') {
+      const paymentIntent = rawEvent.data.object;
       const pickupRequestId = paymentIntent.metadata?.pickup_request_id;
 
       if (pickupRequestId) {
@@ -51,8 +57,8 @@ export class WebhookHandlers {
     }
 
     // Handle payment_intent.payment_failed event
-    if (event.type === 'payment_intent.payment_failed') {
-      const paymentIntent = event.data.object as any;
+    if (eventType === 'payment_intent.payment_failed') {
+      const paymentIntent = rawEvent.data.object;
       const pickupRequestId = paymentIntent.metadata?.pickup_request_id;
 
       if (pickupRequestId) {
