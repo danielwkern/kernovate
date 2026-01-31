@@ -95,7 +95,7 @@ shared/           # Shared code between client/server
 - **Google Sheets CSV**: Metrics data fetched from a public Google Sheets export URL (parsed server-side)
 
 ### Third-Party Integrations
-- **Stripe**: Real payment processing for pickup scheduling via embedded Payment Element. Uses `stripe-replit-sync` for webhook management. Server files: `server/stripeClient.ts`, `server/webhookHandlers.ts`
+- **Stripe**: Real payment processing for pickup scheduling via embedded Payment Element. Uses environment variables `STRIPE_SECRET_KEY` and `STRIPE_PUBLISHABLE_KEY` for authentication. Uses `stripe-replit-sync` for webhook management. Server files: `server/stripeClient.ts`, `server/webhookHandlers.ts`
 - **Gmail**: Sends HTML confirmation emails after successful payment. Uses Replit's Gmail connector. Server files: `server/gmailClient.ts`, `server/emailService.ts`
 - **Google Calendar**: Creates pickup events in the operator's calendar after successful payment. Uses Replit's Google Calendar connector. Server files: `server/calendarClient.ts`, `server/calendarService.ts`
 - **PayPal**: Alternative donation method (placeholder on Donate page)
