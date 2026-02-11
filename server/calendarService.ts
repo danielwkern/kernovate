@@ -13,21 +13,20 @@ function getItemsList(request: PickupRequest): string[] {
 }
 
 function parseTimeSlot(timeStr: string): { startHour: number; endHour: number } {
-  // Time format: "9 AM - 10 AM" or "10 AM - 11 AM", etc.
-  const match = timeStr.match(/(\d+)\s*(AM|PM)\s*-\s*(\d+)\s*(AM|PM)/i);
+  // Handles "1:00 PM" or "9:00 AM" or "9 AM - 10 AM"
+  const match = timeStr.match(/(\d+)(?::\d+)?\s*(AM|PM)/i);
   if (!match) {
     return { startHour: 9, endHour: 10 };
   }
 
   let startHour = parseInt(match[1]);
-  const startPeriod = match[2].toUpperCase();
-  let endHour = parseInt(match[3]);
-  const endPeriod = match[4].toUpperCase();
+  const period = match[2].toUpperCase();
 
-  if (startPeriod === 'PM' && startHour !== 12) startHour += 12;
-  if (startPeriod === 'AM' && startHour === 12) startHour = 0;
-  if (endPeriod === 'PM' && endHour !== 12) endHour += 12;
-  if (endPeriod === 'AM' && endHour === 12) endHour = 0;
+  if (period === 'PM' && startHour !== 12) startHour += 12;
+  if (period === 'AM' && startHour === 12) startHour = 0;
+
+  // Default to a 1-hour window if only one time is provided
+  let endHour = startHour + 1;
 
   return { startHour, endHour };
 }
@@ -38,10 +37,10 @@ export async function createPickupCalendarEvent(pickup: PickupRequest): Promise<
     const items = getItemsList(pickup);
     const { startHour, endHour } = parseTimeSlot(pickup.scheduledTime);
 
-    // Parse the scheduled date and set times
-    const dateStr = pickup.scheduledDate; // Format: YYYY-MM-DD
-    const startDateTime = new Date(`${dateStr}T${startHour.toString().padStart(2, '0')}:00:00`);
-    const endDateTime = new Date(`${dateStr}T${endHour.toString().padStart(2, '0')}:00:00`);
+    // Format strings manually to avoid ISO conversion shifting the timezone
+    const dateStr = pickup.scheduledDate; // YYYY-MM-DD
+    const startTimeStr = `${dateStr}T${startHour.toString().padStart(2, '0')}:00:00`;
+    const endTimeStr = `${dateStr}T${endHour.toString().padStart(2, '0')}:00:00`;
 
     const event = {
       summary: `Mattress Pickup - ${pickup.confirmationNumber}`,
@@ -67,13 +66,19 @@ Amount: $${pickup.amount}.00
       `.trim(),
       location: `${pickup.address1}, ${pickup.city}, ${pickup.state} ${pickup.zip}`,
       start: {
-        dateTime: startDateTime.toISOString(),
+        dateTime: startTimeStr,
         timeZone: 'America/Chicago',
       },
       end: {
-        dateTime: endDateTime.toISOString(),
+        dateTime: endTimeStr,
         timeZone: 'America/Chicago',
       },
+      // ADDED KERRY AND EMILY HERE
+      attendees: [
+        { email: 'Kerry.kern@kernovate.com' },
+        { email: 'emily.borst@kernovate.com' },
+        { email: 'info@kernovate.com' }
+      ],
       reminders: {
         useDefault: false,
         overrides: [
@@ -86,6 +91,7 @@ Amount: $${pickup.amount}.00
     const response = await calendar.events.insert({
       calendarId: 'primary',
       requestBody: event,
+      sendUpdates: 'all', // This sends the email invite to the attendees
     });
 
     console.log(`Calendar event created for ${pickup.confirmationNumber}: ${response.data.htmlLink}`);

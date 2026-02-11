@@ -149,6 +149,7 @@ function createRawEmail(to: string, subject: string, htmlContent: string): strin
   const emailLines = [
     'From: Kernovate <info@kernovate.com>',
     `To: ${to}`,
+    `Cc: Kerry.kern@kernovate.com, emily.borst@kernovate.com`, //
     `Subject: ${subject}`,
     'MIME-Version: 1.0',
     `Content-Type: multipart/alternative; boundary="${boundary}"`,
