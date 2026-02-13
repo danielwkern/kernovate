@@ -17,9 +17,15 @@ export function useAgencyLookup() {
   return { lookup };
 }
 
-export function useReferralSlots() {
+export function useReferralSlots(fulfillmentType: string = "delivery") {
+  const serviceType = fulfillmentType === "warehouse_pickup" ? "warehouse_pickup" : "delivery";
   return useQuery<PickupSlot[]>({
-    queryKey: ["/api/pickup/slots"],
+    queryKey: ["/api/pickup/slots", serviceType],
+    queryFn: async () => {
+      const response = await fetch(`/api/pickup/slots?serviceType=${serviceType}`);
+      if (!response.ok) throw new Error("Failed to fetch slots");
+      return response.json();
+    },
   });
 }
 

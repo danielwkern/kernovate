@@ -9,6 +9,7 @@ export default function ReferralSuccess() {
   const search = useSearch();
   const params = new URLSearchParams(search);
   const referralId = params.get("referral_id");
+  const isWaived = params.get("waived") === "true";
 
   const [isLoading, setIsLoading] = useState(true);
   const [isVerified, setIsVerified] = useState(false);
@@ -16,7 +17,7 @@ export default function ReferralSuccess() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    async function verifyPayment() {
+    async function verifyOrLoad() {
       if (!referralId) {
         setError("No referral ID provided");
         setIsLoading(false);
@@ -24,25 +25,33 @@ export default function ReferralSuccess() {
       }
 
       try {
-        const response = await apiRequest("POST", `/api/referral/${referralId}/verify-payment`);
-        const data = await response.json();
-
-        if (data.verified && data.referral) {
+        if (isWaived) {
+          const response = await fetch(`/api/referral/${referralId}`);
+          if (!response.ok) throw new Error("Failed to load referral");
+          const data = await response.json();
           setIsVerified(true);
-          setReferral(data.referral);
+          setReferral(data);
         } else {
-          setError(data.message || "Payment verification failed");
+          const response = await apiRequest("POST", `/api/referral/${referralId}/verify-payment`);
+          const data = await response.json();
+
+          if (data.verified && data.referral) {
+            setIsVerified(true);
+            setReferral(data.referral);
+          } else {
+            setError(data.message || "Payment verification failed");
+          }
         }
       } catch (err) {
-        console.error("Error verifying payment:", err);
-        setError("Failed to verify payment. Please contact support.");
+        console.error("Error verifying:", err);
+        setError("Failed to verify. Please contact support.");
       } finally {
         setIsLoading(false);
       }
     }
 
-    verifyPayment();
-  }, [referralId]);
+    verifyOrLoad();
+  }, [referralId, isWaived]);
 
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr);
@@ -76,7 +85,7 @@ export default function ReferralSuccess() {
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
           <Loader2 className="w-12 h-12 text-primary animate-spin mx-auto mb-4" />
-          <p className="text-muted-foreground">Verifying your payment...</p>
+          <p className="text-muted-foreground">{isWaived ? "Loading your referral..." : "Verifying your payment..."}</p>
         </div>
       </div>
     );
@@ -142,7 +151,9 @@ export default function ReferralSuccess() {
           </div>
           <h1 className="text-3xl font-bold text-foreground mb-2">Referral Submitted!</h1>
           <p className="text-muted-foreground">
-            Payment confirmed. A confirmation has been sent to {referral.agencyEmail}
+            {isWaived
+              ? `Your warehouse pickup has been scheduled. A confirmation will be sent to ${referral.agencyEmail}`
+              : `Payment confirmed. A confirmation has been sent to ${referral.agencyEmail}`}
           </p>
         </div>
 
@@ -183,7 +194,9 @@ export default function ReferralSuccess() {
             <div className="flex items-start gap-3 py-3 border-b border-border">
               <MapPin className="w-5 h-5 text-muted-foreground mt-0.5" />
               <div className="flex-1">
-                <p className="text-sm text-muted-foreground">Delivery Address</p>
+                <p className="text-sm text-muted-foreground">
+                  {referral.fulfillmentType === "warehouse_pickup" ? "Pickup Location" : "Delivery Address"}
+                </p>
                 <p className="font-medium text-foreground" data-testid="text-booking-address">
                   {referral.address1}
                   {referral.address2 && `, ${referral.address2}`}
@@ -229,10 +242,12 @@ export default function ReferralSuccess() {
               <DollarSign className="w-5 h-5 text-primary" />
               <div className="flex-1 flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground">Total Paid</p>
+                  <p className="text-sm text-muted-foreground">
+                    {isWaived ? "Fee" : "Total Paid"}
+                  </p>
                 </div>
                 <span className="text-2xl font-bold text-primary" data-testid="text-booking-total">
-                  ${referral.amount}.00
+                  {isWaived ? "Waived" : `$${referral.amount}.00`}
                 </span>
               </div>
             </div>
@@ -243,7 +258,11 @@ export default function ReferralSuccess() {
           <h3 className="font-medium text-foreground mb-2">What's Next?</h3>
           <ul className="text-sm text-muted-foreground space-y-1">
             <li>You'll receive a confirmation email shortly</li>
-            <li>Our team will deliver the items on the scheduled date</li>
+            {referral.fulfillmentType === "warehouse_pickup" ? (
+              <li>Please pick up the items from our warehouse on the scheduled date</li>
+            ) : (
+              <li>Our team will deliver the items on the scheduled date</li>
+            )}
             <li>Add-ons will be billed separately after completion</li>
           </ul>
         </div>

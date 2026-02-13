@@ -47,6 +47,7 @@ export const pickupRequests = pgTable("pickup_requests", {
   adjustableBaseSize: text("adjustable_base_size"),
   scheduledDate: text("scheduled_date").notNull(),
   scheduledTime: text("scheduled_time").notNull(),
+  serviceType: text("service_type").default("pickup").notNull(),
   status: text("status").default("upcoming").notNull(),
   amount: integer("amount").default(30).notNull(),
   stripePaymentIntentId: text("stripe_payment_intent_id"),
@@ -135,6 +136,9 @@ export const agencyReferrals = pgTable("agency_referrals", {
   // Schedule
   scheduledDate: text("scheduled_date").notNull(),
   scheduledTime: text("scheduled_time").notNull(),
+
+  // Fulfillment type
+  fulfillmentType: text("fulfillment_type").default("delivery").notNull(),
 
   // Status and payment
   status: text("status").default("upcoming").notNull(),

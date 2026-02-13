@@ -1,6 +1,9 @@
+import { Link } from "wouter";
 import { useMetrics } from "@/hooks/use-metrics";
 import { SectionHeader } from "@/components/SectionHeader";
-import { ArrowRight, BarChart3, Loader2 } from "lucide-react";
+import { ArrowRight, BarChart3, Loader2, Building2, Truck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { motion } from "framer-motion";
 
 export default function BEDS() {
@@ -44,20 +47,27 @@ export default function BEDS() {
             </p>
             
             <div className="bg-accent/10 border border-accent p-6 rounded-2xl mb-8">
-              <h4 className="font-bold text-primary text-lg mb-2">Need Help?</h4>
+              <h4 className="font-bold text-primary text-lg mb-2" data-testid="text-need-help">Need Help?</h4>
               <p className="text-muted-foreground mb-4">
-                If you or someone you know needs a bed, please submit a referral request.
+                If you or someone you know needs a bed, please submit a referral request through one of our housing partner agencies.
               </p>
-              <a 
-                href="https://docs.google.com/forms/d/1Svtst7voBrIH2WgBbc3OpWuiMPF8gUdI1fic9QfEYCs/viewform"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 bg-accent text-primary font-bold py-3 px-6 rounded-xl shadow-md hover:bg-accent/90 transition-colors"
-              >
-                <span>Fill Out Referral Form</span>
-                <ArrowRight className="w-4 h-4" />
-              </a>
             </div>
+
+            <Card className="p-6 mb-8">
+              <h4 className="font-bold text-primary text-lg mb-4" data-testid="text-housing-partners">Housing Partners</h4>
+              <p className="text-muted-foreground mb-6">
+                Are you a housing agency or case worker? Access our referral portal to schedule a delivery or warehouse pickup for your clients.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <Link href="/referral-portal">
+                  <Button data-testid="link-referral-portal" className="gap-2">
+                    <Building2 className="w-4 h-4" />
+                    Agency Referral Portal
+                    <ArrowRight className="w-4 h-4" />
+                  </Button>
+                </Link>
+              </div>
+            </Card>
           </div>
         </div>
 

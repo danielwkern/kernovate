@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
-import { ArrowLeft, ArrowRight, Check, Building2, User, Package, Calendar, CreditCard, Shield, Loader2, Search, Minus, Plus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Building2, User, Package, Calendar, CreditCard, Shield, Loader2, Search, Minus, Plus, Truck, Warehouse } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,7 +13,7 @@ import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-
 import { apiRequest } from "@/lib/queryClient";
 import type { AgencyReferral } from "@shared/schema";
 
-const STEPS = [
+const DELIVERY_STEPS = [
   { id: 1, label: "Agency", icon: Building2 },
   { id: 2, label: "Client", icon: User },
   { id: 3, label: "Needs", icon: Package },
@@ -21,9 +21,17 @@ const STEPS = [
   { id: 5, label: "Payment", icon: CreditCard },
 ];
 
+const WAREHOUSE_STEPS = [
+  { id: 1, label: "Agency", icon: Building2 },
+  { id: 2, label: "Client", icon: User },
+  { id: 3, label: "Needs", icon: Package },
+  { id: 4, label: "Schedule", icon: Calendar },
+];
+
 const SIZES = ["Twin", "Full", "Queen", "King"] as const;
 
 interface FormData {
+  fulfillmentType: "delivery" | "warehouse_pickup";
   agencyEmail: string;
   agencyName: string;
   agencyPhone: string;
@@ -196,12 +204,10 @@ export default function ReferralPortal() {
   const [referralRecord, setReferralRecord] = useState<AgencyReferral | null>(null);
   const [isCreatingReferral, setIsCreatingReferral] = useState(false);
   const [isLookingUp, setIsLookingUp] = useState(false);
-
-  const { data: slots = [], isLoading: slotsLoading } = useReferralSlots();
-  const submitReferral = useSubmitReferral();
-  const { lookup } = useAgencyLookup();
+  const [, setLocation] = useLocation();
 
   const [formData, setFormData] = useState<FormData>({
+    fulfillmentType: "delivery",
     agencyEmail: "",
     agencyName: "",
     agencyPhone: "",
@@ -232,6 +238,13 @@ export default function ReferralPortal() {
     selectedDate: "",
     selectedTime: "",
   });
+
+  const isWarehousePickup = formData.fulfillmentType === "warehouse_pickup";
+  const activeSteps = isWarehousePickup ? WAREHOUSE_STEPS : DELIVERY_STEPS;
+
+  const { data: slots = [], isLoading: slotsLoading } = useReferralSlots(formData.fulfillmentType);
+  const submitReferral = useSubmitReferral();
+  const { lookup } = useAgencyLookup();
 
   useEffect(() => {
     async function loadStripePublishableKey() {
@@ -307,11 +320,13 @@ export default function ReferralPortal() {
 
     if (step === 2) {
       if (!formData.clientName.trim()) newErrors.clientName = "Client name is required";
-      if (!formData.address1.trim()) newErrors.address1 = "Address is required";
-      if (!formData.city.trim()) newErrors.city = "City is required";
-      if (!formData.state.trim()) newErrors.state = "State is required";
-      if (!formData.zip.trim()) newErrors.zip = "ZIP code is required";
-      if (formData.remoteAccess && !formData.accessMethod) newErrors.accessMethod = "Access method is required";
+      if (!isWarehousePickup) {
+        if (!formData.address1.trim()) newErrors.address1 = "Address is required";
+        if (!formData.city.trim()) newErrors.city = "City is required";
+        if (!formData.state.trim()) newErrors.state = "State is required";
+        if (!formData.zip.trim()) newErrors.zip = "ZIP code is required";
+        if (formData.remoteAccess && !formData.accessMethod) newErrors.accessMethod = "Access method is required";
+      }
     }
 
     if (step === 3) {
@@ -335,10 +350,62 @@ export default function ReferralPortal() {
   const handleNext = async () => {
     if (validateStep(currentStep)) {
       if (currentStep === 4) {
-        await createReferralAndGetPaymentIntent();
+        if (isWarehousePickup) {
+          await submitWarehousePickup();
+        } else {
+          await createReferralAndGetPaymentIntent();
+        }
       } else {
         setCurrentStep((prev) => prev + 1);
       }
+    }
+  };
+
+  const buildReferralPayload = (amount: number, paymentStatus: string) => ({
+    agencyId: formData.agencyId,
+    agencyName: formData.agencyName,
+    agencyEmail: formData.agencyEmail,
+    agencyPhone: formData.agencyPhone,
+    clientName: formData.clientName,
+    address1: isWarehousePickup ? "Kernovate Warehouse" : formData.address1,
+    address2: isWarehousePickup ? null : (formData.address2 || null),
+    city: isWarehousePickup ? "Bloomington" : formData.city,
+    state: isWarehousePickup ? "IL" : formData.state,
+    zip: isWarehousePickup ? "61701" : formData.zip,
+    remoteAccess: false,
+    accessMethod: null,
+    accessDetail: null,
+    mattressTwin: formData.mattressTwin,
+    mattressFull: formData.mattressFull,
+    mattressQueen: formData.mattressQueen,
+    mattressKing: formData.mattressKing,
+    boxspringTwin: formData.boxspringTwin,
+    boxspringFull: formData.boxspringFull,
+    boxspringQueen: formData.boxspringQueen,
+    boxspringKing: formData.boxspringKing,
+    addonSmallMove: formData.addonSmallMove,
+    addonEvictionRescue: formData.addonEvictionRescue,
+    addonApplianceHookup: formData.addonApplianceHookup,
+    addonBareBoneToolkit: formData.addonBareBoneToolkit,
+    scheduledDate: formData.selectedDate,
+    scheduledTime: formData.selectedTime,
+    fulfillmentType: formData.fulfillmentType,
+    status: "upcoming",
+    amount,
+    paymentStatus,
+  });
+
+  const submitWarehousePickup = async () => {
+    setIsCreatingReferral(true);
+    setErrors({});
+    try {
+      const result = await submitReferral.mutateAsync(buildReferralPayload(0, "waived"));
+      setLocation(`/referral-success?referral_id=${result.id}&waived=true`);
+    } catch (error) {
+      console.error("Error creating referral:", error);
+      setErrors({ submit: "Failed to create referral request. Please try again." });
+    } finally {
+      setIsCreatingReferral(false);
     }
   };
 
@@ -347,38 +414,7 @@ export default function ReferralPortal() {
     setErrors({});
 
     try {
-      const result = await submitReferral.mutateAsync({
-        agencyId: formData.agencyId,
-        agencyName: formData.agencyName,
-        agencyEmail: formData.agencyEmail,
-        agencyPhone: formData.agencyPhone,
-        clientName: formData.clientName,
-        address1: formData.address1,
-        address2: formData.address2 || null,
-        city: formData.city,
-        state: formData.state,
-        zip: formData.zip,
-        remoteAccess: formData.remoteAccess,
-        accessMethod: formData.remoteAccess ? formData.accessMethod : null,
-        accessDetail: formData.remoteAccess ? (formData.accessDetail || null) : null,
-        mattressTwin: formData.mattressTwin,
-        mattressFull: formData.mattressFull,
-        mattressQueen: formData.mattressQueen,
-        mattressKing: formData.mattressKing,
-        boxspringTwin: formData.boxspringTwin,
-        boxspringFull: formData.boxspringFull,
-        boxspringQueen: formData.boxspringQueen,
-        boxspringKing: formData.boxspringKing,
-        addonSmallMove: formData.addonSmallMove,
-        addonEvictionRescue: formData.addonEvictionRescue,
-        addonApplianceHookup: formData.addonApplianceHookup,
-        addonBareBoneToolkit: formData.addonBareBoneToolkit,
-        scheduledDate: formData.selectedDate,
-        scheduledTime: formData.selectedTime,
-        status: "upcoming",
-        amount: 30,
-        paymentStatus: "pending",
-      });
+      const result = await submitReferral.mutateAsync(buildReferralPayload(30, "pending"));
 
       setReferralRecord(result);
 
@@ -429,7 +465,7 @@ export default function ReferralPortal() {
 
       <div className="max-w-4xl mx-auto px-4 py-8">
         <div className="flex items-center justify-between mb-8 overflow-x-auto pb-2">
-          {STEPS.map((step, index) => (
+          {activeSteps.map((step, index) => (
             <div key={step.id} className="flex items-center">
               <div className="flex flex-col items-center">
                 <div
@@ -455,7 +491,7 @@ export default function ReferralPortal() {
                   {step.label}
                 </span>
               </div>
-              {index < STEPS.length - 1 && (
+              {index < activeSteps.length - 1 && (
                 <div
                   className={`w-8 md:w-16 h-0.5 mx-2 ${
                     currentStep > step.id ? "bg-primary" : "bg-border"
@@ -473,8 +509,47 @@ export default function ReferralPortal() {
                 <div className="space-y-6">
                   <div>
                     <h2 className="text-2xl font-bold text-foreground mb-2">Agency Information</h2>
-                    <p className="text-muted-foreground">Look up your agency or enter details manually</p>
+                    <p className="text-muted-foreground">Select fulfillment type and look up your agency</p>
                   </div>
+
+                  <div>
+                    <Label className="text-base font-medium mb-3 block">Fulfillment Type</Label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => updateField("fulfillmentType", "delivery")}
+                        className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all ${
+                          formData.fulfillmentType === "delivery"
+                            ? "border-primary bg-primary/5"
+                            : "border-border"
+                        }`}
+                        data-testid="button-fulfillment-delivery"
+                      >
+                        <Truck className={`w-6 h-6 ${formData.fulfillmentType === "delivery" ? "text-primary" : "text-muted-foreground"}`} />
+                        <span className={`text-sm font-medium ${formData.fulfillmentType === "delivery" ? "text-primary" : "text-foreground"}`}>
+                          Delivery
+                        </span>
+                        <span className="text-xs text-muted-foreground text-center">We deliver to the client's home ($30 fee)</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateField("fulfillmentType", "warehouse_pickup")}
+                        className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all ${
+                          formData.fulfillmentType === "warehouse_pickup"
+                            ? "border-primary bg-primary/5"
+                            : "border-border"
+                        }`}
+                        data-testid="button-fulfillment-warehouse"
+                      >
+                        <Warehouse className={`w-6 h-6 ${formData.fulfillmentType === "warehouse_pickup" ? "text-primary" : "text-muted-foreground"}`} />
+                        <span className={`text-sm font-medium ${formData.fulfillmentType === "warehouse_pickup" ? "text-primary" : "text-foreground"}`}>
+                          Warehouse Pickup
+                        </span>
+                        <span className="text-xs text-muted-foreground text-center">Agency picks up from our warehouse (no fee)</span>
+                      </button>
+                    </div>
+                  </div>
+
                   <div className="space-y-4">
                     <div>
                       <Label htmlFor="agencyEmail">Agency Email *</Label>
@@ -577,8 +652,14 @@ export default function ReferralPortal() {
               {currentStep === 2 && (
                 <div className="space-y-6">
                   <div>
-                    <h2 className="text-2xl font-bold text-foreground mb-2">Client & Delivery Access</h2>
-                    <p className="text-muted-foreground">Enter client information and delivery address</p>
+                    <h2 className="text-2xl font-bold text-foreground mb-2">
+                      {isWarehousePickup ? "Client Information" : "Client & Delivery Access"}
+                    </h2>
+                    <p className="text-muted-foreground">
+                      {isWarehousePickup
+                        ? "Enter the client's name for this referral"
+                        : "Enter client information and delivery address"}
+                    </p>
                   </div>
                   <div className="space-y-4">
                     <div>
@@ -595,6 +676,23 @@ export default function ReferralPortal() {
                         <p className="text-sm text-destructive mt-1">{errors.clientName}</p>
                       )}
                     </div>
+
+                    {isWarehousePickup && (
+                      <div className="p-4 bg-accent/20 border border-accent/30 rounded-xl">
+                        <div className="flex items-center gap-3">
+                          <Warehouse className="w-5 h-5 text-accent" />
+                          <div>
+                            <p className="text-sm font-medium text-foreground">Warehouse Pickup</p>
+                            <p className="text-xs text-muted-foreground">
+                              Agency will pick up from Kernovate Warehouse, Bloomington, IL 61701
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {!isWarehousePickup && (
+                    <>
                     <div>
                       <Label htmlFor="address1">Delivery Address *</Label>
                       <Input
@@ -713,6 +811,8 @@ export default function ReferralPortal() {
                         </div>
                       )}
                     </div>
+                    </>
+                    )}
                   </div>
                 </div>
               )}
@@ -783,7 +883,9 @@ export default function ReferralPortal() {
                         ))}
                       </div>
                       <p className="text-xs text-muted-foreground mt-4 p-3 bg-accent/10 rounded-lg">
-                        Add-ons billed after completion; $30 base fee due now.
+                        {isWarehousePickup
+                          ? "Add-ons billed after completion; no base fee for warehouse pickup."
+                          : "Add-ons billed after completion; $30 base fee due now."}
                       </p>
                     </div>
                   </div>
@@ -793,7 +895,9 @@ export default function ReferralPortal() {
               {currentStep === 4 && (
                 <div className="space-y-6">
                   <div>
-                    <h2 className="text-2xl font-bold text-foreground mb-2">Schedule Delivery</h2>
+                    <h2 className="text-2xl font-bold text-foreground mb-2">
+                      {isWarehousePickup ? "Schedule Warehouse Pickup" : "Schedule Delivery"}
+                    </h2>
                     <p className="text-muted-foreground">Select your preferred date and time</p>
                   </div>
                   {errors.schedule && (
@@ -849,7 +953,7 @@ export default function ReferralPortal() {
                 </Elements>
               )}
 
-              {currentStep < 5 && (
+              {currentStep <= activeSteps.length && currentStep < 5 && (
                 <div className="flex justify-between mt-8 pt-6 border-t border-border">
                   {currentStep > 1 ? (
                     <Button variant="outline" onClick={handleBack} data-testid="button-back">
@@ -867,11 +971,11 @@ export default function ReferralPortal() {
                     {isCreatingReferral ? (
                       <>
                         <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Preparing Payment...
+                        {isWarehousePickup ? "Submitting..." : "Preparing Payment..."}
                       </>
                     ) : currentStep === 4 ? (
                       <>
-                        Continue to Payment
+                        {isWarehousePickup ? "Submit Request" : "Continue to Payment"}
                         <ArrowRight className="w-4 h-4 ml-2" />
                       </>
                     ) : (
@@ -973,11 +1077,19 @@ export default function ReferralPortal() {
               </div>
               <div className="border-t border-border pt-4">
                 <div className="flex justify-between items-center">
-                  <span className="font-semibold text-foreground">Delivery Fee</span>
-                  <span className="text-2xl font-bold text-primary">$30.00</span>
+                  <span className="font-semibold text-foreground">
+                    {isWarehousePickup ? "Pickup Fee" : "Delivery Fee"}
+                  </span>
+                  {isWarehousePickup ? (
+                    <span className="text-2xl font-bold text-primary">$0.00</span>
+                  ) : (
+                    <span className="text-2xl font-bold text-primary">$30.00</span>
+                  )}
                 </div>
                 <p className="text-xs text-muted-foreground mt-2">
-                  Standard delivery fee — all bed pieces are free
+                  {isWarehousePickup
+                    ? "No fee — agency picks up from warehouse"
+                    : "Standard delivery fee — all bed pieces are free"}
                 </p>
               </div>
               {formData.selectedDate && formData.selectedTime && (

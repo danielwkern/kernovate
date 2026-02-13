@@ -8,9 +8,14 @@ interface PickupSlot {
   slots: string[];
 }
 
-export function usePickupSlots() {
+export function usePickupSlots(serviceType: string = "pickup") {
   return useQuery<PickupSlot[]>({
-    queryKey: ["/api/pickup/slots"],
+    queryKey: ["/api/pickup/slots", serviceType],
+    queryFn: async () => {
+      const response = await fetch(`/api/pickup/slots?serviceType=${serviceType}`);
+      if (!response.ok) throw new Error("Failed to fetch slots");
+      return response.json();
+    },
   });
 }
 

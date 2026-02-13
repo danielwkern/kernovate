@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
-import { ArrowLeft, ArrowRight, Check, User, MapPin, Package, Calendar, CreditCard, Shield, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, User, MapPin, Package, Calendar, CreditCard, Shield, Loader2, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,7 +13,7 @@ import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-
 import { apiRequest } from "@/lib/queryClient";
 import type { PickupRequest } from "@shared/schema";
 
-const STEPS = [
+const PICKUP_STEPS = [
   { id: 1, label: "Contact", icon: User },
   { id: 2, label: "Address", icon: MapPin },
   { id: 3, label: "Items", icon: Package },
@@ -21,9 +21,17 @@ const STEPS = [
   { id: 5, label: "Payment", icon: CreditCard },
 ];
 
+const DROPOFF_STEPS = [
+  { id: 1, label: "Contact", icon: User },
+  { id: 2, label: "Address", icon: MapPin },
+  { id: 3, label: "Items", icon: Package },
+  { id: 4, label: "Schedule", icon: Calendar },
+];
+
 const SIZES = ["Twin", "Twin XL", "Full", "Queen", "King", "California King"];
 
 interface FormData {
+  serviceType: "pickup" | "dropoff";
   fullName: string;
   email: string;
   phone: string;
@@ -157,6 +165,7 @@ function PaymentForm({ pickupRequest, onBack }: PaymentFormProps) {
 }
 
 export default function SchedulePickup() {
+  const [, setLocation] = useLocation();
   const [currentStep, setCurrentStep] = useState(1);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [stripePromise, setStripePromise] = useState<any>(null);
@@ -164,10 +173,8 @@ export default function SchedulePickup() {
   const [pickupRequest, setPickupRequest] = useState<PickupRequest | null>(null);
   const [isCreatingPickup, setIsCreatingPickup] = useState(false);
 
-  const { data: slots = [], isLoading: slotsLoading } = usePickupSlots();
-  const submitPickup = useSubmitPickup();
-
   const [formData, setFormData] = useState<FormData>({
+    serviceType: "pickup",
     fullName: "",
     email: "",
     phone: "",
@@ -192,6 +199,9 @@ export default function SchedulePickup() {
     selectedDate: "",
     selectedTime: "",
   });
+
+  const { data: slots = [], isLoading: slotsLoading } = usePickupSlots(formData.serviceType);
+  const submitPickup = useSubmitPickup();
 
   useEffect(() => {
     async function loadStripePublishableKey() {
@@ -250,13 +260,63 @@ export default function SchedulePickup() {
     return Object.keys(newErrors).length === 0;
   };
 
+  const isDropoff = formData.serviceType === "dropoff";
+  const steps = isDropoff ? DROPOFF_STEPS : PICKUP_STEPS;
+  const totalSteps = steps.length;
+
   const handleNext = async () => {
     if (validateStep(currentStep)) {
-      if (currentStep === 4) {
+      if (currentStep === 4 && isDropoff) {
+        await submitDropoff();
+      } else if (currentStep === 4) {
         await createPickupAndGetPaymentIntent();
       } else {
         setCurrentStep((prev) => prev + 1);
       }
+    }
+  };
+
+  const submitDropoff = async () => {
+    setIsCreatingPickup(true);
+    setErrors({});
+
+    try {
+      const result = await submitPickup.mutateAsync({
+        fullName: formData.fullName,
+        email: formData.email,
+        phone: formData.phone,
+        address1: formData.address1,
+        address2: formData.address2 || null,
+        city: formData.city,
+        state: formData.state,
+        zip: formData.zip,
+        instructions: formData.instructions || null,
+        accessType: formData.accessType,
+        gateCode: formData.gateCode || null,
+        hasMattress: formData.hasMattress,
+        hasBoxSpring: formData.hasBoxSpring,
+        hasBedFrame: formData.hasBedFrame,
+        hasMattressTopper: formData.hasMattressTopper,
+        hasAdjustableBase: formData.hasAdjustableBase,
+        mattressSize: formData.hasMattress ? formData.mattressSize : null,
+        boxSpringSize: formData.hasBoxSpring ? formData.boxSpringSize : null,
+        bedFrameSize: formData.hasBedFrame ? formData.bedFrameSize : null,
+        mattressTopperSize: formData.hasMattressTopper ? formData.mattressTopperSize : null,
+        adjustableBaseSize: formData.hasAdjustableBase ? formData.adjustableBaseSize : null,
+        scheduledDate: formData.selectedDate,
+        scheduledTime: formData.selectedTime,
+        serviceType: "dropoff",
+        status: "upcoming",
+        amount: 0,
+        paymentStatus: "waived",
+      });
+
+      setLocation(`/success?pickup_id=${result.id}&waived=true`);
+    } catch (error) {
+      console.error("Error creating drop-off:", error);
+      setErrors({ submit: "Failed to create drop-off request. Please try again." });
+    } finally {
+      setIsCreatingPickup(false);
     }
   };
 
@@ -289,8 +349,9 @@ export default function SchedulePickup() {
         adjustableBaseSize: formData.hasAdjustableBase ? formData.adjustableBaseSize : null,
         scheduledDate: formData.selectedDate,
         scheduledTime: formData.selectedTime,
+        serviceType: formData.serviceType,
         status: "upcoming",
-        amount: 30,
+        amount: formData.serviceType === "dropoff" ? 0 : 30,
       });
 
       setPickupRequest(result);
@@ -332,14 +393,14 @@ export default function SchedulePickup() {
             <Link href="/" data-testid="link-home">
               <img src="/logo-side.png" alt="Kernovate" className="h-10 w-auto" />
             </Link>
-            <p className="text-sm text-muted-foreground">Schedule Mattress Pickup</p>
+            <p className="text-sm text-muted-foreground">{isDropoff ? "Schedule Mattress Drop-Off" : "Schedule Mattress Pickup"}</p>
           </div>
         </div>
       </header>
 
       <div className="max-w-4xl mx-auto px-4 py-8">
         <div className="flex items-center justify-between mb-8 overflow-x-auto pb-2">
-          {STEPS.map((step, index) => (
+          {steps.map((step, index) => (
             <div key={step.id} className="flex items-center">
               <div className="flex flex-col items-center">
                 <div
@@ -365,7 +426,7 @@ export default function SchedulePickup() {
                   {step.label}
                 </span>
               </div>
-              {index < STEPS.length - 1 && (
+              {index < steps.length - 1 && (
                 <div
                   className={`w-8 md:w-16 h-0.5 mx-2 ${
                     currentStep > step.id ? "bg-primary" : "bg-border"
@@ -381,6 +442,40 @@ export default function SchedulePickup() {
             <div className="bg-card border border-border rounded-2xl p-6 md:p-8 shadow-sm">
               {currentStep === 1 && (
                 <div className="space-y-6">
+                  <div>
+                    <h2 className="text-2xl font-bold text-foreground mb-2">How would you like to recycle?</h2>
+                    <p className="text-muted-foreground">Choose your preferred service type</p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <button
+                      type="button"
+                      onClick={() => updateField("serviceType", "pickup")}
+                      className={`p-4 rounded-xl border-2 transition-colors text-left ${
+                        formData.serviceType === "pickup"
+                          ? "border-primary bg-primary/5"
+                          : "border-border hover:border-muted-foreground"
+                      }`}
+                      data-testid="button-service-pickup"
+                    >
+                      <Truck className={`w-6 h-6 mb-2 ${formData.serviceType === "pickup" ? "text-primary" : "text-muted-foreground"}`} />
+                      <p className="font-medium text-foreground">Request a Pickup</p>
+                      <p className="text-sm text-muted-foreground mt-1">We'll come to your address. $30 pickup fee.</p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateField("serviceType", "dropoff")}
+                      className={`p-4 rounded-xl border-2 transition-colors text-left ${
+                        formData.serviceType === "dropoff"
+                          ? "border-primary bg-primary/5"
+                          : "border-border hover:border-muted-foreground"
+                      }`}
+                      data-testid="button-service-dropoff"
+                    >
+                      <MapPin className={`w-6 h-6 mb-2 ${formData.serviceType === "dropoff" ? "text-primary" : "text-muted-foreground"}`} />
+                      <p className="font-medium text-foreground">Schedule a Drop-Off</p>
+                      <p className="text-sm text-muted-foreground mt-1">Bring items to our location. No fee.</p>
+                    </button>
+                  </div>
                   <div>
                     <h2 className="text-2xl font-bold text-foreground mb-2">Contact Information</h2>
                     <p className="text-muted-foreground">We'll use this to confirm your booking</p>
@@ -437,8 +532,8 @@ export default function SchedulePickup() {
               {currentStep === 2 && (
                 <div className="space-y-6">
                   <div>
-                    <h2 className="text-2xl font-bold text-foreground mb-2">Pickup Address</h2>
-                    <p className="text-muted-foreground">Where should we pick up your items?</p>
+                    <h2 className="text-2xl font-bold text-foreground mb-2">{isDropoff ? "Your Information" : "Pickup Address"}</h2>
+                    <p className="text-muted-foreground">{isDropoff ? "Where should we contact you?" : "Where should we pick up your items?"}</p>
                   </div>
                   <div className="space-y-4">
                     <div>
@@ -617,7 +712,7 @@ export default function SchedulePickup() {
               {currentStep === 4 && (
                 <div className="space-y-6">
                   <div>
-                    <h2 className="text-2xl font-bold text-foreground mb-2">Schedule Pickup</h2>
+                    <h2 className="text-2xl font-bold text-foreground mb-2">{isDropoff ? "Schedule Drop-Off" : "Schedule Pickup"}</h2>
                     <p className="text-muted-foreground">Select your preferred date and time</p>
                   </div>
                   {errors.schedule && (
@@ -667,13 +762,13 @@ export default function SchedulePickup() {
                 </div>
               )}
 
-              {currentStep === 5 && stripePromise && clientSecret && pickupRequest && (
+              {currentStep === 5 && !isDropoff && stripePromise && clientSecret && pickupRequest && (
                 <Elements stripe={stripePromise} options={{ clientSecret }}>
                   <PaymentForm pickupRequest={pickupRequest} onBack={handleBack} />
                 </Elements>
               )}
 
-              {currentStep < 5 && (
+              {currentStep < totalSteps + 1 && !(currentStep === 5 && !isDropoff) && (
                 <div className="flex justify-between mt-8 pt-6 border-t border-border">
                   {currentStep > 1 ? (
                     <Button variant="outline" onClick={handleBack} data-testid="button-back">
@@ -691,7 +786,12 @@ export default function SchedulePickup() {
                     {isCreatingPickup ? (
                       <>
                         <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Preparing Payment...
+                        {isDropoff ? "Confirming..." : "Preparing Payment..."}
+                      </>
+                    ) : currentStep === 4 && isDropoff ? (
+                      <>
+                        Confirm Drop-Off
+                        <ArrowRight className="w-4 h-4 ml-2" />
                       </>
                     ) : currentStep === 4 ? (
                       <>
@@ -748,10 +848,10 @@ export default function SchedulePickup() {
               <div className="border-t border-border pt-4">
                 <div className="flex justify-between items-center">
                   <span className="font-semibold text-foreground">Total</span>
-                  <span className="text-2xl font-bold text-primary">$30.00</span>
+                  <span className="text-2xl font-bold text-primary">{isDropoff ? "FREE" : "$30.00"}</span>
                 </div>
                 <p className="text-xs text-muted-foreground mt-2">
-                  Flat rate includes pickup of one mattress and one box spring
+                  {isDropoff ? "Drop-off - no pickup fee" : "Flat rate includes pickup of one mattress and one box spring"}
                 </p>
               </div>
               {formData.selectedDate && formData.selectedTime && (

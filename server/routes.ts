@@ -113,8 +113,14 @@ export async function registerRoutes(
   // ==========================================
   app.get(api.pickup.getSlots.path, async (req, res) => {
     try {
+      const serviceType = (req.query.serviceType as string) || "pickup";
       const slots = generateAvailableSlots();
       const blocked = await storage.getBlockedSlots();
+
+      if (serviceType === "dropoff" || serviceType === "warehouse_pickup") {
+        return res.json(slots);
+      }
+
       const filteredSlots = slots.map(daySlot => ({
         ...daySlot,
         slots: daySlot.slots.filter(time =>
@@ -489,6 +495,29 @@ export async function registerRoutes(
         date: z.string(),
         reason: z.string().optional(),
       }).parse(req.body);
+
+      const [pickups, referrals] = await Promise.all([
+        storage.getPickupRequests(),
+        storage.getAgencyReferrals(),
+      ]);
+
+      const conflicts = [
+        ...pickups.filter(p => p.scheduledDate === date && p.status === "upcoming").map(p => ({
+          id: `pickup-${p.id}`,
+          type: p.serviceType === "dropoff" ? "dropoff" : "recycling",
+          title: p.serviceType === "dropoff" ? `DROP-OFF: ${p.fullName}` : `Pickup: ${p.fullName}`,
+          confirmationNumber: p.confirmationNumber,
+          time: p.scheduledTime,
+        })),
+        ...referrals.filter(r => r.scheduledDate === date && r.status === "upcoming").map(r => ({
+          id: `referral-${r.id}`,
+          type: r.fulfillmentType === "warehouse_pickup" ? "agency_pickup" : "delivery",
+          title: r.fulfillmentType === "warehouse_pickup" ? `AGENCY PICKUP: ${r.agencyName}` : `Delivery: ${r.clientName} (${r.agencyName})`,
+          confirmationNumber: r.confirmationNumber,
+          time: r.scheduledTime,
+        })),
+      ];
+
       const slot = await storage.createBlockedSlot({
         date,
         time: "all",
@@ -498,7 +527,7 @@ export async function registerRoutes(
         recurringDay: null,
         endDate: null,
       });
-      res.status(201).json(slot);
+      res.status(201).json({ slot, conflicts });
     } catch (err) {
       if (err instanceof z.ZodError) {
         return res.status(400).json({ message: err.errors[0].message });
@@ -559,28 +588,34 @@ export async function registerRoutes(
       ]);
 
       const events = [
-        ...pickups.map(p => ({
-          id: `pickup-${p.id}`,
-          type: "recycling" as const,
-          title: `Pickup: ${p.fullName}`,
-          date: p.scheduledDate,
-          time: p.scheduledTime,
-          status: p.status,
-          address: `${p.address1}, ${p.city}, ${p.state} ${p.zip}`,
-          confirmationNumber: p.confirmationNumber,
-          details: p,
-        })),
-        ...referrals.map(r => ({
-          id: `referral-${r.id}`,
-          type: "delivery" as const,
-          title: `Delivery: ${r.clientName} (${r.agencyName})`,
-          date: r.scheduledDate,
-          time: r.scheduledTime,
-          status: r.status,
-          address: `${r.address1}, ${r.city}, ${r.state} ${r.zip}`,
-          confirmationNumber: r.confirmationNumber,
-          details: r,
-        })),
+        ...pickups.map(p => {
+          const isDropOff = p.serviceType === "dropoff";
+          return {
+            id: `pickup-${p.id}`,
+            type: (isDropOff ? "dropoff" : "recycling") as string,
+            title: isDropOff ? `DROP-OFF: ${p.fullName}` : `Pickup: ${p.fullName}`,
+            date: p.scheduledDate,
+            time: p.scheduledTime,
+            status: p.status,
+            address: `${p.address1}, ${p.city}, ${p.state} ${p.zip}`,
+            confirmationNumber: p.confirmationNumber,
+            details: p,
+          };
+        }),
+        ...referrals.map(r => {
+          const isWarehousePickup = r.fulfillmentType === "warehouse_pickup";
+          return {
+            id: `referral-${r.id}`,
+            type: (isWarehousePickup ? "agency_pickup" : "delivery") as string,
+            title: isWarehousePickup ? `AGENCY PICKUP: ${r.agencyName}` : `Delivery: ${r.clientName} (${r.agencyName})`,
+            date: r.scheduledDate,
+            time: r.scheduledTime,
+            status: r.status,
+            address: isWarehousePickup ? "Kernovate Warehouse" : `${r.address1}, ${r.city}, ${r.state} ${r.zip}`,
+            confirmationNumber: r.confirmationNumber,
+            details: r,
+          };
+        }),
       ].sort((a, b) => {
         const dateComp = a.date.localeCompare(b.date);
         if (dateComp !== 0) return dateComp;
