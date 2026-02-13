@@ -1,76 +1,212 @@
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 import {
   contactMessages,
   pickupRequests,
+  agencies,
+  agencyReferrals,
+  inventoryItems,
+  blockedSlots,
   type InsertContactMessage,
   type ContactMessage,
   type FullPickupRequest,
-  type PickupRequest
+  type PickupRequest,
+  type InsertAgency,
+  type Agency,
+  type FullAgencyReferral,
+  type AgencyReferral,
+  type InsertInventoryItem,
+  type InventoryItem,
+  type InsertBlockedSlot,
+  type BlockedSlot,
 } from "@shared/schema";
 
 export interface IStorage {
+  // Contact messages
   createContactMessage(message: InsertContactMessage): Promise<ContactMessage>;
+
+  // Pickup requests
   createPickupRequest(request: FullPickupRequest): Promise<PickupRequest>;
   getPickupRequests(): Promise<PickupRequest[]>;
   getPickupRequestById(id: number): Promise<PickupRequest | null>;
   updatePickupStatus(id: number, status: string): Promise<PickupRequest | null>;
   updatePickupPaymentStatus(id: number, paymentStatus: string, stripePaymentIntentId?: string): Promise<PickupRequest | null>;
   updatePickupStripePaymentIntentId(id: number, stripePaymentIntentId: string): Promise<PickupRequest | null>;
+
+  // Agencies
+  createAgency(agency: InsertAgency): Promise<Agency>;
+  getAgencies(): Promise<Agency[]>;
+  getAgencyByEmail(email: string): Promise<Agency | null>;
+
+  // Agency referrals
+  createAgencyReferral(referral: FullAgencyReferral): Promise<AgencyReferral>;
+  getAgencyReferrals(): Promise<AgencyReferral[]>;
+  getAgencyReferralById(id: number): Promise<AgencyReferral | null>;
+  updateReferralStatus(id: number, status: string): Promise<AgencyReferral | null>;
+  updateReferralPaymentStatus(id: number, paymentStatus: string, stripePaymentIntentId?: string): Promise<AgencyReferral | null>;
+  updateReferralStripePaymentIntentId(id: number, stripePaymentIntentId: string): Promise<AgencyReferral | null>;
+
+  // Inventory
+  getInventoryItems(): Promise<InventoryItem[]>;
+  upsertInventoryItem(item: InsertInventoryItem): Promise<InventoryItem>;
+  adjustInventory(itemType: string, size: string, condition: string, delta: number): Promise<InventoryItem | null>;
+
+  // Blocked slots
+  getBlockedSlots(): Promise<BlockedSlot[]>;
+  createBlockedSlot(slot: InsertBlockedSlot): Promise<BlockedSlot>;
+  deleteBlockedSlot(id: number): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
+  // Contact messages
   async createContactMessage(message: InsertContactMessage): Promise<ContactMessage> {
     const [newMessage] = await db.insert(contactMessages).values(message).returning();
     return newMessage;
   }
 
+  // Pickup requests
   async createPickupRequest(request: FullPickupRequest): Promise<PickupRequest> {
     const [newRequest] = await db.insert(pickupRequests).values(request).returning();
     return newRequest;
   }
 
   async getPickupRequests(): Promise<PickupRequest[]> {
-    return await db.select().from(pickupRequests).orderBy(pickupRequests.createdAt);
-  }
-
-  async updatePickupStatus(id: number, status: string): Promise<PickupRequest | null> {
-    const [updated] = await db
-      .update(pickupRequests)
-      .set({ status })
-      .where(eq(pickupRequests.id, id))
-      .returning();
-    return updated || null;
+    return await db.select().from(pickupRequests).orderBy(desc(pickupRequests.createdAt));
   }
 
   async getPickupRequestById(id: number): Promise<PickupRequest | null> {
-    const [request] = await db
-      .select()
-      .from(pickupRequests)
-      .where(eq(pickupRequests.id, id));
+    const [request] = await db.select().from(pickupRequests).where(eq(pickupRequests.id, id));
     return request || null;
+  }
+
+  async updatePickupStatus(id: number, status: string): Promise<PickupRequest | null> {
+    const [updated] = await db.update(pickupRequests).set({ status }).where(eq(pickupRequests.id, id)).returning();
+    return updated || null;
   }
 
   async updatePickupPaymentStatus(id: number, paymentStatus: string, stripePaymentIntentId?: string): Promise<PickupRequest | null> {
     const updateData: any = { paymentStatus };
-    if (stripePaymentIntentId) {
-      updateData.stripePaymentIntentId = stripePaymentIntentId;
-    }
-    const [updated] = await db
-      .update(pickupRequests)
-      .set(updateData)
-      .where(eq(pickupRequests.id, id))
-      .returning();
+    if (stripePaymentIntentId) updateData.stripePaymentIntentId = stripePaymentIntentId;
+    const [updated] = await db.update(pickupRequests).set(updateData).where(eq(pickupRequests.id, id)).returning();
     return updated || null;
   }
 
   async updatePickupStripePaymentIntentId(id: number, stripePaymentIntentId: string): Promise<PickupRequest | null> {
-    const [updated] = await db
-      .update(pickupRequests)
-      .set({ stripePaymentIntentId })
-      .where(eq(pickupRequests.id, id))
-      .returning();
+    const [updated] = await db.update(pickupRequests).set({ stripePaymentIntentId }).where(eq(pickupRequests.id, id)).returning();
     return updated || null;
+  }
+
+  // Agencies
+  async createAgency(agency: InsertAgency): Promise<Agency> {
+    const [newAgency] = await db.insert(agencies).values(agency).returning();
+    return newAgency;
+  }
+
+  async getAgencies(): Promise<Agency[]> {
+    return await db.select().from(agencies).orderBy(agencies.name);
+  }
+
+  async getAgencyByEmail(email: string): Promise<Agency | null> {
+    const [agency] = await db.select().from(agencies).where(eq(agencies.email, email.toLowerCase()));
+    return agency || null;
+  }
+
+  // Agency referrals
+  async createAgencyReferral(referral: FullAgencyReferral): Promise<AgencyReferral> {
+    const [newReferral] = await db.insert(agencyReferrals).values(referral).returning();
+    return newReferral;
+  }
+
+  async getAgencyReferrals(): Promise<AgencyReferral[]> {
+    return await db.select().from(agencyReferrals).orderBy(desc(agencyReferrals.createdAt));
+  }
+
+  async getAgencyReferralById(id: number): Promise<AgencyReferral | null> {
+    const [referral] = await db.select().from(agencyReferrals).where(eq(agencyReferrals.id, id));
+    return referral || null;
+  }
+
+  async updateReferralStatus(id: number, status: string): Promise<AgencyReferral | null> {
+    const [updated] = await db.update(agencyReferrals).set({ status }).where(eq(agencyReferrals.id, id)).returning();
+    return updated || null;
+  }
+
+  async updateReferralPaymentStatus(id: number, paymentStatus: string, stripePaymentIntentId?: string): Promise<AgencyReferral | null> {
+    const updateData: any = { paymentStatus };
+    if (stripePaymentIntentId) updateData.stripePaymentIntentId = stripePaymentIntentId;
+    const [updated] = await db.update(agencyReferrals).set(updateData).where(eq(agencyReferrals.id, id)).returning();
+    return updated || null;
+  }
+
+  async updateReferralStripePaymentIntentId(id: number, stripePaymentIntentId: string): Promise<AgencyReferral | null> {
+    const [updated] = await db.update(agencyReferrals).set({ stripePaymentIntentId }).where(eq(agencyReferrals.id, id)).returning();
+    return updated || null;
+  }
+
+  // Inventory
+  async getInventoryItems(): Promise<InventoryItem[]> {
+    return await db.select().from(inventoryItems).orderBy(inventoryItems.itemType, inventoryItems.size);
+  }
+
+  async upsertInventoryItem(item: InsertInventoryItem): Promise<InventoryItem> {
+    const existing = await db.select().from(inventoryItems)
+      .where(and(
+        eq(inventoryItems.itemType, item.itemType),
+        eq(inventoryItems.size, item.size),
+        eq(inventoryItems.condition, item.condition)
+      ));
+
+    if (existing.length > 0) {
+      const [updated] = await db.update(inventoryItems)
+        .set({ quantity: item.quantity, updatedAt: new Date() })
+        .where(eq(inventoryItems.id, existing[0].id))
+        .returning();
+      return updated;
+    }
+
+    const [newItem] = await db.insert(inventoryItems).values(item).returning();
+    return newItem;
+  }
+
+  async adjustInventory(itemType: string, size: string, condition: string, delta: number): Promise<InventoryItem | null> {
+    const [existing] = await db.select().from(inventoryItems)
+      .where(and(
+        eq(inventoryItems.itemType, itemType),
+        eq(inventoryItems.size, size),
+        eq(inventoryItems.condition, condition)
+      ));
+
+    if (existing) {
+      const newQty = Math.max(0, existing.quantity + delta);
+      const [updated] = await db.update(inventoryItems)
+        .set({ quantity: newQty, updatedAt: new Date() })
+        .where(eq(inventoryItems.id, existing.id))
+        .returning();
+      return updated;
+    }
+
+    if (delta > 0) {
+      const [newItem] = await db.insert(inventoryItems)
+        .values({ itemType, size, condition, quantity: delta })
+        .returning();
+      return newItem;
+    }
+    return null;
+  }
+
+  // Blocked slots
+  async getBlockedSlots(): Promise<BlockedSlot[]> {
+    return await db.select().from(blockedSlots).orderBy(blockedSlots.date, blockedSlots.time);
+  }
+
+  async createBlockedSlot(slot: InsertBlockedSlot): Promise<BlockedSlot> {
+    const [newSlot] = await db.insert(blockedSlots).values(slot).returning();
+    return newSlot;
+  }
+
+  async deleteBlockedSlot(id: number): Promise<boolean> {
+    const result = await db.delete(blockedSlots).where(eq(blockedSlots.id, id)).returning();
+    return result.length > 0;
   }
 }
 

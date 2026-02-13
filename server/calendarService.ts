@@ -1,6 +1,6 @@
-// Calendar service for creating pickup events in Google Calendar
+// Calendar service for creating pickup/referral events in Google Calendar
 import { getUncachableGoogleCalendarClient } from './calendarClient';
-import type { PickupRequest } from '@shared/schema';
+import type { PickupRequest, AgencyReferral } from '@shared/schema';
 
 function getItemsList(request: PickupRequest): string[] {
   const items: string[] = [];
@@ -98,6 +98,155 @@ Amount: $${pickup.amount}.00
     return response.data.id || null;
   } catch (error) {
     console.error('Failed to create calendar event:', error);
+    return null;
+  }
+}
+
+function getReferralManifest(referral: AgencyReferral): string {
+  const pieces: string[] = [];
+  if (referral.mattressTwin && referral.mattressTwin > 0) pieces.push(`${referral.mattressTwin}x Twin Mattress`);
+  if (referral.mattressFull && referral.mattressFull > 0) pieces.push(`${referral.mattressFull}x Full Mattress`);
+  if (referral.mattressQueen && referral.mattressQueen > 0) pieces.push(`${referral.mattressQueen}x Queen Mattress`);
+  if (referral.mattressKing && referral.mattressKing > 0) pieces.push(`${referral.mattressKing}x King Mattress`);
+  if (referral.boxspringTwin && referral.boxspringTwin > 0) pieces.push(`${referral.boxspringTwin}x Twin Boxspring`);
+  if (referral.boxspringFull && referral.boxspringFull > 0) pieces.push(`${referral.boxspringFull}x Full Boxspring`);
+  if (referral.boxspringQueen && referral.boxspringQueen > 0) pieces.push(`${referral.boxspringQueen}x Queen Boxspring`);
+  if (referral.boxspringKing && referral.boxspringKing > 0) pieces.push(`${referral.boxspringKing}x King Boxspring`);
+  return pieces.length > 0 ? pieces.join(', ') : 'No pieces specified';
+}
+
+function getReferralAddons(referral: AgencyReferral): string[] {
+  const addons: string[] = [];
+  if (referral.addonSmallMove) addons.push('Small Move Service');
+  if (referral.addonEvictionRescue) addons.push('Eviction Rescue');
+  if (referral.addonApplianceHookup) addons.push('Appliance Hookup');
+  if (referral.addonBareBoneToolkit) addons.push('Bare Bone Toolkit');
+  return addons;
+}
+
+export async function createReferralCalendarEvent(referral: AgencyReferral): Promise<string | null> {
+  try {
+    const calendar = await getUncachableGoogleCalendarClient();
+    const manifest = getReferralManifest(referral);
+    const addons = getReferralAddons(referral);
+    const { startHour, endHour } = parseTimeSlot(referral.scheduledTime);
+
+    const dateStr = referral.scheduledDate;
+    const startTimeStr = `${dateStr}T${startHour.toString().padStart(2, '0')}:00:00`;
+    const endHourAdjusted = startHour + 2;
+    const endTimeStr = `${dateStr}T${endHourAdjusted.toString().padStart(2, '0')}:00:00`;
+
+    const accessInfo = referral.remoteAccess
+      ? `\nRemote Access: ${referral.accessMethod || 'Not specified'}\nAccess Detail: ${referral.accessDetail || 'N/A'}`
+      : '\nAccess: In-person / On-site';
+
+    const event = {
+      summary: `BEDS Delivery - ${referral.confirmationNumber}`,
+      description: `
+Kernovate BEDS Program Delivery
+
+Confirmation #: ${referral.confirmationNumber}
+Agency: ${referral.agencyName}
+Agency Contact: ${referral.agencyEmail} | ${referral.agencyPhone}
+
+Client: ${referral.clientName}
+
+MANIFEST:
+${manifest}
+
+${addons.length > 0 ? `ADD-ONS:\n${addons.join('\n')}` : 'No add-ons'}
+
+Address:
+${referral.address1}${referral.address2 ? `\n${referral.address2}` : ''}
+${referral.city}, ${referral.state} ${referral.zip}
+${accessInfo}
+
+Base Fee: $${referral.amount}.00
+      `.trim(),
+      location: `${referral.address1}, ${referral.city}, ${referral.state} ${referral.zip}`,
+      start: {
+        dateTime: startTimeStr,
+        timeZone: 'America/Chicago',
+      },
+      end: {
+        dateTime: endTimeStr,
+        timeZone: 'America/Chicago',
+      },
+      attendees: [
+        { email: 'Kerry.kern@kernovate.com' },
+        { email: 'emily.borst@kernovate.com' },
+        { email: 'info@kernovate.com' }
+      ],
+      reminders: {
+        useDefault: false,
+        overrides: [
+          { method: 'email', minutes: 24 * 60 },
+          { method: 'popup', minutes: 60 },
+        ],
+      },
+    };
+
+    const response = await calendar.events.insert({
+      calendarId: 'primary',
+      requestBody: event,
+      sendUpdates: 'all',
+    });
+
+    console.log(`Referral calendar event created for ${referral.confirmationNumber}: ${response.data.htmlLink}`);
+    return response.data.id || null;
+  } catch (error) {
+    console.error('Failed to create referral calendar event:', error);
+    return null;
+  }
+}
+
+export async function createReferralTask(referral: AgencyReferral): Promise<string | null> {
+  try {
+    const calendar = await getUncachableGoogleCalendarClient();
+    const manifest = getReferralManifest(referral);
+    const addons = getReferralAddons(referral);
+
+    const accessInfo = referral.remoteAccess
+      ? `Access: ${referral.accessMethod} - ${referral.accessDetail || 'N/A'}`
+      : 'Access: In-person';
+
+    const taskDescription = `
+${referral.confirmationNumber} | ${referral.agencyName}
+Client: ${referral.clientName}
+Address: ${referral.address1}, ${referral.city}, ${referral.state} ${referral.zip}
+${accessInfo}
+Pieces: ${manifest}
+${addons.length > 0 ? `Add-ons: ${addons.join(', ')}` : ''}
+    `.trim();
+
+    // Create a reminder event as a task-like all-day event the day before
+    const deliveryDate = new Date(referral.scheduledDate + 'T00:00:00');
+    const reminderDate = new Date(deliveryDate);
+    reminderDate.setDate(reminderDate.getDate() - 1);
+    const reminderDateStr = reminderDate.toISOString().split('T')[0];
+
+    const taskEvent = {
+      summary: `PREP: ${referral.confirmationNumber} - ${referral.clientName}`,
+      description: taskDescription,
+      start: { date: reminderDateStr },
+      end: { date: reminderDateStr },
+      reminders: {
+        useDefault: false,
+        overrides: [
+          { method: 'popup', minutes: 480 },
+        ],
+      },
+    };
+
+    const response = await calendar.events.insert({
+      calendarId: 'primary',
+      requestBody: taskEvent,
+    });
+
+    console.log(`Referral prep task created for ${referral.confirmationNumber}`);
+    return response.data.id || null;
+  } catch (error) {
+    console.error('Failed to create referral task:', error);
     return null;
   }
 }

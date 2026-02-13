@@ -11,6 +11,7 @@ export function Navigation() {
     { href: "/", label: "Home" },
     { href: "/recycling", label: "Mattress Recycling" },
     { href: "/beds", label: "BEDS Program" },
+    { href: "/referral-portal", label: "Agency Referral" },
     { href: "/donate", label: "Donate" },
     { href: "/about", label: "About Us" },
     { href: "/contact", label: "Contact" },

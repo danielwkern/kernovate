@@ -1,6 +1,19 @@
 import { z } from 'zod';
-export { insertContactMessageSchema, contactMessages, insertPickupRequestSchema, fullPickupRequestSchema, pickupRequests } from './schema';
-import { insertContactMessageSchema, contactMessages, insertPickupRequestSchema, fullPickupRequestSchema, pickupRequests } from './schema';
+export { 
+  insertContactMessageSchema, contactMessages, 
+  insertPickupRequestSchema, fullPickupRequestSchema, pickupRequests,
+  insertAgencySchema, agencies,
+  insertAgencyReferralSchema, fullAgencyReferralSchema, agencyReferrals,
+  insertInventoryItemSchema, inventoryItems,
+  insertBlockedSlotSchema, blockedSlots,
+} from './schema';
+
+import { 
+  insertContactMessageSchema, contactMessages, 
+  insertPickupRequestSchema, fullPickupRequestSchema, pickupRequests,
+  insertAgencyReferralSchema, agencyReferrals,
+  insertBlockedSlotSchema,
+} from './schema';
 
 export const errorSchemas = {
   validation: z.object({
@@ -78,6 +91,60 @@ export const api = {
         })),
         500: errorSchemas.internal,
       },
+    },
+  },
+  referral: {
+    submit: {
+      method: 'POST' as const,
+      path: '/api/referral',
+      input: insertAgencyReferralSchema,
+    },
+    list: {
+      method: 'GET' as const,
+      path: '/api/referral',
+    },
+    updateStatus: {
+      method: 'PATCH' as const,
+      path: '/api/referral/:id/status',
+      input: z.object({ status: z.enum(['upcoming', 'completed', 'cancelled']) }),
+    },
+  },
+  agency: {
+    lookup: {
+      method: 'GET' as const,
+      path: '/api/agency/lookup',
+    },
+    list: {
+      method: 'GET' as const,
+      path: '/api/agency',
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/agency',
+    },
+  },
+  inventory: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/inventory',
+    },
+    adjust: {
+      method: 'POST' as const,
+      path: '/api/inventory/adjust',
+    },
+  },
+  slots: {
+    blocked: {
+      method: 'GET' as const,
+      path: '/api/slots/blocked',
+    },
+    block: {
+      method: 'POST' as const,
+      path: '/api/slots/block',
+    },
+    unblock: {
+      method: 'DELETE' as const,
+      path: '/api/slots/block/:id',
     },
   },
 };

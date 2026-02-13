@@ -2,16 +2,15 @@ import type { Express } from "express";
 import type { Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
+import { insertAgencySchema, insertBlockedSlotSchema } from "@shared/schema";
 import { z } from "zod";
-import { parse } from "csv-parse/sync";
 import {
   getUncachableStripeClient,
   getStripePublishableKey,
 } from "./stripeClient";
 import { sendPickupConfirmationEmail } from "./emailService";
-import { createPickupCalendarEvent } from "./calendarService";
+import { createPickupCalendarEvent, createReferralCalendarEvent, createReferralTask } from "./calendarService";
 
-// Generate available pickup slots for the next 5 business days
 function generateAvailableSlots() {
   const slots = [];
   const today = new Date();
@@ -20,25 +19,15 @@ function generateAvailableSlots() {
   while (daysAdded < 5) {
     today.setDate(today.getDate() + 1);
     const dayOfWeek = today.getDay();
-
-    // Skip weekends (0 = Sunday, 6 = Saturday)
     if (dayOfWeek === 0 || dayOfWeek === 6) continue;
 
-    const dayNames = [
-      "Sunday",
-      "Monday",
-      "Tuesday",
-      "Wednesday",
-      "Thursday",
-      "Friday",
-      "Saturday",
-    ];
+    const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     const dateStr = today.toISOString().split("T")[0];
 
     slots.push({
       date: dateStr,
       day: dayNames[dayOfWeek],
-      slots: ["9:00 AM", "10:00 AM", "11:00 AM", "12:00 PM", "1:00 PM", "2:00 PM", "3:00 PM", "4:00 PM", "5:00 PM", "6:00 PM"],
+      slots: ["9:00 AM", "11:00 AM", "1:00 PM", "3:00 PM"],
     });
 
     daysAdded++;
@@ -47,15 +36,18 @@ function generateAvailableSlots() {
   return slots;
 }
 
-// Generate confirmation number
-function generateConfirmationNumber() {
-  return "KRN-" + Math.random().toString(36).substring(2, 8).toUpperCase();
+function generateConfirmationNumber(prefix = "KRN") {
+  return prefix + "-" + Math.random().toString(36).substring(2, 8).toUpperCase();
 }
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express,
 ): Promise<Server> {
+
+  // ==========================================
+  // CONTACT
+  // ==========================================
   app.post(api.contact.submit.path, async (req, res) => {
     try {
       const input = api.contact.submit.input.parse(req.body);
@@ -63,42 +55,32 @@ export async function registerRoutes(
       res.status(201).json(message);
     } catch (err) {
       if (err instanceof z.ZodError) {
-        return res.status(400).json({
-          message: err.errors[0].message,
-          field: err.errors[0].path.join("."),
-        });
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join(".") });
       }
       res.status(500).json({ message: "Internal server error" });
     }
   });
 
+  // ==========================================
+  // METRICS
+  // ==========================================
   app.get(api.metrics.get.path, async (req, res) => {
     try {
-      const csvUrl =
-        "https://docs.google.com/spreadsheets/d/e/2PACX-1vR70Nce4rzh4JM-rcRzTRZqUeOCGWOQNVUXZn9JCvvmGFrtH76JFGbeVwgG0Kx6xEZK0JnJ4oM05woA/pub?gid=1392079697&single=true&output=csv";
-
+      const csvUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR70Nce4rzh4JM-rcRzTRZqUeOCGWOQNVUXZn9JCvvmGFrtH76JFGbeVwgG0Kx6xEZK0JnJ4oM05woA/pub?gid=1392079697&single=true&output=csv";
       const response = await fetch(csvUrl);
-      if (!response.ok) {
-        throw new Error(`Failed to fetch CSV: ${response.statusText}`);
-      }
-
+      if (!response.ok) throw new Error(`Failed to fetch CSV: ${response.statusText}`);
       const csvText = await response.text();
-
       const records: Record<string, string> = {};
       const lines = csvText.split(/\r?\n/);
-
       for (const line of lines) {
         if (!line.trim()) continue;
         const parts = line.split(",");
         if (parts.length >= 2) {
           const key = parts[0].trim();
           const value = parts[1].trim();
-          if (key && value) {
-            records[key] = value;
-          }
+          if (key && value) records[key] = value;
         }
       }
-
       res.json(records);
     } catch (error) {
       console.error("Error fetching metrics:", error);
@@ -106,11 +88,20 @@ export async function registerRoutes(
     }
   });
 
-  // Pickup scheduling endpoints
+  // ==========================================
+  // PICKUP SCHEDULING (RECYCLING)
+  // ==========================================
   app.get(api.pickup.getSlots.path, async (req, res) => {
     try {
       const slots = generateAvailableSlots();
-      res.json(slots);
+      const blocked = await storage.getBlockedSlots();
+      const filteredSlots = slots.map(daySlot => ({
+        ...daySlot,
+        slots: daySlot.slots.filter(time =>
+          !blocked.some(b => b.date === daySlot.date && b.time === time)
+        ),
+      })).filter(daySlot => daySlot.slots.length > 0);
+      res.json(filteredSlots);
     } catch (error) {
       console.error("Error generating slots:", error);
       res.status(500).json({ message: "Failed to get available slots" });
@@ -120,18 +111,12 @@ export async function registerRoutes(
   app.post(api.pickup.submit.path, async (req, res) => {
     try {
       const input = api.pickup.submit.input.parse(req.body);
-      const confirmationNumber = generateConfirmationNumber();
-      const request = await storage.createPickupRequest({
-        ...input,
-        confirmationNumber,
-      });
+      const confirmationNumber = generateConfirmationNumber("KRN");
+      const request = await storage.createPickupRequest({ ...input, confirmationNumber });
       res.status(201).json(request);
     } catch (err) {
       if (err instanceof z.ZodError) {
-        return res.status(400).json({
-          message: err.errors[0].message,
-          field: err.errors[0].path.join("."),
-        });
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join(".") });
       }
       console.error("Error creating pickup request:", err);
       res.status(500).json({ message: "Internal server error" });
@@ -153,21 +138,31 @@ export async function registerRoutes(
       const id = parseInt(req.params.id);
       const { status } = api.pickup.updateStatus.input.parse(req.body);
       const updated = await storage.updatePickupStatus(id, status);
-      if (!updated) {
-        return res.status(404).json({ message: "Pickup request not found" });
-      }
+      if (!updated) return res.status(404).json({ message: "Pickup request not found" });
       res.json(updated);
     } catch (err) {
       if (err instanceof z.ZodError) {
-        return res.status(400).json({
-          message: err.errors[0].message,
-          field: err.errors[0].path.join("."),
-        });
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join(".") });
       }
       res.status(500).json({ message: "Internal server error" });
     }
   });
 
+  app.get("/api/pickup/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const pickupRequest = await storage.getPickupRequestById(id);
+      if (!pickupRequest) return res.status(404).json({ message: "Pickup request not found" });
+      res.json(pickupRequest);
+    } catch (error) {
+      console.error("Error fetching pickup request:", error);
+      res.status(500).json({ message: "Failed to fetch pickup request" });
+    }
+  });
+
+  // ==========================================
+  // STRIPE (shared by pickup + referral)
+  // ==========================================
   app.get("/api/stripe/publishable-key", async (req, res) => {
     try {
       const publishableKey = await getStripePublishableKey();
@@ -182,30 +177,16 @@ export async function registerRoutes(
     try {
       const id = parseInt(req.params.id);
       const pickupRequest = await storage.getPickupRequestById(id);
-
-      if (!pickupRequest) {
-        return res.status(404).json({ message: "Pickup request not found" });
-      }
-
-      if (pickupRequest.paymentStatus === "paid") {
-        return res.status(400).json({ message: "Payment already completed" });
-      }
+      if (!pickupRequest) return res.status(404).json({ message: "Pickup request not found" });
+      if (pickupRequest.paymentStatus === "paid") return res.status(400).json({ message: "Payment already completed" });
 
       if (pickupRequest.stripePaymentIntentId) {
         const stripe = await getUncachableStripeClient();
-        const existingIntent = await stripe.paymentIntents.retrieve(
-          pickupRequest.stripePaymentIntentId,
-        );
-
+        const existingIntent = await stripe.paymentIntents.retrieve(pickupRequest.stripePaymentIntentId);
         if (existingIntent.status === "succeeded") {
-          await storage.updatePickupPaymentStatus(
-            id,
-            "paid",
-            existingIntent.id,
-          );
+          await storage.updatePickupPaymentStatus(id, "paid", existingIntent.id);
           return res.status(400).json({ message: "Payment already completed" });
         }
-
         if (existingIntent.status !== "canceled") {
           return res.json({ clientSecret: existingIntent.client_secret });
         }
@@ -222,9 +203,7 @@ export async function registerRoutes(
           confirmation_number: pickupRequest.confirmationNumber,
         },
       });
-
       await storage.updatePickupStripePaymentIntentId(id, paymentIntent.id);
-
       res.json({ clientSecret: paymentIntent.client_secret });
     } catch (error) {
       console.error("Error creating payment intent:", error);
@@ -236,47 +215,21 @@ export async function registerRoutes(
     try {
       const id = parseInt(req.params.id);
       const pickupRequest = await storage.getPickupRequestById(id);
-
-      if (!pickupRequest) {
-        return res.status(404).json({ message: "Pickup request not found" });
-      }
-
-      if (pickupRequest.paymentStatus === "paid") {
-        return res.json({ verified: true, pickupRequest });
-      }
-
-      if (!pickupRequest.stripePaymentIntentId) {
-        return res.json({
-          verified: false,
-          message: "No payment intent found",
-        });
-      }
+      if (!pickupRequest) return res.status(404).json({ message: "Pickup request not found" });
+      if (pickupRequest.paymentStatus === "paid") return res.json({ verified: true, pickupRequest });
+      if (!pickupRequest.stripePaymentIntentId) return res.json({ verified: false, message: "No payment intent found" });
 
       const stripe = await getUncachableStripeClient();
-      const paymentIntent = await stripe.paymentIntents.retrieve(
-        pickupRequest.stripePaymentIntentId,
-      );
+      const paymentIntent = await stripe.paymentIntents.retrieve(pickupRequest.stripePaymentIntentId);
 
       if (paymentIntent.status === "succeeded") {
-        const updated = await storage.updatePickupPaymentStatus(
-          id,
-          "paid",
-          paymentIntent.id,
-        );
-
-        // Send confirmation email and create calendar event
+        const updated = await storage.updatePickupPaymentStatus(id, "paid", paymentIntent.id);
         if (updated) {
-          sendPickupConfirmationEmail(updated).catch((err) => {
-            console.error("Failed to send confirmation email:", err);
-          });
-          createPickupCalendarEvent(updated).catch((err) => {
-            console.error("Failed to create calendar event:", err);
-          });
+          sendPickupConfirmationEmail(updated).catch(err => console.error("Failed to send confirmation email:", err));
+          createPickupCalendarEvent(updated).catch(err => console.error("Failed to create calendar event:", err));
         }
-
         return res.json({ verified: true, pickupRequest: updated });
       }
-
       return res.json({ verified: false, message: "Payment not completed" });
     } catch (error) {
       console.error("Error verifying payment:", error);
@@ -284,19 +237,287 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/pickup/:id", async (req, res) => {
+  // ==========================================
+  // AGENCY ENDPOINTS
+  // ==========================================
+  app.get(api.agency.lookup.path, async (req, res) => {
+    try {
+      const email = (req.query.email as string || "").trim().toLowerCase();
+      if (!email) return res.status(400).json({ message: "Email is required" });
+      const agency = await storage.getAgencyByEmail(email);
+      if (!agency) return res.json({ found: false });
+      res.json({ found: true, agency });
+    } catch (error) {
+      console.error("Error looking up agency:", error);
+      res.status(500).json({ message: "Failed to look up agency" });
+    }
+  });
+
+  app.get(api.agency.list.path, async (req, res) => {
+    try {
+      const agencyList = await storage.getAgencies();
+      res.json(agencyList);
+    } catch (error) {
+      console.error("Error fetching agencies:", error);
+      res.status(500).json({ message: "Failed to fetch agencies" });
+    }
+  });
+
+  app.post(api.agency.create.path, async (req, res) => {
+    try {
+      const input = insertAgencySchema.parse(req.body);
+      const agency = await storage.createAgency({ ...input, email: input.email.toLowerCase() });
+      res.status(201).json(agency);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join(".") });
+      }
+      console.error("Error creating agency:", err);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // ==========================================
+  // AGENCY REFERRAL ENDPOINTS
+  // ==========================================
+  app.post(api.referral.submit.path, async (req, res) => {
+    try {
+      const input = api.referral.submit.input.parse(req.body);
+      const confirmationNumber = generateConfirmationNumber("REF");
+      const referral = await storage.createAgencyReferral({ ...input, confirmationNumber });
+      res.status(201).json(referral);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join(".") });
+      }
+      console.error("Error creating referral:", err);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get(api.referral.list.path, async (req, res) => {
+    try {
+      const referrals = await storage.getAgencyReferrals();
+      res.json(referrals);
+    } catch (error) {
+      console.error("Error fetching referrals:", error);
+      res.status(500).json({ message: "Failed to fetch referrals" });
+    }
+  });
+
+  app.get("/api/referral/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const pickupRequest = await storage.getPickupRequestById(id);
+      const referral = await storage.getAgencyReferralById(id);
+      if (!referral) return res.status(404).json({ message: "Referral not found" });
+      res.json(referral);
+    } catch (error) {
+      console.error("Error fetching referral:", error);
+      res.status(500).json({ message: "Failed to fetch referral" });
+    }
+  });
 
-      if (!pickupRequest) {
-        return res.status(404).json({ message: "Pickup request not found" });
+  app.patch("/api/referral/:id/status", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { status } = api.referral.updateStatus.input.parse(req.body);
+      const updated = await storage.updateReferralStatus(id, status);
+      if (!updated) return res.status(404).json({ message: "Referral not found" });
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join(".") });
+      }
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Referral payment
+  app.post("/api/referral/:id/create-payment-intent", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const referral = await storage.getAgencyReferralById(id);
+      if (!referral) return res.status(404).json({ message: "Referral not found" });
+      if (referral.paymentStatus === "paid") return res.status(400).json({ message: "Payment already completed" });
+
+      if (referral.stripePaymentIntentId) {
+        const stripe = await getUncachableStripeClient();
+        const existingIntent = await stripe.paymentIntents.retrieve(referral.stripePaymentIntentId);
+        if (existingIntent.status === "succeeded") {
+          await storage.updateReferralPaymentStatus(id, "paid", existingIntent.id);
+          return res.status(400).json({ message: "Payment already completed" });
+        }
+        if (existingIntent.status !== "canceled") {
+          return res.json({ clientSecret: existingIntent.client_secret });
+        }
       }
 
-      res.json(pickupRequest);
+      const stripe = await getUncachableStripeClient();
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: referral.amount * 100,
+        currency: "usd",
+        description: "Agency Referral Delivery – Kernovate",
+        metadata: {
+          referral_id: id.toString(),
+          agency_email: referral.agencyEmail,
+          confirmation_number: referral.confirmationNumber,
+        },
+      });
+      await storage.updateReferralStripePaymentIntentId(id, paymentIntent.id);
+      res.json({ clientSecret: paymentIntent.client_secret });
     } catch (error) {
-      console.error("Error fetching pickup request:", error);
-      res.status(500).json({ message: "Failed to fetch pickup request" });
+      console.error("Error creating referral payment intent:", error);
+      res.status(500).json({ message: "Failed to create payment intent" });
+    }
+  });
+
+  app.post("/api/referral/:id/verify-payment", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const referral = await storage.getAgencyReferralById(id);
+      if (!referral) return res.status(404).json({ message: "Referral not found" });
+      if (referral.paymentStatus === "paid") return res.json({ verified: true, referral });
+      if (!referral.stripePaymentIntentId) return res.json({ verified: false, message: "No payment intent found" });
+
+      const stripe = await getUncachableStripeClient();
+      const paymentIntent = await stripe.paymentIntents.retrieve(referral.stripePaymentIntentId);
+
+      if (paymentIntent.status === "succeeded") {
+        const updated = await storage.updateReferralPaymentStatus(id, "paid", paymentIntent.id);
+
+        // Create Google Calendar event and prep task for the referral
+        if (updated) {
+          createReferralCalendarEvent(updated).catch(err =>
+            console.error("Failed to create referral calendar event:", err)
+          );
+          createReferralTask(updated).catch(err =>
+            console.error("Failed to create referral prep task:", err)
+          );
+        }
+
+        return res.json({ verified: true, referral: updated });
+      }
+      return res.json({ verified: false, message: "Payment not completed" });
+    } catch (error) {
+      console.error("Error verifying referral payment:", error);
+      res.status(500).json({ message: "Failed to verify payment" });
+    }
+  });
+
+  // ==========================================
+  // INVENTORY ENDPOINTS
+  // ==========================================
+  app.get(api.inventory.list.path, async (req, res) => {
+    try {
+      const items = await storage.getInventoryItems();
+      res.json(items);
+    } catch (error) {
+      console.error("Error fetching inventory:", error);
+      res.status(500).json({ message: "Failed to fetch inventory" });
+    }
+  });
+
+  app.post(api.inventory.adjust.path, async (req, res) => {
+    try {
+      const { itemType, size, condition, delta } = z.object({
+        itemType: z.string(),
+        size: z.string(),
+        condition: z.string(),
+        delta: z.number(),
+      }).parse(req.body);
+      const item = await storage.adjustInventory(itemType, size, condition, delta);
+      res.json(item);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      console.error("Error adjusting inventory:", err);
+      res.status(500).json({ message: "Failed to adjust inventory" });
+    }
+  });
+
+  // ==========================================
+  // BLOCKED SLOTS ENDPOINTS
+  // ==========================================
+  app.get(api.slots.blocked.path, async (req, res) => {
+    try {
+      const slots = await storage.getBlockedSlots();
+      res.json(slots);
+    } catch (error) {
+      console.error("Error fetching blocked slots:", error);
+      res.status(500).json({ message: "Failed to fetch blocked slots" });
+    }
+  });
+
+  app.post(api.slots.block.path, async (req, res) => {
+    try {
+      const input = insertBlockedSlotSchema.parse(req.body);
+      const slot = await storage.createBlockedSlot(input);
+      res.status(201).json(slot);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      console.error("Error blocking slot:", err);
+      res.status(500).json({ message: "Failed to block slot" });
+    }
+  });
+
+  app.delete("/api/slots/block/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteBlockedSlot(id);
+      if (!deleted) return res.status(404).json({ message: "Blocked slot not found" });
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error unblocking slot:", error);
+      res.status(500).json({ message: "Failed to unblock slot" });
+    }
+  });
+
+  // ==========================================
+  // UNIFIED CALENDAR ENDPOINT
+  // ==========================================
+  app.get("/api/calendar/unified", async (req, res) => {
+    try {
+      const [pickups, referrals] = await Promise.all([
+        storage.getPickupRequests(),
+        storage.getAgencyReferrals(),
+      ]);
+
+      const events = [
+        ...pickups.map(p => ({
+          id: `pickup-${p.id}`,
+          type: "recycling" as const,
+          title: `Pickup: ${p.fullName}`,
+          date: p.scheduledDate,
+          time: p.scheduledTime,
+          status: p.status,
+          address: `${p.address1}, ${p.city}, ${p.state} ${p.zip}`,
+          confirmationNumber: p.confirmationNumber,
+          details: p,
+        })),
+        ...referrals.map(r => ({
+          id: `referral-${r.id}`,
+          type: "delivery" as const,
+          title: `Delivery: ${r.clientName} (${r.agencyName})`,
+          date: r.scheduledDate,
+          time: r.scheduledTime,
+          status: r.status,
+          address: `${r.address1}, ${r.city}, ${r.state} ${r.zip}`,
+          confirmationNumber: r.confirmationNumber,
+          details: r,
+        })),
+      ].sort((a, b) => {
+        const dateComp = a.date.localeCompare(b.date);
+        if (dateComp !== 0) return dateComp;
+        return a.time.localeCompare(b.time);
+      });
+
+      res.json(events);
+    } catch (error) {
+      console.error("Error fetching unified calendar:", error);
+      res.status(500).json({ message: "Failed to fetch calendar" });
     }
   });
 

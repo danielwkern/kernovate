@@ -24,13 +24,9 @@ export type MetricsResponse = Record<string, string>;
 export const pickupRequests = pgTable("pickup_requests", {
   id: serial("id").primaryKey(),
   confirmationNumber: text("confirmation_number").notNull().unique(),
-  
-  // Contact info
   fullName: text("full_name").notNull(),
   email: text("email").notNull(),
   phone: text("phone").notNull(),
-  
-  // Address
   address1: text("address1").notNull(),
   address2: text("address2"),
   city: text("city").notNull(),
@@ -39,8 +35,6 @@ export const pickupRequests = pgTable("pickup_requests", {
   instructions: text("instructions"),
   accessType: text("access_type").default("ground"),
   gateCode: text("gate_code"),
-  
-  // Items
   hasMattress: boolean("has_mattress").default(false),
   hasBoxSpring: boolean("has_box_spring").default(false),
   hasBedFrame: boolean("has_bed_frame").default(false),
@@ -51,30 +45,21 @@ export const pickupRequests = pgTable("pickup_requests", {
   bedFrameSize: text("bed_frame_size"),
   mattressTopperSize: text("mattress_topper_size"),
   adjustableBaseSize: text("adjustable_base_size"),
-  
-  // Schedule
   scheduledDate: text("scheduled_date").notNull(),
   scheduledTime: text("scheduled_time").notNull(),
-  
-  // Status and payment
-  status: text("status").default("upcoming").notNull(), // upcoming, completed, cancelled
+  status: text("status").default("upcoming").notNull(),
   amount: integer("amount").default(30).notNull(),
-  
-  // Stripe payment fields
   stripePaymentIntentId: text("stripe_payment_intent_id"),
-  paymentStatus: text("payment_status").default("pending").notNull(), // pending, paid, failed
-  
+  paymentStatus: text("payment_status").default("pending").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Schema for API input (excludes server-generated fields)
 export const insertPickupRequestSchema = createInsertSchema(pickupRequests).omit({
   id: true,
   createdAt: true,
   confirmationNumber: true,
 });
 
-// Full schema including confirmation number (for internal storage use)
 export const fullPickupRequestSchema = createInsertSchema(pickupRequests).omit({
   id: true,
   createdAt: true,
@@ -83,3 +68,133 @@ export const fullPickupRequestSchema = createInsertSchema(pickupRequests).omit({
 export type PickupRequest = typeof pickupRequests.$inferSelect;
 export type InsertPickupRequest = z.infer<typeof insertPickupRequestSchema>;
 export type FullPickupRequest = z.infer<typeof fullPickupRequestSchema>;
+
+// ==========================================
+// AGENCIES TABLE
+// ==========================================
+export const agencies = pgTable("agencies", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  phone: text("phone").notNull(),
+  address: text("address").notNull(),
+  contactPerson: text("contact_person"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertAgencySchema = createInsertSchema(agencies).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type Agency = typeof agencies.$inferSelect;
+export type InsertAgency = z.infer<typeof insertAgencySchema>;
+
+// ==========================================
+// AGENCY REFERRALS TABLE
+// ==========================================
+export const agencyReferrals = pgTable("agency_referrals", {
+  id: serial("id").primaryKey(),
+  confirmationNumber: text("confirmation_number").notNull().unique(),
+
+  // Agency info
+  agencyId: integer("agency_id"),
+  agencyName: text("agency_name").notNull(),
+  agencyEmail: text("agency_email").notNull(),
+  agencyPhone: text("agency_phone").notNull(),
+
+  // Client delivery address
+  clientName: text("client_name").notNull(),
+  address1: text("address1").notNull(),
+  address2: text("address2"),
+  city: text("city").notNull(),
+  state: text("state").notNull(),
+  zip: text("zip").notNull(),
+
+  // Remote access
+  remoteAccess: boolean("remote_access").default(false),
+  accessMethod: text("access_method"), // lockbox, hidden_key, garage_code, other
+  accessDetail: text("access_detail"),
+
+  // Needs (piece counts by size)
+  mattressTwin: integer("mattress_twin").default(0),
+  mattressFull: integer("mattress_full").default(0),
+  mattressQueen: integer("mattress_queen").default(0),
+  mattressKing: integer("mattress_king").default(0),
+  boxspringTwin: integer("boxspring_twin").default(0),
+  boxspringFull: integer("boxspring_full").default(0),
+  boxspringQueen: integer("boxspring_queen").default(0),
+  boxspringKing: integer("boxspring_king").default(0),
+
+  // Ovate add-ons
+  addonSmallMove: boolean("addon_small_move").default(false),
+  addonEvictionRescue: boolean("addon_eviction_rescue").default(false),
+  addonApplianceHookup: boolean("addon_appliance_hookup").default(false),
+  addonBareBoneToolkit: boolean("addon_bare_bone_toolkit").default(false),
+
+  // Schedule
+  scheduledDate: text("scheduled_date").notNull(),
+  scheduledTime: text("scheduled_time").notNull(),
+
+  // Status and payment
+  status: text("status").default("upcoming").notNull(),
+  amount: integer("amount").default(30).notNull(),
+  stripePaymentIntentId: text("stripe_payment_intent_id"),
+  paymentStatus: text("payment_status").default("pending").notNull(),
+
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertAgencyReferralSchema = createInsertSchema(agencyReferrals).omit({
+  id: true,
+  createdAt: true,
+  confirmationNumber: true,
+});
+
+export const fullAgencyReferralSchema = createInsertSchema(agencyReferrals).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type AgencyReferral = typeof agencyReferrals.$inferSelect;
+export type InsertAgencyReferral = z.infer<typeof insertAgencyReferralSchema>;
+export type FullAgencyReferral = z.infer<typeof fullAgencyReferralSchema>;
+
+// ==========================================
+// INVENTORY TABLE
+// ==========================================
+export const inventoryItems = pgTable("inventory_items", {
+  id: serial("id").primaryKey(),
+  itemType: text("item_type").notNull(), // mattress, boxspring
+  size: text("size").notNull(), // twin, full, queen, king
+  condition: text("condition").notNull(), // rehome_ready, to_recycle
+  quantity: integer("quantity").default(0).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertInventoryItemSchema = createInsertSchema(inventoryItems).omit({
+  id: true,
+  updatedAt: true,
+});
+
+export type InventoryItem = typeof inventoryItems.$inferSelect;
+export type InsertInventoryItem = z.infer<typeof insertInventoryItemSchema>;
+
+// ==========================================
+// BLOCKED SLOTS TABLE
+// ==========================================
+export const blockedSlots = pgTable("blocked_slots", {
+  id: serial("id").primaryKey(),
+  date: text("date").notNull(),
+  time: text("time").notNull(),
+  reason: text("reason"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertBlockedSlotSchema = createInsertSchema(blockedSlots).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type BlockedSlot = typeof blockedSlots.$inferSelect;
+export type InsertBlockedSlot = z.infer<typeof insertBlockedSlotSchema>;

@@ -21,6 +21,8 @@ import Donate from "@/pages/Donate";
 import About from "@/pages/About";
 import Contact from "@/pages/Contact";
 import Lab from "@/pages/Lab";
+import ReferralPortal from "@/pages/ReferralPortal";
+import ReferralSuccess from "@/pages/ReferralSuccess";
 import NotFound from "@/pages/not-found";
 
 function ScrollToTop() {
@@ -54,7 +56,9 @@ function Router() {
           <Route path="/about" component={About} />
           <Route path="/contact" component={Contact} />
           <Route path="/lab" component={Lab} />
-      <Route component={NotFound} />
+          <Route path="/referral-portal" component={ReferralPortal} />
+          <Route path="/referral-success" component={ReferralSuccess} />
+          <Route component={NotFound} />
         </Switch>
       </motion.div>
     </AnimatePresence>
