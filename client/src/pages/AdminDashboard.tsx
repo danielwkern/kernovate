@@ -1,6 +1,11 @@
-import { useState } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import FullCalendar from "@fullcalendar/react";
+import dayGridPlugin from "@fullcalendar/daygrid";
+import timeGridPlugin from "@fullcalendar/timegrid";
+import interactionPlugin from "@fullcalendar/interaction";
+import type { DateSelectArg, EventClickArg, DatesSetArg } from "@fullcalendar/core";
 import {
   Calendar,
   Clock,
@@ -20,12 +25,16 @@ import {
   Building2,
   Boxes,
   CalendarDays,
-  Lock,
-  Unlock,
   Plus,
   Minus,
   X,
-  Shield,
+  Ban,
+  CalendarOff,
+  Repeat,
+  Trash2,
+  ChevronRight,
+  Key,
+  FileText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -36,7 +45,7 @@ import { useReferralRequests, useUpdateReferralStatus } from "@/hooks/use-referr
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { PickupRequest, AgencyReferral, InventoryItem, BlockedSlot } from "@shared/schema";
 
-type TabKey = "calendar" | "recycling" | "referrals" | "inventory" | "slots";
+type TabKey = "calendar" | "recycling" | "referrals" | "inventory";
 
 interface CalendarEvent {
   id: string;
@@ -47,13 +56,7 @@ interface CalendarEvent {
   status: string;
   address: string;
   confirmationNumber: string;
-  details: unknown;
-}
-
-interface PickupSlot {
-  date: string;
-  day: string;
-  slots: string[];
+  details: any;
 }
 
 function formatDate(dateStr: string) {
@@ -96,6 +99,23 @@ function getReferralPieces(r: AgencyReferral): string {
   return parts.join(", ") || "None";
 }
 
+function getReferralPiecesCompact(r: any): string {
+  const parts: string[] = [];
+  const total = (t: number, f: number, q: number, k: number) => {
+    if (t > 0) parts.push(`${t}T`);
+    if (f > 0) parts.push(`${f}F`);
+    if (q > 0) parts.push(`${q}Q`);
+    if (k > 0) parts.push(`${k}K`);
+  };
+  total(r.mattressTwin || 0, r.mattressFull || 0, r.mattressQueen || 0, r.mattressKing || 0);
+  const bsParts: string[] = [];
+  if ((r.boxspringTwin || 0) > 0) bsParts.push(`${r.boxspringTwin}T-BS`);
+  if ((r.boxspringFull || 0) > 0) bsParts.push(`${r.boxspringFull}F-BS`);
+  if ((r.boxspringQueen || 0) > 0) bsParts.push(`${r.boxspringQueen}Q-BS`);
+  if ((r.boxspringKing || 0) > 0) bsParts.push(`${r.boxspringKing}K-BS`);
+  return [...parts, ...bsParts].join(", ") || "0 pcs";
+}
+
 function getReferralAddons(r: AgencyReferral): string[] {
   const addons: string[] = [];
   if (r.addonSmallMove) addons.push("Small Move");
@@ -103,6 +123,28 @@ function getReferralAddons(r: AgencyReferral): string[] {
   if (r.addonApplianceHookup) addons.push("Appliance Hookup");
   if (r.addonBareBoneToolkit) addons.push("Bare Bone Toolkit");
   return addons;
+}
+
+function parseTimeToDate(dateStr: string, timeStr: string): Date {
+  const [timePart, meridiem] = timeStr.split(" ");
+  const [hourStr, minuteStr] = timePart.split(":");
+  let hour = parseInt(hourStr);
+  const minute = parseInt(minuteStr);
+  if (meridiem === "PM" && hour !== 12) hour += 12;
+  if (meridiem === "AM" && hour === 12) hour = 0;
+  const d = new Date(dateStr + "T00:00:00");
+  d.setHours(hour, minute, 0, 0);
+  return d;
+}
+
+function getItemCount(details: any): number {
+  let count = 0;
+  if (details.hasMattress) count++;
+  if (details.hasBoxSpring) count++;
+  if (details.hasBedFrame) count++;
+  if (details.hasMattressTopper) count++;
+  if (details.hasAdjustableBase) count++;
+  return count;
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -150,21 +192,297 @@ function PaymentBadge({ status }: { status: string }) {
   );
 }
 
+const calendarStyles = `
+  .fc {
+    --fc-border-color: #e2e8f0;
+    --fc-today-bg-color: #fef3c7;
+    --fc-page-bg-color: #ffffff;
+    --fc-neutral-bg-color: #f8fafc;
+    font-family: inherit;
+  }
+  .fc .fc-toolbar-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #1e293b;
+  }
+  .fc .fc-button {
+    background-color: #1B2A4A;
+    border-color: #1B2A4A;
+    font-size: 0.8rem;
+    padding: 0.3rem 0.6rem;
+    border-radius: 0.375rem;
+  }
+  .fc .fc-button:hover {
+    background-color: #2d3f5e;
+    border-color: #2d3f5e;
+  }
+  .fc .fc-button-active {
+    background-color: #FF6B35 !important;
+    border-color: #FF6B35 !important;
+  }
+  .fc .fc-event {
+    border-radius: 0.375rem;
+    font-size: 0.75rem;
+    padding: 2px 4px;
+    cursor: pointer;
+  }
+  .fc .fc-timegrid-slot {
+    height: 3em;
+  }
+  .fc .fc-col-header-cell {
+    background-color: #f8fafc;
+    font-weight: 600;
+    font-size: 0.8rem;
+    color: #475569;
+  }
+  .fc .fc-scrollgrid {
+    border-radius: 0.5rem;
+    overflow: hidden;
+  }
+  .fc .fc-daygrid-day-number {
+    font-size: 0.85rem;
+    color: #475569;
+  }
+  .fc-bg-event {
+    opacity: 0.25;
+  }
+`;
+
 function CalendarTab() {
-  const [typeFilter, setTypeFilter] = useState<"all" | "recycling" | "delivery">("all");
-  const { data: events = [], isLoading } = useQuery<CalendarEvent[]>({
+  const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
+  const [showBlockDayDialog, setShowBlockDayDialog] = useState(false);
+  const [showBlockRecurringDialog, setShowBlockRecurringDialog] = useState(false);
+  const [showSelectBlockDialog, setShowSelectBlockDialog] = useState(false);
+  const [selectInfo, setSelectInfo] = useState<{ startStr: string; endStr: string; allDay: boolean } | null>(null);
+  const [blockReason, setBlockReason] = useState("");
+  const [blockDayDate, setBlockDayDate] = useState("");
+  const [blockDayReason, setBlockDayReason] = useState("");
+  const [recurringDay, setRecurringDay] = useState(1);
+  const [recurringReason, setRecurringReason] = useState("");
+  const [recurringStartDate, setRecurringStartDate] = useState("");
+  const [recurringEndDate, setRecurringEndDate] = useState("");
+  const [visibleRange, setVisibleRange] = useState<{ start: Date; end: Date } | null>(null);
+
+  const { data: events = [], isLoading: loadingEvents } = useQuery<CalendarEvent[]>({
     queryKey: ["/api/calendar/unified"],
   });
 
-  const filtered = events.filter((e) => typeFilter === "all" || e.type === typeFilter);
-  const grouped = filtered.reduce<Record<string, CalendarEvent[]>>((acc, evt) => {
-    if (!acc[evt.date]) acc[evt.date] = [];
-    acc[evt.date].push(evt);
-    return acc;
-  }, {});
-  const sortedDates = Object.keys(grouped).sort();
+  const { data: blockedSlots = [], isLoading: loadingBlocked } = useQuery<BlockedSlot[]>({
+    queryKey: ["/api/slots/blocked"],
+  });
 
-  if (isLoading) {
+  const blockSlotMutation = useMutation({
+    mutationFn: async (payload: { date: string; time: string; reason?: string }) => {
+      const response = await apiRequest("POST", "/api/slots/block", payload);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/slots/blocked"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/calendar/unified"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/pickup/slots"] });
+    },
+  });
+
+  const blockDayMutation = useMutation({
+    mutationFn: async (payload: { date: string; reason?: string }) => {
+      const response = await apiRequest("POST", "/api/slots/block-day", payload);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/slots/blocked"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/calendar/unified"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/pickup/slots"] });
+    },
+  });
+
+  const blockRecurringMutation = useMutation({
+    mutationFn: async (payload: { dayOfWeek: number; reason?: string; startDate: string; endDate?: string }) => {
+      const response = await apiRequest("POST", "/api/slots/block-recurring", payload);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/slots/blocked"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/calendar/unified"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/pickup/slots"] });
+    },
+  });
+
+  const deleteBlockMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const response = await apiRequest("DELETE", `/api/slots/block/${id}`);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/slots/blocked"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/calendar/unified"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/pickup/slots"] });
+    },
+  });
+
+  const updatePickupStatus = useUpdatePickupStatus();
+  const updateReferralStatus = useUpdateReferralStatus();
+
+  const fcEvents = useMemo(() => {
+    const result: any[] = [];
+
+    for (const evt of events) {
+      const start = parseTimeToDate(evt.date, evt.time);
+      const durationHours = evt.type === "recycling" ? 1 : 2;
+      const end = new Date(start.getTime() + durationHours * 60 * 60 * 1000);
+
+      let title = "";
+      if (evt.type === "recycling") {
+        const customerName = evt.details?.fullName || "Unknown";
+        const itemCount = getItemCount(evt.details || {});
+        const paymentStatus = evt.details?.paymentStatus || "pending";
+        title = `REC: ${customerName} (${itemCount} pcs) - [${paymentStatus}]`;
+      } else {
+        const clientName = evt.details?.clientName || "Unknown";
+        const piecesSummary = getReferralPiecesCompact(evt.details || {});
+        const paymentStatus = evt.details?.paymentStatus || "pending";
+        title = `BEDS: ${clientName} (${piecesSummary}) - [${paymentStatus}]`;
+      }
+
+      result.push({
+        id: evt.id,
+        title,
+        start,
+        end,
+        backgroundColor: evt.type === "recycling" ? "#FF6B35" : "#1B2A4A",
+        borderColor: evt.type === "recycling" ? "#FF6B35" : "#1B2A4A",
+        textColor: "#ffffff",
+        extendedProps: { calendarEvent: evt },
+      });
+    }
+
+    for (const slot of blockedSlots) {
+      if (slot.isRecurring && slot.recurringDay !== null && slot.recurringDay !== undefined) {
+        if (visibleRange) {
+          const current = new Date(visibleRange.start);
+          const rangeEnd = new Date(visibleRange.end);
+          while (current < rangeEnd) {
+            if (current.getDay() === slot.recurringDay) {
+              const dateStr = `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, "0")}-${String(current.getDate()).padStart(2, "0")}`;
+              if (dateStr >= slot.date && (!slot.endDate || dateStr <= slot.endDate)) {
+                result.push({
+                  id: `blocked-recurring-${slot.id}-${dateStr}`,
+                  title: "",
+                  start: dateStr,
+                  allDay: true,
+                  display: "background",
+                  backgroundColor: "#EF4444",
+                  extendedProps: { isBlock: true, blockId: slot.id },
+                });
+              }
+            }
+            current.setDate(current.getDate() + 1);
+          }
+        }
+      } else if (slot.isFullDay) {
+        result.push({
+          id: `blocked-day-${slot.id}`,
+          title: "",
+          start: slot.date,
+          allDay: true,
+          display: "background",
+          backgroundColor: "#EF4444",
+          extendedProps: { isBlock: true, blockId: slot.id },
+        });
+      } else {
+        const start = parseTimeToDate(slot.date, slot.time);
+        const end = new Date(start.getTime() + 60 * 60 * 1000);
+        result.push({
+          id: `blocked-slot-${slot.id}`,
+          title: `BLOCKED: ${slot.reason || "No reason"}`,
+          start,
+          end,
+          backgroundColor: "#EF4444",
+          borderColor: "#EF4444",
+          textColor: "#ffffff",
+          extendedProps: { isBlock: true, blockId: slot.id },
+        });
+      }
+    }
+
+    return result;
+  }, [events, blockedSlots, visibleRange]);
+
+  const handleSelect = useCallback((info: DateSelectArg) => {
+    setSelectInfo({ startStr: info.startStr, endStr: info.endStr, allDay: info.allDay });
+    setBlockReason("");
+    setShowSelectBlockDialog(true);
+  }, []);
+
+  const handleEventClick = useCallback((info: EventClickArg) => {
+    const props = info.event.extendedProps;
+    if (props.isBlock) return;
+    if (props.calendarEvent) {
+      setSelectedEvent(props.calendarEvent as CalendarEvent);
+    }
+  }, []);
+
+  const handleDatesSet = useCallback((info: DatesSetArg) => {
+    setVisibleRange({ start: info.start, end: info.end });
+  }, []);
+
+  const handleConfirmSelectBlock = () => {
+    if (!selectInfo) return;
+    if (selectInfo.allDay) {
+      const date = selectInfo.startStr.split("T")[0] || selectInfo.startStr;
+      blockDayMutation.mutate({ date, reason: blockReason || undefined });
+    } else {
+      const startDate = new Date(selectInfo.startStr);
+      const dateStr = `${startDate.getFullYear()}-${String(startDate.getMonth() + 1).padStart(2, "0")}-${String(startDate.getDate()).padStart(2, "0")}`;
+      const hours = startDate.getHours();
+      const minutes = startDate.getMinutes();
+      const ampm = hours >= 12 ? "PM" : "AM";
+      const displayHour = hours % 12 || 12;
+      const timeStr = `${displayHour}:${minutes.toString().padStart(2, "0")} ${ampm}`;
+      blockSlotMutation.mutate({ date: dateStr, time: timeStr, reason: blockReason || undefined });
+    }
+    setShowSelectBlockDialog(false);
+    setSelectInfo(null);
+  };
+
+  const handleConfirmBlockDay = () => {
+    if (!blockDayDate) return;
+    blockDayMutation.mutate({ date: blockDayDate, reason: blockDayReason || undefined });
+    setShowBlockDayDialog(false);
+    setBlockDayDate("");
+    setBlockDayReason("");
+  };
+
+  const handleConfirmBlockRecurring = () => {
+    if (!recurringStartDate) return;
+    blockRecurringMutation.mutate({
+      dayOfWeek: recurringDay,
+      reason: recurringReason || undefined,
+      startDate: recurringStartDate,
+      endDate: recurringEndDate || undefined,
+    });
+    setShowBlockRecurringDialog(false);
+    setRecurringReason("");
+    setRecurringStartDate("");
+    setRecurringEndDate("");
+  };
+
+  const handleStatusUpdate = async (evt: CalendarEvent, status: "completed" | "cancelled") => {
+    if (evt.type === "recycling") {
+      const numericId = parseInt(evt.id.replace("pickup-", ""));
+      await updatePickupStatus.mutateAsync({ id: numericId, status });
+    } else {
+      const numericId = parseInt(evt.id.replace("referral-", ""));
+      await updateReferralStatus.mutateAsync({ id: numericId, status });
+    }
+    queryClient.invalidateQueries({ queryKey: ["/api/calendar/unified"] });
+    setSelectedEvent(null);
+  };
+
+  const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const fullDayBlocks = blockedSlots.filter((s) => s.isFullDay && !s.isRecurring);
+  const recurringBlocks = blockedSlots.filter((s) => s.isRecurring);
+
+  if (loadingEvents || loadingBlocked) {
     return (
       <div className="flex items-center justify-center py-20">
         <Loader2 className="w-8 h-8 text-[#FF6B35] animate-spin" />
@@ -174,71 +492,449 @@ function CalendarTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2" data-testid="calendar-filters">
-        {(["all", "recycling", "delivery"] as const).map((f) => (
-          <Button
-            key={f}
-            variant={typeFilter === f ? "default" : "outline"}
-            size="sm"
-            onClick={() => setTypeFilter(f)}
-            className={typeFilter === f ? "bg-[#FF6B35] border-[#FF6B35] text-white" : "bg-white text-slate-700 border-slate-300"}
-            data-testid={`button-filter-${f}`}
-          >
-            {f === "all" ? "All Events" : f === "recycling" ? "Recycling Only" : "Deliveries Only"}
-          </Button>
-        ))}
+      <style>{calendarStyles}</style>
+
+      <div className="flex flex-wrap gap-2" data-testid="calendar-toolbar">
+        <Button
+          variant="outline"
+          className="bg-white text-slate-700 border-slate-300"
+          onClick={() => setShowBlockDayDialog(true)}
+          data-testid="button-block-day"
+        >
+          <CalendarOff className="w-4 h-4 mr-2" />
+          Block Day
+        </Button>
+        <Button
+          variant="outline"
+          className="bg-white text-slate-700 border-slate-300"
+          onClick={() => setShowBlockRecurringDialog(true)}
+          data-testid="button-block-recurring"
+        >
+          <Repeat className="w-4 h-4 mr-2" />
+          Block Recurring
+        </Button>
       </div>
 
-      {sortedDates.length === 0 && (
-        <Card className="p-8 text-center bg-white">
-          <CalendarDays className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-          <p className="text-slate-500">No events found</p>
+      <Card className="p-4 bg-white" data-testid="calendar-container">
+        <FullCalendar
+          plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+          initialView="timeGridWeek"
+          headerToolbar={{
+            left: "prev,next today",
+            center: "title",
+            right: "dayGridMonth,timeGridWeek,timeGridDay",
+          }}
+          events={fcEvents}
+          selectable={true}
+          selectMirror={true}
+          select={handleSelect}
+          eventClick={handleEventClick}
+          datesSet={handleDatesSet}
+          height="auto"
+          slotMinTime="07:00:00"
+          slotMaxTime="19:00:00"
+          allDaySlot={true}
+          nowIndicator={true}
+          weekends={false}
+          businessHours={{
+            daysOfWeek: [1, 2, 3, 4, 5],
+            startTime: "08:00",
+            endTime: "18:00",
+          }}
+        />
+      </Card>
+
+      {(fullDayBlocks.length > 0 || recurringBlocks.length > 0) && (
+        <Card className="p-4 bg-white" data-testid="active-blocks-list">
+          <h3 className="text-sm font-semibold text-slate-700 mb-3">Active Blocks</h3>
+          <div className="space-y-2">
+            {fullDayBlocks.map((block) => (
+              <div key={block.id} className="flex items-center justify-between gap-2 p-2 bg-red-50 rounded-md" data-testid={`block-day-${block.id}`}>
+                <div className="flex items-center gap-2 text-sm">
+                  <Ban className="w-4 h-4 text-red-500" />
+                  <span className="font-medium text-slate-700">{formatDate(block.date)}</span>
+                  {block.reason && <span className="text-slate-500">- {block.reason}</span>}
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => deleteBlockMutation.mutate(block.id)}
+                  disabled={deleteBlockMutation.isPending}
+                  data-testid={`button-delete-block-${block.id}`}
+                >
+                  <Trash2 className="w-4 h-4 text-red-500" />
+                </Button>
+              </div>
+            ))}
+            {recurringBlocks.map((block) => (
+              <div key={block.id} className="flex items-center justify-between gap-2 p-2 bg-red-50 rounded-md" data-testid={`block-recurring-${block.id}`}>
+                <div className="flex items-center gap-2 text-sm">
+                  <Repeat className="w-4 h-4 text-red-500" />
+                  <span className="font-medium text-slate-700">
+                    Every {block.recurringDay !== null && block.recurringDay !== undefined ? dayNames[block.recurringDay] : "?"}
+                  </span>
+                  <span className="text-slate-500">from {formatDate(block.date)}</span>
+                  {block.endDate && <span className="text-slate-500">to {formatDate(block.endDate)}</span>}
+                  {block.reason && <span className="text-slate-500">- {block.reason}</span>}
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => deleteBlockMutation.mutate(block.id)}
+                  disabled={deleteBlockMutation.isPending}
+                  data-testid={`button-delete-recurring-${block.id}`}
+                >
+                  <Trash2 className="w-4 h-4 text-red-500" />
+                </Button>
+              </div>
+            ))}
+          </div>
         </Card>
       )}
 
-      {sortedDates.map((date) => (
-        <div key={date} className="space-y-2">
-          <h3 className="text-sm font-semibold text-white/80 uppercase tracking-wider px-1">
-            {formatFullDate(date)}
-          </h3>
-          <div className="space-y-2">
-            {grouped[date].map((evt) => (
-              <Card
-                key={evt.id}
-                className={`p-4 bg-white border-l-4 ${evt.type === "recycling" ? "border-l-[#FF6B35]" : "border-l-blue-500"}`}
-                data-testid={`card-event-${evt.id}`}
+      {showSelectBlockDialog && (
+        <div className="fixed inset-0 bg-black/60 z-[9999] flex items-center justify-center p-4" onClick={() => setShowSelectBlockDialog(false)}>
+          <Card className="max-w-sm w-full bg-white" onClick={(e) => e.stopPropagation()}>
+            <div className="p-5 border-b border-slate-200 flex items-center justify-between gap-2">
+              <h2 className="text-lg font-bold text-slate-800">Block Time Slot</h2>
+              <Button variant="ghost" size="icon" onClick={() => setShowSelectBlockDialog(false)} data-testid="button-close-select-block">
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+            <div className="p-5 space-y-4">
+              <p className="text-sm text-slate-600">
+                {selectInfo?.allDay ? "Block the entire day?" : "Block this time slot?"}
+              </p>
+              <Input
+                placeholder="Reason (optional)"
+                value={blockReason}
+                onChange={(e) => setBlockReason(e.target.value)}
+                data-testid="input-select-block-reason"
+              />
+            </div>
+            <div className="p-5 border-t border-slate-200 flex gap-3 flex-wrap">
+              <Button
+                className="flex-1 bg-red-600 text-white border-red-600"
+                onClick={handleConfirmSelectBlock}
+                disabled={blockSlotMutation.isPending || blockDayMutation.isPending}
+                data-testid="button-confirm-select-block"
               >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="flex-1 min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge
-                        variant="outline"
-                        className={`no-default-hover-elevate no-default-active-elevate ${evt.type === "recycling" ? "bg-orange-100 text-orange-700 border-orange-200" : "bg-blue-100 text-blue-700 border-blue-200"}`}
-                      >
-                        {evt.type === "recycling" ? <Recycle className="w-3 h-3 mr-1" /> : <Building2 className="w-3 h-3 mr-1" />}
-                        {evt.type === "recycling" ? "Recycling" : "Delivery"}
-                      </Badge>
-                      <StatusBadge status={evt.status} />
-                    </div>
-                    <p className="font-semibold text-slate-800 truncate">{evt.title}</p>
-                    <div className="flex flex-wrap items-center gap-3 text-sm text-slate-500">
-                      <span className="flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5" />
-                        {evt.time}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <MapPin className="w-3.5 h-3.5" />
-                        {evt.address}
-                      </span>
+                {(blockSlotMutation.isPending || blockDayMutation.isPending) && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                Block
+              </Button>
+              <Button variant="ghost" onClick={() => setShowSelectBlockDialog(false)} data-testid="button-cancel-select-block">
+                Cancel
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {showBlockDayDialog && (
+        <div className="fixed inset-0 bg-black/60 z-[9999] flex items-center justify-center p-4" onClick={() => setShowBlockDayDialog(false)}>
+          <Card className="max-w-sm w-full bg-white" onClick={(e) => e.stopPropagation()}>
+            <div className="p-5 border-b border-slate-200 flex items-center justify-between gap-2">
+              <h2 className="text-lg font-bold text-slate-800">Block Entire Day</h2>
+              <Button variant="ghost" size="icon" onClick={() => setShowBlockDayDialog(false)} data-testid="button-close-block-day-dialog">
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+            <div className="p-5 space-y-4">
+              <div>
+                <label className="text-sm font-medium text-slate-700 mb-1 block">Date</label>
+                <Input
+                  type="date"
+                  value={blockDayDate}
+                  onChange={(e) => setBlockDayDate(e.target.value)}
+                  data-testid="input-block-day-date"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-slate-700 mb-1 block">Reason (optional)</label>
+                <Input
+                  placeholder="e.g., Holiday, Team event"
+                  value={blockDayReason}
+                  onChange={(e) => setBlockDayReason(e.target.value)}
+                  data-testid="input-block-day-reason"
+                />
+              </div>
+            </div>
+            <div className="p-5 border-t border-slate-200 flex gap-3 flex-wrap">
+              <Button
+                className="flex-1 bg-red-600 text-white border-red-600"
+                onClick={handleConfirmBlockDay}
+                disabled={!blockDayDate || blockDayMutation.isPending}
+                data-testid="button-confirm-block-day"
+              >
+                {blockDayMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                Block Day
+              </Button>
+              <Button variant="ghost" onClick={() => setShowBlockDayDialog(false)} data-testid="button-cancel-block-day">
+                Cancel
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {showBlockRecurringDialog && (
+        <div className="fixed inset-0 bg-black/60 z-[9999] flex items-center justify-center p-4" onClick={() => setShowBlockRecurringDialog(false)}>
+          <Card className="max-w-sm w-full bg-white" onClick={(e) => e.stopPropagation()}>
+            <div className="p-5 border-b border-slate-200 flex items-center justify-between gap-2">
+              <h2 className="text-lg font-bold text-slate-800">Block Recurring Day</h2>
+              <Button variant="ghost" size="icon" onClick={() => setShowBlockRecurringDialog(false)} data-testid="button-close-block-recurring-dialog">
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+            <div className="p-5 space-y-4">
+              <div>
+                <label className="text-sm font-medium text-slate-700 mb-1 block">Day of Week</label>
+                <select
+                  value={recurringDay}
+                  onChange={(e) => setRecurringDay(parseInt(e.target.value))}
+                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                  data-testid="select-recurring-day"
+                >
+                  {dayNames.map((name, idx) => (
+                    <option key={idx} value={idx}>{name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-slate-700 mb-1 block">Reason (optional)</label>
+                <Input
+                  placeholder="e.g., No deliveries on Fridays"
+                  value={recurringReason}
+                  onChange={(e) => setRecurringReason(e.target.value)}
+                  data-testid="input-recurring-reason"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-slate-700 mb-1 block">Start Date</label>
+                <Input
+                  type="date"
+                  value={recurringStartDate}
+                  onChange={(e) => setRecurringStartDate(e.target.value)}
+                  data-testid="input-recurring-start-date"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-slate-700 mb-1 block">End Date (optional)</label>
+                <Input
+                  type="date"
+                  value={recurringEndDate}
+                  onChange={(e) => setRecurringEndDate(e.target.value)}
+                  data-testid="input-recurring-end-date"
+                />
+              </div>
+            </div>
+            <div className="p-5 border-t border-slate-200 flex gap-3 flex-wrap">
+              <Button
+                className="flex-1 bg-red-600 text-white border-red-600"
+                onClick={handleConfirmBlockRecurring}
+                disabled={!recurringStartDate || blockRecurringMutation.isPending}
+                data-testid="button-confirm-block-recurring"
+              >
+                {blockRecurringMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                Block Recurring
+              </Button>
+              <Button variant="ghost" onClick={() => setShowBlockRecurringDialog(false)} data-testid="button-cancel-block-recurring">
+                Cancel
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {selectedEvent && (
+        <div className="fixed inset-0 z-[9999] flex" onClick={() => setSelectedEvent(null)}>
+          <div className="flex-1 bg-black/50" />
+          <div
+            className="w-full max-w-md bg-white shadow-xl overflow-y-auto animate-in slide-in-from-right"
+            onClick={(e) => e.stopPropagation()}
+            data-testid="event-side-panel"
+          >
+            <div className="p-5 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50">
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <Badge
+                    variant="outline"
+                    className={`no-default-hover-elevate no-default-active-elevate ${
+                      selectedEvent.type === "recycling"
+                        ? "bg-orange-100 text-orange-700 border-orange-200"
+                        : "bg-blue-100 text-blue-700 border-blue-200"
+                    }`}
+                  >
+                    {selectedEvent.type === "recycling" ? <Recycle className="w-3 h-3 mr-1" /> : <Building2 className="w-3 h-3 mr-1" />}
+                    {selectedEvent.type === "recycling" ? "Recycling" : "Delivery"}
+                  </Badge>
+                  <StatusBadge status={selectedEvent.status} />
+                </div>
+                <p className="font-mono text-sm text-slate-500">{selectedEvent.confirmationNumber}</p>
+              </div>
+              <Button variant="ghost" size="icon" onClick={() => setSelectedEvent(null)} data-testid="button-close-side-panel">
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+
+            <div className="p-5 space-y-5">
+              <div>
+                <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Schedule</p>
+                <div className="flex items-center gap-4 text-sm text-slate-700">
+                  <span className="flex items-center gap-1"><Calendar className="w-4 h-4 text-slate-400" />{formatFullDate(selectedEvent.date)}</span>
+                  <span className="flex items-center gap-1"><Clock className="w-4 h-4 text-slate-400" />{selectedEvent.time}</span>
+                </div>
+              </div>
+
+              <div>
+                <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Payment</p>
+                <div className="flex items-center gap-2">
+                  <span className="text-lg font-bold text-slate-800">${selectedEvent.details?.amount || 0}.00</span>
+                  <PaymentBadge status={selectedEvent.details?.paymentStatus || "pending"} />
+                </div>
+              </div>
+
+              {selectedEvent.type === "recycling" && (
+                <>
+                  <div>
+                    <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Customer</p>
+                    <div className="space-y-1 text-sm text-slate-700">
+                      <div className="flex items-center gap-2"><User className="w-4 h-4 text-slate-400" />{selectedEvent.details?.fullName}</div>
+                      <div className="flex items-center gap-2"><Mail className="w-4 h-4 text-slate-400" />{selectedEvent.details?.email}</div>
+                      <div className="flex items-center gap-2"><Phone className="w-4 h-4 text-slate-400" />{selectedEvent.details?.phone}</div>
                     </div>
                   </div>
-                  <span className="font-mono text-xs text-slate-400">{evt.confirmationNumber}</span>
-                </div>
-              </Card>
-            ))}
+                  <div>
+                    <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Address</p>
+                    <div className="flex items-start gap-2 text-sm text-slate-700">
+                      <MapPin className="w-4 h-4 text-slate-400 mt-0.5" />
+                      <div>
+                        <p>{selectedEvent.details?.address1}</p>
+                        {selectedEvent.details?.address2 && <p>{selectedEvent.details.address2}</p>}
+                        <p>{selectedEvent.details?.city}, {selectedEvent.details?.state} {selectedEvent.details?.zip}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Items</p>
+                    <div className="flex flex-wrap gap-2">
+                      {getPickupItemsList(selectedEvent.details).map((item, idx) => (
+                        <span key={idx} className="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-100 rounded-md text-sm text-slate-700">
+                          <Package className="w-3 h-3" />{item}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  {selectedEvent.details?.accessType && (
+                    <div>
+                      <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Access</p>
+                      <div className="space-y-1 text-sm text-slate-700">
+                        <div className="flex items-center gap-2"><ChevronRight className="w-4 h-4 text-slate-400" />Type: {selectedEvent.details.accessType}</div>
+                        {selectedEvent.details.gateCode && (
+                          <div className="flex items-center gap-2"><Key className="w-4 h-4 text-slate-400" />Gate Code: {selectedEvent.details.gateCode}</div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  {selectedEvent.details?.instructions && (
+                    <div>
+                      <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Instructions</p>
+                      <div className="flex items-start gap-2 text-sm text-slate-700">
+                        <FileText className="w-4 h-4 text-slate-400 mt-0.5" />
+                        <p>{selectedEvent.details.instructions}</p>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {selectedEvent.type === "delivery" && (
+                <>
+                  <div>
+                    <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Agency</p>
+                    <div className="space-y-1 text-sm text-slate-700">
+                      <div className="flex items-center gap-2"><Building2 className="w-4 h-4 text-slate-400" />{selectedEvent.details?.agencyName}</div>
+                      <div className="flex items-center gap-2"><Mail className="w-4 h-4 text-slate-400" />{selectedEvent.details?.agencyEmail}</div>
+                      <div className="flex items-center gap-2"><Phone className="w-4 h-4 text-slate-400" />{selectedEvent.details?.agencyPhone}</div>
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Client & Address</p>
+                    <div className="space-y-1 text-sm text-slate-700">
+                      <div className="flex items-center gap-2"><User className="w-4 h-4 text-slate-400" />{selectedEvent.details?.clientName}</div>
+                      <div className="flex items-start gap-2">
+                        <MapPin className="w-4 h-4 text-slate-400 mt-0.5" />
+                        <div>
+                          <p>{selectedEvent.details?.address1}</p>
+                          {selectedEvent.details?.address2 && <p>{selectedEvent.details.address2}</p>}
+                          <p>{selectedEvent.details?.city}, {selectedEvent.details?.state} {selectedEvent.details?.zip}</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  {selectedEvent.details?.remoteAccess && (
+                    <div>
+                      <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Access Info</p>
+                      <div className="space-y-1 text-sm text-slate-700">
+                        <div className="flex items-center gap-2"><Key className="w-4 h-4 text-slate-400" />Method: {selectedEvent.details.accessMethod}</div>
+                        {selectedEvent.details.accessDetail && (
+                          <div className="flex items-center gap-2"><ChevronRight className="w-4 h-4 text-slate-400" />Detail: {selectedEvent.details.accessDetail}</div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  <div>
+                    <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Manifest</p>
+                    <p className="text-sm text-slate-700">{getReferralPieces(selectedEvent.details)}</p>
+                  </div>
+                  {getReferralAddons(selectedEvent.details).length > 0 && (
+                    <div>
+                      <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Add-ons</p>
+                      <div className="flex flex-wrap gap-2">
+                        {getReferralAddons(selectedEvent.details).map((addon, idx) => (
+                          <Badge key={idx} variant="secondary" className="no-default-hover-elevate no-default-active-elevate">{addon}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+
+            <div className="p-5 border-t border-slate-200 flex gap-3 flex-wrap">
+              {selectedEvent.status === "upcoming" && (
+                <>
+                  <Button
+                    className="flex-1 bg-green-600 text-white border-green-600"
+                    onClick={() => handleStatusUpdate(selectedEvent, "completed")}
+                    disabled={updatePickupStatus.isPending || updateReferralStatus.isPending}
+                    data-testid="button-mark-complete"
+                  >
+                    {(updatePickupStatus.isPending || updateReferralStatus.isPending) ? (
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    ) : (
+                      <CheckCircle className="w-4 h-4 mr-2" />
+                    )}
+                    Mark Complete
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="flex-1 text-red-600 border-red-300"
+                    onClick={() => handleStatusUpdate(selectedEvent, "cancelled")}
+                    disabled={updatePickupStatus.isPending || updateReferralStatus.isPending}
+                    data-testid="button-cancel-event"
+                  >
+                    <XCircle className="w-4 h-4 mr-2" />Cancel
+                  </Button>
+                </>
+              )}
+              <Button variant="ghost" onClick={() => setSelectedEvent(null)} data-testid="button-close-event-detail">
+                Close
+              </Button>
+            </div>
           </div>
         </div>
-      ))}
+      )}
     </div>
   );
 }
@@ -765,140 +1461,11 @@ function InventoryTab() {
   );
 }
 
-function SlotsTab() {
-  const [blockReason, setBlockReason] = useState("");
-
-  const { data: blockedSlots = [], isLoading: loadingBlocked } = useQuery<BlockedSlot[]>({
-    queryKey: ["/api/slots/blocked"],
-  });
-
-  const { data: availableSlots = [], isLoading: loadingSlots } = useQuery<PickupSlot[]>({
-    queryKey: ["/api/pickup/slots"],
-  });
-
-  const blockMutation = useMutation({
-    mutationFn: async (payload: { date: string; time: string; reason?: string }) => {
-      const response = await apiRequest("POST", "/api/slots/block", payload);
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/slots/blocked"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/pickup/slots"] });
-      setBlockReason("");
-    },
-  });
-
-  const unblockMutation = useMutation({
-    mutationFn: async (id: number) => {
-      const response = await apiRequest("DELETE", `/api/slots/block/${id}`);
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/slots/blocked"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/pickup/slots"] });
-    },
-  });
-
-  const allTimeSlots = ["9:00 AM", "11:00 AM", "1:00 PM", "3:00 PM"];
-
-  const today = new Date();
-  const businessDays: { date: string; day: string }[] = [];
-  let daysAdded = 0;
-  const tempDate = new Date(today);
-  while (daysAdded < 5) {
-    tempDate.setDate(tempDate.getDate() + 1);
-    const dow = tempDate.getDay();
-    if (dow === 0 || dow === 6) continue;
-    const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-    businessDays.push({
-      date: tempDate.toISOString().split("T")[0],
-      day: dayNames[dow],
-    });
-    daysAdded++;
-  }
-
-  if (loadingBlocked || loadingSlots) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 text-[#FF6B35] animate-spin" />
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      <Card className="p-4 bg-white">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-          <Input
-            placeholder="Reason for blocking (optional)"
-            value={blockReason}
-            onChange={(e) => setBlockReason(e.target.value)}
-            className="flex-1"
-            data-testid="input-block-reason"
-          />
-          <p className="text-sm text-slate-500">Click a green slot to block it</p>
-        </div>
-      </Card>
-
-      <div className="space-y-4">
-        {businessDays.map((bd) => {
-          const availableDay = availableSlots.find((s) => s.date === bd.date);
-          const availableTimes = availableDay?.slots || [];
-
-          return (
-            <Card key={bd.date} className="p-4 bg-white" data-testid={`card-day-${bd.date}`}>
-              <h4 className="font-semibold text-slate-800 mb-3">
-                {bd.day}, {formatDate(bd.date)}
-              </h4>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {allTimeSlots.map((time) => {
-                  const blockedSlot = blockedSlots.find((b) => b.date === bd.date && b.time === time);
-                  const isAvailable = availableTimes.includes(time);
-                  const isBlocked = !!blockedSlot;
-
-                  return (
-                    <button
-                      key={time}
-                      className={`relative flex flex-col items-center gap-1 p-3 rounded-md text-sm font-medium transition-colors ${
-                        isBlocked
-                          ? "bg-red-100 text-red-700 border border-red-200"
-                          : isAvailable
-                            ? "bg-green-100 text-green-700 border border-green-200"
-                            : "bg-slate-100 text-slate-400 border border-slate-200"
-                      }`}
-                      onClick={() => {
-                        if (isBlocked && blockedSlot) {
-                          unblockMutation.mutate(blockedSlot.id);
-                        } else if (isAvailable || !isBlocked) {
-                          blockMutation.mutate({ date: bd.date, time, reason: blockReason || undefined });
-                        }
-                      }}
-                      disabled={blockMutation.isPending || unblockMutation.isPending}
-                      data-testid={`button-slot-${bd.date}-${time.replace(/\s/g, "-")}`}
-                    >
-                      {isBlocked ? <Lock className="w-4 h-4" /> : isAvailable ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
-                      {time}
-                      {isBlocked && blockedSlot?.reason && (
-                        <span className="text-xs text-red-500 truncate max-w-full">{blockedSlot.reason}</span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </Card>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 const tabs: { key: TabKey; label: string; icon: typeof Calendar }[] = [
   { key: "calendar", label: "Calendar", icon: CalendarDays },
   { key: "recycling", label: "Recycling", icon: Recycle },
   { key: "referrals", label: "Referrals", icon: Building2 },
   { key: "inventory", label: "Inventory", icon: Boxes },
-  { key: "slots", label: "Slots", icon: Shield },
 ];
 
 export default function AdminDashboard() {
@@ -958,7 +1525,6 @@ export default function AdminDashboard() {
           {activeTab === "recycling" && <RecyclingTab />}
           {activeTab === "referrals" && <ReferralsTab />}
           {activeTab === "inventory" && <InventoryTab />}
-          {activeTab === "slots" && <SlotsTab />}
         </div>
       </main>
     </div>

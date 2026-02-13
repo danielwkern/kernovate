@@ -188,6 +188,10 @@ export const blockedSlots = pgTable("blocked_slots", {
   date: text("date").notNull(),
   time: text("time").notNull(),
   reason: text("reason"),
+  isFullDay: boolean("is_full_day").default(false),
+  isRecurring: boolean("is_recurring").default(false),
+  recurringDay: integer("recurring_day"),
+  endDate: text("end_date"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

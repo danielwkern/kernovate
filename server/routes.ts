@@ -2,7 +2,7 @@ import type { Express } from "express";
 import type { Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
-import { insertAgencySchema, insertBlockedSlotSchema } from "@shared/schema";
+import { insertAgencySchema, insertBlockedSlotSchema, type BlockedSlot } from "@shared/schema";
 import { z } from "zod";
 import {
   getUncachableStripeClient,
@@ -34,6 +34,26 @@ function generateAvailableSlots() {
   }
 
   return slots;
+}
+
+function isDateFullyBlocked(dateStr: string, blocked: BlockedSlot): boolean {
+  if (blocked.isRecurring && blocked.recurringDay !== null && blocked.recurringDay !== undefined) {
+    const date = new Date(dateStr + "T12:00:00");
+    if (date.getDay() !== blocked.recurringDay) return false;
+    if (dateStr < blocked.date) return false;
+    if (blocked.endDate && dateStr > blocked.endDate) return false;
+    return true;
+  }
+  if (blocked.isFullDay && blocked.date === dateStr) return true;
+  return false;
+}
+
+function isSlotBlocked(dateStr: string, time: string, blockedList: BlockedSlot[]): boolean {
+  for (const b of blockedList) {
+    if (isDateFullyBlocked(dateStr, b)) return true;
+    if (!b.isFullDay && !b.isRecurring && b.date === dateStr && b.time === time) return true;
+  }
+  return false;
 }
 
 function generateConfirmationNumber(prefix = "KRN") {
@@ -98,7 +118,7 @@ export async function registerRoutes(
       const filteredSlots = slots.map(daySlot => ({
         ...daySlot,
         slots: daySlot.slots.filter(time =>
-          !blocked.some(b => b.date === daySlot.date && b.time === time)
+          !isSlotBlocked(daySlot.date, time, blocked)
         ),
       })).filter(daySlot => daySlot.slots.length > 0);
       res.json(filteredSlots);
@@ -460,6 +480,59 @@ export async function registerRoutes(
       }
       console.error("Error blocking slot:", err);
       res.status(500).json({ message: "Failed to block slot" });
+    }
+  });
+
+  app.post("/api/slots/block-day", async (req, res) => {
+    try {
+      const { date, reason } = z.object({
+        date: z.string(),
+        reason: z.string().optional(),
+      }).parse(req.body);
+      const slot = await storage.createBlockedSlot({
+        date,
+        time: "all",
+        reason: reason || "Full day blocked",
+        isFullDay: true,
+        isRecurring: false,
+        recurringDay: null,
+        endDate: null,
+      });
+      res.status(201).json(slot);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      console.error("Error blocking day:", err);
+      res.status(500).json({ message: "Failed to block day" });
+    }
+  });
+
+  app.post("/api/slots/block-recurring", async (req, res) => {
+    try {
+      const { dayOfWeek, reason, startDate, endDate } = z.object({
+        dayOfWeek: z.number().min(0).max(6),
+        reason: z.string().optional(),
+        startDate: z.string(),
+        endDate: z.string().optional(),
+      }).parse(req.body);
+      const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+      const slot = await storage.createBlockedSlot({
+        date: startDate,
+        time: "all",
+        reason: reason || `Recurring block: ${dayNames[dayOfWeek]}`,
+        isFullDay: true,
+        isRecurring: true,
+        recurringDay: dayOfWeek,
+        endDate: endDate || null,
+      });
+      res.status(201).json(slot);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      console.error("Error creating recurring block:", err);
+      res.status(500).json({ message: "Failed to create recurring block" });
     }
   });
 
