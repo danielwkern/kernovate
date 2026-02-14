@@ -41,17 +41,44 @@ export default function About() {
 
             <section>
               <h2 className="font-display font-bold text-3xl text-primary mb-4">Leadership</h2>
-              <div className="bg-white p-6 rounded-2xl border border-border shadow-sm flex gap-6 items-start">
-                <div className="w-20 h-20 bg-secondary rounded-full flex-shrink-0 overflow-hidden">
-                   {/* Avatar placeholder */}
-                   <div className="w-full h-full bg-accent/30 flex items-center justify-center text-primary font-bold text-2xl">KK</div>
+              <div className="space-y-4">
+                <div className="bg-white p-6 rounded-2xl border border-border shadow-sm flex gap-6 items-start">
+                  <div className="w-20 h-20 bg-secondary rounded-full flex-shrink-0 overflow-hidden">
+                    <div className="w-full h-full bg-accent/30 flex items-center justify-center text-primary font-bold text-2xl">KK</div>
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-xl text-primary">Kerry Kern</h3>
+                    <p className="text-accent font-medium mb-3">Founder & Executive Director</p>
+                    <p className="text-muted-foreground text-sm leading-relaxed">
+                      With over 20 years of experience in community organizing and logistics, Kerry leads Kernovate with passion and a hands-on approach. He believes that every item has value and every person deserves dignity.
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-bold text-xl text-primary">Kerry Kern</h3>
-                  <p className="text-accent font-medium mb-3">Founder & Executive Director</p>
-                  <p className="text-muted-foreground text-sm leading-relaxed">
-                    With over 20 years of experience in community organizing and logistics, Kerry leads Kernovate with passion and a hands-on approach. He believes that every item has value and every person deserves dignity.
-                  </p>
+
+                <div className="bg-white p-6 rounded-2xl border border-border shadow-sm flex gap-6 items-start">
+                  <div className="w-20 h-20 bg-secondary rounded-full flex-shrink-0 overflow-hidden">
+                    <div className="w-full h-full bg-accent/30 flex items-center justify-center text-primary font-bold text-2xl">DK</div>
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-xl text-primary">Daniel Kern</h3>
+                    <p className="text-accent font-medium mb-3">Board Member</p>
+                    <p className="text-muted-foreground text-sm leading-relaxed">
+                      Daniel brings dedication and a shared vision for community impact to the Kernovate board, helping guide the organization's mission of diverting waste and serving families in need across McLean County.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="bg-white p-6 rounded-2xl border border-border shadow-sm flex gap-6 items-start">
+                  <div className="w-20 h-20 bg-secondary rounded-full flex-shrink-0 overflow-hidden">
+                    <div className="w-full h-full bg-accent/30 flex items-center justify-center text-primary font-bold text-2xl">EB</div>
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-xl text-primary">Emily Borst</h3>
+                    <p className="text-accent font-medium mb-3">Board Member</p>
+                    <p className="text-muted-foreground text-sm leading-relaxed">
+                      Emily is a committed advocate for sustainable community solutions, contributing her expertise to help Kernovate grow its recycling operations and expand the BEDS program to reach more families.
+                    </p>
+                  </div>
                 </div>
               </div>
             </section>
