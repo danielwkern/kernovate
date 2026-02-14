@@ -391,7 +391,7 @@ export default function SchedulePickup() {
           </Link>
           <div>
             <Link href="/" data-testid="link-home">
-              <img src="/logo-side.png" alt="Kernovate" className="h-10 w-auto" />
+              <img src="/logo-side.png" alt="Kernovate" className="h-14 w-auto" />
             </Link>
             <p className="text-sm text-muted-foreground">{isDropoff ? "Schedule Mattress Drop-Off" : "Schedule Mattress Pickup"}</p>
           </div>

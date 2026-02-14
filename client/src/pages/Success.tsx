@@ -76,7 +76,7 @@ export default function Success() {
         <header className="border-b border-border bg-card/80 backdrop-blur-sm">
           <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
             <Link href="/" data-testid="link-home">
-              <img src="/logo-side.png" alt="Kernovate" className="h-12 w-auto" />
+              <img src="/logo-side.png" alt="Kernovate" className="h-14 w-auto" />
             </Link>
           </div>
         </header>
