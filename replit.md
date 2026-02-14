@@ -5,7 +5,7 @@
 This is a nonprofit website for **Kernovate**, a community-focused organization in McLean County, Illinois. The organization has two primary programs:
 
 1. **Mattress Recycling** - Diverting mattresses from landfills by recovering materials (steel, foam, wood, fibers)
-2. **BEDS Program** (Better Environment, Dignified Sleep) - Providing sanitized, refurbished beds to families in need through partner agency referrals
+2. **BEDS Program** (Beds Emergency Delivery Service) - Providing sanitized, refurbished beds to families in need through partner agency referrals
 
 The site is built as a full-stack TypeScript application with a React frontend and Express backend, using PostgreSQL for data persistence.
 

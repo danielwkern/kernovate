@@ -22,7 +22,7 @@ export default function BEDS() {
             BEDS Program
           </motion.h1>
           <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto">
-            Better Environment, Dignified Sleep.
+            Beds Emergency Delivery Service.
           </p>
         </div>
       </div>
