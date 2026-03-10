@@ -462,7 +462,6 @@ export default function ReferralPortal() {
           </div>
         </div>
       </header>
-
       <div className="max-w-4xl mx-auto px-4 py-8">
         <div className="flex items-center justify-between mb-8 overflow-x-auto pb-2">
           {activeSteps.map((step, index) => (
@@ -545,7 +544,7 @@ export default function ReferralPortal() {
                         <span className={`text-sm font-medium ${formData.fulfillmentType === "warehouse_pickup" ? "text-primary" : "text-foreground"}`}>
                           Warehouse Pickup
                         </span>
-                        <span className="text-xs text-muted-foreground text-center">Agency picks up from our warehouse (no fee)</span>
+                        <span className="text-xs text-muted-foreground text-center">Pickup from our warehouse (no fee)</span>
                       </button>
                     </div>
                   </div>
