@@ -541,9 +541,7 @@ export default function ReferralPortal() {
                         data-testid="button-fulfillment-warehouse"
                       >
                         <Warehouse className={`w-6 h-6 ${formData.fulfillmentType === "warehouse_pickup" ? "text-primary" : "text-muted-foreground"}`} />
-                        <span className={`text-sm font-medium ${formData.fulfillmentType === "warehouse_pickup" ? "text-primary" : "text-foreground"}`}>
-                          Warehouse Pickup
-                        </span>
+                        <span className={`text-sm font-medium ${formData.fulfillmentType === "warehouse_pickup" ? "text-primary" : "text-foreground"}`}>Pickup</span>
                         <span className="text-xs text-muted-foreground text-center">Pickup from our warehouse (no fee)</span>
                       </button>
                     </div>
