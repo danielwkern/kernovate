@@ -3,6 +3,7 @@ import type { Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { insertAgencySchema, insertBlockedSlotSchema, type BlockedSlot } from "@shared/schema";
+import { calculateWeightFromCounts, lbsToTons } from "@shared/weights";
 import { z } from "zod";
 import {
   getUncachableStripeClient,
@@ -105,6 +106,108 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error fetching metrics:", error);
       res.status(500).json({ message: "Failed to fetch metrics" });
+    }
+  });
+
+  // ==========================================
+  // IMPACT STATS (computed from DB)
+  // ==========================================
+  app.get("/api/impact-stats", async (req, res) => {
+    try {
+      const [pickups, referrals, intakes] = await Promise.all([
+        storage.getPickupRequests(),
+        storage.getAgencyReferrals(),
+        storage.getWarehouseIntakes(),
+      ]);
+
+      const completedPickups = pickups.filter(p => p.status === "completed" || p.paymentStatus === "paid");
+      const fulfilledReferrals = referrals.filter(r => r.status === "delivered" || r.status === "completed" || r.paymentStatus === "paid");
+
+      let totalWeightLbs = 0;
+      let totalItems = 0;
+
+      const normalizeSize = (size: string | null | undefined): string => {
+        if (!size) return "";
+        const lower = size.toLowerCase().trim();
+        if (lower === "twin" || lower === "twin xl") return "twin";
+        if (lower === "full") return "full";
+        if (lower === "queen") return "queen";
+        if (lower === "king" || lower === "california king" || lower === "cal king") return "king";
+        return "";
+      };
+
+      for (const p of completedPickups) {
+        const mSize = normalizeSize(p.mattressSize);
+        const bSize = normalizeSize(p.boxSpringSize);
+        const counts = {
+          mattressTwin: p.hasMattress && mSize === "twin" ? 1 : 0,
+          mattressFull: p.hasMattress && mSize === "full" ? 1 : 0,
+          mattressQueen: p.hasMattress && mSize === "queen" ? 1 : 0,
+          mattressKing: p.hasMattress && mSize === "king" ? 1 : 0,
+          boxspringTwin: p.hasBoxSpring && bSize === "twin" ? 1 : 0,
+          boxspringFull: p.hasBoxSpring && bSize === "full" ? 1 : 0,
+          boxspringQueen: p.hasBoxSpring && bSize === "queen" ? 1 : 0,
+          boxspringKing: p.hasBoxSpring && bSize === "king" ? 1 : 0,
+        };
+        totalWeightLbs += calculateWeightFromCounts(counts);
+        const itemCount = Object.values(counts).filter(v => v > 0).length;
+        totalItems += itemCount > 0 ? itemCount : 1;
+      }
+
+      for (const r of fulfilledReferrals) {
+        totalWeightLbs += calculateWeightFromCounts({
+          mattressTwin: r.mattressTwin,
+          mattressFull: r.mattressFull,
+          mattressQueen: r.mattressQueen,
+          mattressKing: r.mattressKing,
+          boxspringTwin: r.boxspringTwin,
+          boxspringFull: r.boxspringFull,
+          boxspringQueen: r.boxspringQueen,
+          boxspringKing: r.boxspringKing,
+        });
+        totalItems += r.mattressTwin + r.mattressFull + r.mattressQueen + r.mattressKing
+          + r.boxspringTwin + r.boxspringFull + r.boxspringQueen + r.boxspringKing;
+      }
+
+      for (const intake of intakes) {
+        if (intake.totalWeight) {
+          totalWeightLbs += intake.totalWeight;
+        } else {
+          totalWeightLbs += calculateWeightFromCounts({
+            mattressTwin: intake.mattressTwin,
+            mattressFull: intake.mattressFull,
+            mattressQueen: intake.mattressQueen,
+            mattressKing: intake.mattressKing,
+            boxspringTwin: intake.boxspringTwin,
+            boxspringFull: intake.boxspringFull,
+            boxspringQueen: intake.boxspringQueen,
+            boxspringKing: intake.boxspringKing,
+          });
+        }
+        totalItems += intake.mattressTwin + intake.mattressFull + intake.mattressQueen + intake.mattressKing
+          + intake.boxspringTwin + intake.boxspringFull + intake.boxspringQueen + intake.boxspringKing;
+      }
+
+      const uniqueHouseholds = new Set(
+        fulfilledReferrals.map(r => `${r.clientName}-${r.address1}-${r.city}`.toLowerCase())
+      ).size;
+
+      const tonnage = lbsToTons(totalWeightLbs);
+
+      res.json({
+        lifetimeTonnageDiverted: parseFloat(tonnage.toFixed(2)),
+        totalWeightLbs,
+        totalHouseholdsHelped: uniqueHouseholds,
+        totalItemsProcessed: totalItems,
+        bedsDelivered: fulfilledReferrals.reduce((s, r) =>
+          s + r.mattressTwin + r.mattressFull + r.mattressQueen + r.mattressKing, 0),
+        totalReferrals: fulfilledReferrals.length,
+        totalPickups: completedPickups.length,
+        totalIntakes: intakes.length,
+      });
+    } catch (error) {
+      console.error("Error fetching impact stats:", error);
+      res.status(500).json({ message: "Failed to fetch impact stats" });
     }
   });
 

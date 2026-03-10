@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, Recycle, BedDouble, Heart, Play } from "lucide-react";
 import { SectionHeader } from "@/components/SectionHeader";
 import { MattressHero } from "@/components/MattressHero";
+import { ImpactTicker } from "@/components/ImpactTicker";
 
 export default function Home() {
   return (
@@ -102,6 +103,9 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* Impact Ticker */}
+      <ImpactTicker />
 
       {/* Impact Stats / Three Pillars */}
       <section className="py-24 bg-primary relative overflow-hidden">

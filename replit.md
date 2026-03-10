@@ -46,6 +46,7 @@ server/           # Express backend
 shared/           # Shared code between client/server
   schema.ts       # Drizzle database schema
   routes.ts       # API route definitions with Zod schemas
+  weights.ts      # Weight constants and calculation helpers for mattresses/boxsprings
 ```
 
 ### Data Flow
@@ -71,13 +72,14 @@ shared/           # Shared code between client/server
 
 ### Key Components
 - **MattressLayersExplorer** (`client/src/components/MattressLayersExplorer.tsx`): Interactive graphic replicating the Mattress Recycling Council's "Why Recycle" diagram. Uses official MRC images with clickable hotspot overlays. Features tabbed Mattress/Foundation views, verbatim MRC text for each layer's Composition, Current re-use, and Challenges. Fully keyboard accessible.
+- **ImpactTicker** (`client/src/components/ImpactTicker.tsx`): Live impact stats bar displayed on Home, Recycling, and BEDS pages. Shows Tons Diverted, Households Helped, Items Processed from `/api/impact-stats`. Includes McLean County 51% recycling milestone badge. Animated with Framer Motion.
 
 ### Key Pages
 - **SchedulePickup** (`client/src/pages/SchedulePickup.tsx`): 5-step wizard for scheduling mattress pickups. Steps: Contact Info, Address, Items Selection, Date/Time Selection, Payment ($30 flat rate via embedded Stripe Payment Element). Generates unique KRN- confirmation numbers.
 - **Success** (`client/src/pages/Success.tsx`): Post-payment confirmation page that verifies payment with Stripe before displaying booking details.
 - **ReferralPortal** (`client/src/pages/ReferralPortal.tsx`): Agency referral form for BEDS program deliveries. Features agency email lookup with auto-fill, case manager name, client info (name/phone/household type), mattress/boxspring counts by size, urgency level, reason for referral, delivery challenges, needed-by date, and "No-Turn-Away" funding model with three paths: Credit/Debit (Stripe payment), Agency Invoice (direct submit), Hardship Waiver (waiver reason required). Date/time scheduler. (Ovate add-ons removed from UI; DB columns retained for future rollout.)
 - **ReferralSuccess** (`client/src/pages/ReferralSuccess.tsx`): Post-submission confirmation for referral bookings. Displays all referral details including household type, urgency, reason, delivery challenges. Handles three funding source confirmation messages (payment confirmed, invoice pending, waiver under review).
-- **AdminDashboard** (`client/src/pages/AdminDashboard.tsx`): "Kernovate Unified Command Center" at `/admin` with Navy/White/Safety Orange theme. 5 tabs: Unified Calendar (combined recycling+delivery view), Recycling Feed (pickup management), Referral Feed (delivery management), Inventory Monitor (ready-to-rehome vs to-recycle stock with +/- adjustments), Warehouse Intake (bulk partner intake logging with source tracking, weight capture, item counts, auto-inventory sync, and source breakdown summary).
+- **AdminDashboard** (`client/src/pages/AdminDashboard.tsx`): "Kernovate Unified Command Center" at `/admin` with Navy/White/Safety Orange theme. Sticky impact stats bar (Tons Diverted, Households Helped, Items Processed, Beds Delivered) below nav tabs. 5 tabs: Unified Calendar (combined recycling+delivery view), Recycling Feed (pickup management), Referral Feed (delivery management), Inventory Monitor (ready-to-rehome vs to-recycle stock with +/- adjustments), Warehouse Intake (bulk partner intake logging with source tracking, weight capture, item counts, auto-inventory sync, and source breakdown summary).
 
 ### API Endpoints
 - `POST /api/contact` - Submit contact form
@@ -106,6 +108,7 @@ shared/           # Shared code between client/server
 - `POST /api/warehouse-intake` - Log a bulk warehouse intake (auto-updates inventory)
 - `GET /api/warehouse-intake` - List all warehouse intakes
 - `GET /api/calendar/unified` - Unified calendar feed combining pickups and deliveries
+- `GET /api/impact-stats` - Aggregated impact statistics computed from pickups, referrals, and warehouse intakes (tonnage diverted, households helped, items processed, beds delivered)
 
 ## External Dependencies
 

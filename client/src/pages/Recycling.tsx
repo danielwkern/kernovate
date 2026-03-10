@@ -1,5 +1,6 @@
 import { SectionHeader } from "@/components/SectionHeader";
 import { MattressLayersExplorer } from "@/components/MattressLayersExplorer";
+import { ImpactTicker } from "@/components/ImpactTicker";
 import { CheckCircle2, Truck, Users, Building2, Warehouse } from "lucide-react";
 import { motion } from "framer-motion";
 import { Link } from "wouter";
@@ -99,6 +100,9 @@ export default function Recycling() {
           </div>
         </div>
       </div>
+      {/* Impact Ticker */}
+      <ImpactTicker />
+
       {/* Interactive Mattress Layers Section */}
       <div className="bg-secondary/10 py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

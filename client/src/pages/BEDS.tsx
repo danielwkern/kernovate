@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { useMetrics } from "@/hooks/use-metrics";
 import { SectionHeader } from "@/components/SectionHeader";
+import { ImpactTicker } from "@/components/ImpactTicker";
 import { ArrowRight, BarChart3, Loader2, Building2, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -69,6 +70,11 @@ export default function BEDS() {
               </div>
             </Card>
           </div>
+        </div>
+
+        {/* Impact Ticker */}
+        <div className="-mx-4 sm:-mx-6 lg:-mx-8">
+          <ImpactTicker />
         </div>
 
         {/* Impact Snapshot */}
