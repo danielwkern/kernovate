@@ -1,0 +1,117 @@
+Let me do a thorough audit of the entire platform. I'll examine the database, routes, frontend pages, and admin capabilities all at once:
+
+Now let me check the unified calendar endpoint, the admin dashboard tabs, the metrics/home page, and any remaining routes:
+
+Now let me check what the Recycling Feed tab actually shows and what the recycling page does:
+
+Now let me check the recycling page and the SchedulePickup page to understand the intake flow:
+
+I now have a complete picture. Here's the full report:
+
+Full Project Scope Report — Kernovate Platform
+1. Architecture Check
+Layer	Technology
+Language	TypeScript (end-to-end, shared types between frontend and backend)
+Frontend	React 18, Vite, Tailwind CSS, shadcn/ui, Wouter routing, TanStack React Query, Framer Motion
+Backend	Node.js + Express
+Database	PostgreSQL, accessed via Drizzle ORM
+Hosting	Replit (single workflow serves both frontend and backend on the same port)
+2. Comprehensive Database Map
+The PostgreSQL database has exactly 6 tables:
+
+Table	Purpose	Record Count Context
+contact_messages	Stores submissions from the public "Contact Us" form (name, email, message)	General inquiries
+pickup_requests	Stores mattress recycling pickup/drop-off bookings — the entire recycling scheduling workflow	One record per customer booking
+agencies	Registry of partner agencies (name, email, phone, address, contact person) used for referral portal auto-fill	Lookup table
+agency_referrals	Stores BEDS program delivery requests — the full referral lifecycle including funding, assessment, scheduling, and payment	One record per referral
+inventory_items	Tracks mattress/boxspring stock by type, size, and condition (rehome_ready vs to_recycle) with quantity counts	Manually adjusted via admin
+blocked_slots	Admin-managed time slot blocks (single slot, full day, or recurring day) that prevent new bookings	Scheduling control
+What does NOT exist in the database:
+
+No recycling_logs table
+No weight or tonnage column anywhere
+No material_yield table (steel, foam, wood, fiber recovery)
+No users or auth table
+No donations table
+No impact/metrics table — all impact numbers live in Google Sheets
+3. Recycling Segment Audit
+How it works today:
+
+The recycling program is a scheduling and payment system only. Here's the full workflow:
+
+Customer visits /schedule-pickup and goes through a 5-step wizard
+Step 1 — Contact Info: Full name, email, phone
+Step 2 — Address: Address, city, state, zip, access instructions, gate code, access type (ground/stairs)
+Step 3 — Items: Checkboxes for mattress, box spring, bed frame, mattress topper, adjustable base — each with a size selector (Twin, Full, Queen, King)
+Step 4 — Date/Time: Picks from available slots (next 5 business days, 4 time slots per day, minus blocked slots)
+Step 5 — Payment: $30 flat fee via Stripe embedded Payment Element
+On payment success → confirmation email sent, Google Calendar event created
+What is NOT tracked at the recycling level:
+
+No weight is captured — not at intake, not at processing, not at any point
+No material breakdown — there's no field for steel recovered, foam diverted, wood reclaimed, etc.
+No "recycling log" — when a pickup is marked "completed" in the admin, that's the end of the data trail. Nothing records what happened to the mattress after pickup
+No diversion tracking — the system can count how many pickups were completed, but cannot say "X tons diverted from landfill"
+Where the recycling impact data actually lives: It's in a Google Sheets CSV fetched via a public URL. The /api/metrics endpoint pulls this CSV and parses it into key-value pairs. The frontend displays these numbers on the Home, About, Donate, and BEDS pages. This data is maintained manually, completely outside the platform.
+
+4. Frontend Route Inventory
+Route	Page Component	Purpose
+/	Home	Landing page with mission overview, community impact metrics (from Google Sheets), CTAs
+/recycling	Recycling	Educational page about mattress recycling process, includes MattressLayersExplorer interactive diagram
+/schedule-pickup	SchedulePickup	5-step wizard for scheduling a recycling pickup ($30 via Stripe)
+/success	Success	Post-payment confirmation for recycling pickups, verifies Stripe payment server-side
+/beds	BEDS	BEDS program overview page (what it is, how it works, partner agencies)
+/referral-portal	ReferralPortal	Agency referral form for BEDS deliveries — full assessment with 3 funding paths
+/referral-success	ReferralSuccess	Post-submission confirmation for referrals (handles all 3 funding types)
+/donate	Donate	Donation page (Stripe + PayPal placeholder)
+/about	About	About the organization, board members, mission
+/contact	Contact	Public contact form
+/lab	Lab	Internal/experimental page
+/admin	AdminDashboard	"Kernovate Command Center" — full operational dashboard
+5. Data Blind Spots — The Silo Problem
+This is the most critical section for your "Master Impact" goal. Here's where BEDS data and Recycling data are disconnected:
+
+Blind Spot #1: Recycling has no outcome data
+The pickup_requests table records scheduling data (who, where, when, what items). But when a pickup is marked "completed," nothing records:
+
+How many mattresses were actually picked up (vs. what was scheduled)
+Weight of materials collected
+What was recovered (steel, foam, wood, fiber)
+What was diverted from landfill vs. what couldn't be recycled
+Whether any of those mattresses became BEDS inventory
+Blind Spot #2: No link between recycling intake and BEDS inventory
+The inventory_items table tracks rehome-ready and to-recycle stock with manual +/- buttons. But there's no connection showing that a mattress from pickup #KRN-ABC123 was processed and became inventory item #47, which was then delivered via referral #REF-XYZ789. The supply chain is completely disconnected.
+
+Blind Spot #3: Metrics live outside the database
+All "impact" numbers (beds delivered count, households helped, tons diverted) are manually maintained in Google Sheets. The platform could, in theory, calculate some of these from its own database (count of completed referrals = beds delivered, count of distinct client addresses = households helped), but it doesn't. The Google Sheets numbers and the database numbers are not cross-referenced or validated against each other.
+
+Blind Spot #4: No unified reporting endpoint
+There is no API that combines recycling data + referral data + inventory data into a single impact report. The unified calendar (/api/calendar/unified) merges scheduling data for calendar display, but there's no equivalent for impact/outcome metrics.
+
+In summary: The recycling pipeline feeds items in, the BEDS pipeline sends items out, and the inventory table sits in the middle — but none of them are connected to each other in the data model. For a "Master Impact" report, you'd need to bridge all three.
+
+6. Admin Capabilities
+The admin dashboard at /admin has 4 tabs (note: the Slot Manager was folded into the Calendar tab):
+
+Tab	Recycling Segment Capabilities	BEDS/Referral Capabilities
+Calendar	Shows pickups and drop-offs on a FullCalendar view. Can click events to see details. Can block/unblock time slots (single, full day, recurring).	Shows deliveries and agency warehouse pickups on the same calendar. Same detail view and slot blocking.
+Recycling	Lists all pickup requests in a searchable, filterable table. Click any row to see full details (customer, address, items, payment, schedule). Can update status to "completed" or "cancelled".	Not shown here
+Referrals	Not shown here	Lists all referrals in a searchable, filterable table. Shows agency, client, urgency level, funding source, payment status. Click to see full details. Can update status.
+Inventory	Shows "To Be Recycled" stock with +/- adjustment buttons per item type/size.	Shows "Ready to Re-home" stock with +/- adjustment buttons per item type/size.
+What the admin CANNOT do today:
+
+Cannot see any weight/tonnage data (doesn't exist)
+Cannot see a combined impact summary (total mattresses processed across both programs)
+Cannot see financial summaries (total revenue from pickups vs. referrals, outstanding invoices, pending waivers)
+Cannot manage agencies (no add/edit/delete UI in admin, though the API exists)
+Cannot export data
+Cannot see historical trends or charts
+No authentication — anyone with the /admin URL can access everything
+Bottom Line for "Master Impact" Reporting
+To build a true Master Impact view that covers all of Kernovate's mission, you'd need to address these gaps:
+
+Add post-completion data capture for recycling — weight, material breakdown, diversion outcome
+Connect the pipeline — recycling intake → inventory → BEDS delivery, with traceable links
+Move metrics into the database (or at minimum, create a computed metrics endpoint that pulls from both the database and Google Sheets)
+Build a unified impact dashboard in the admin that aggregates across both programs
+Let me know which of these you'd like to tackle first, or if there are other areas you want me to dig deeper into.

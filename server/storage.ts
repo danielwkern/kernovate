@@ -6,6 +6,7 @@ import {
   agencies,
   agencyReferrals,
   inventoryItems,
+  warehouseIntakes,
   blockedSlots,
   type InsertContactMessage,
   type ContactMessage,
@@ -17,6 +18,7 @@ import {
   type AgencyReferral,
   type InsertInventoryItem,
   type InventoryItem,
+  type WarehouseIntake,
   type InsertBlockedSlot,
   type BlockedSlot,
 } from "@shared/schema";
@@ -50,6 +52,11 @@ export interface IStorage {
   getInventoryItems(): Promise<InventoryItem[]>;
   upsertInventoryItem(item: InsertInventoryItem): Promise<InventoryItem>;
   adjustInventory(itemType: string, size: string, condition: string, delta: number): Promise<InventoryItem | null>;
+
+  // Warehouse intakes
+  createWarehouseIntake(intake: { intakeNumber: string } & Record<string, any>): Promise<WarehouseIntake>;
+  getWarehouseIntakes(): Promise<WarehouseIntake[]>;
+  getWarehouseIntakeById(id: number): Promise<WarehouseIntake | null>;
 
   // Blocked slots
   getBlockedSlots(): Promise<BlockedSlot[]>;
@@ -192,6 +199,21 @@ export class DatabaseStorage implements IStorage {
       return newItem;
     }
     return null;
+  }
+
+  // Warehouse intakes
+  async createWarehouseIntake(intake: { intakeNumber: string } & Record<string, any>): Promise<WarehouseIntake> {
+    const [newIntake] = await db.insert(warehouseIntakes).values(intake).returning();
+    return newIntake;
+  }
+
+  async getWarehouseIntakes(): Promise<WarehouseIntake[]> {
+    return await db.select().from(warehouseIntakes).orderBy(desc(warehouseIntakes.createdAt));
+  }
+
+  async getWarehouseIntakeById(id: number): Promise<WarehouseIntake | null> {
+    const [intake] = await db.select().from(warehouseIntakes).where(eq(warehouseIntakes.id, id));
+    return intake || null;
   }
 
   // Blocked slots

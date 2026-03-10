@@ -605,6 +605,87 @@ export async function registerRoutes(
   });
 
   // ==========================================
+  // WAREHOUSE INTAKE ENDPOINTS
+  // ==========================================
+  app.post(api.warehouseIntake.submit.path, async (req, res) => {
+    try {
+      const input = api.warehouseIntake.submit.input.parse(req.body);
+
+      const validSources = ["sleep_number", "tempur_pedic", "mattress_firm", "ashley_furniture", "walk_in", "beds_return", "other"];
+      if (!validSources.includes(input.source)) {
+        return res.status(400).json({ message: "Invalid source value" });
+      }
+
+      const countFields = [
+        input.mattressTwin, input.mattressFull, input.mattressQueen, input.mattressKing,
+        input.boxspringTwin, input.boxspringFull, input.boxspringQueen, input.boxspringKing,
+      ];
+      for (const c of countFields) {
+        if (c !== undefined && c !== null && c < 0) {
+          return res.status(400).json({ message: "Item counts cannot be negative" });
+        }
+      }
+      const totalItems = countFields.reduce((s, c) => s + (c || 0), 0);
+      if (totalItems === 0) {
+        return res.status(400).json({ message: "At least one item is required" });
+      }
+
+      if (input.totalWeight !== undefined && input.totalWeight !== null && input.totalWeight < 0) {
+        return res.status(400).json({ message: "Weight cannot be negative" });
+      }
+
+      const intakeNumber = generateConfirmationNumber("WH");
+
+      const intake = await storage.createWarehouseIntake({
+        ...input,
+        intakeNumber,
+        status: "completed",
+      });
+
+      const sizes = ["twin", "full", "queen", "king"] as const;
+      const itemUpdates: Promise<any>[] = [];
+
+      for (const size of sizes) {
+        const mattressKey = `mattress${size.charAt(0).toUpperCase() + size.slice(1)}` as keyof typeof input;
+        const boxspringKey = `boxspring${size.charAt(0).toUpperCase() + size.slice(1)}` as keyof typeof input;
+        const mattressCount = (input[mattressKey] as number) || 0;
+        const boxspringCount = (input[boxspringKey] as number) || 0;
+
+        if (mattressCount > 0) {
+          itemUpdates.push(
+            storage.adjustInventory("mattress", size, "to_recycle", mattressCount)
+          );
+        }
+        if (boxspringCount > 0) {
+          itemUpdates.push(
+            storage.adjustInventory("boxspring", size, "to_recycle", boxspringCount)
+          );
+        }
+      }
+
+      await Promise.all(itemUpdates);
+
+      res.status(201).json(intake);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join(".") });
+      }
+      console.error("Error creating warehouse intake:", err);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get(api.warehouseIntake.list.path, async (req, res) => {
+    try {
+      const intakes = await storage.getWarehouseIntakes();
+      res.json(intakes);
+    } catch (error) {
+      console.error("Error fetching warehouse intakes:", error);
+      res.status(500).json({ message: "Failed to fetch warehouse intakes" });
+    }
+  });
+
+  // ==========================================
   // UNIFIED CALENDAR ENDPOINT
   // ==========================================
   app.get("/api/calendar/unified", async (req, res) => {

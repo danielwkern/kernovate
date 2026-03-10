@@ -60,6 +60,7 @@ shared/           # Shared code between client/server
 - **agencies**: Partner agency registry (id, name, email, phone, address, contactPerson, createdAt)
 - **agency_referrals**: BEDS program delivery requests from agencies (id, confirmationNumber, agencyId/Name/Email/Phone, caseManagerName, clientName, clientPhone, householdType, address fields, remoteAccess, accessMethod/Detail, mattress/boxspring counts by size, addon flags [unused, reserved for future Ovate rollout], urgencyLevel, reasonForReferral, deliveryChallenges [text array], deliveryContactName, neededByDate, neededByReason, fundingSource [credit_card/agency_invoice/hardship_waiver], waiverReason, scheduledDate/Time, fulfillmentType, status, amount, stripePaymentIntentId, paymentStatus [pending/paid/pending_invoice/waiver_pending_review], createdAt)
 - **inventory_items**: Tracks mattress/boxspring stock (id, itemType, size, condition [rehome_ready/to_recycle], quantity, updatedAt)
+- **warehouse_intakes**: Bulk partner/walk-in intake log (id, intakeNumber, source [sleep_number/tempur_pedic/mattress_firm/ashley_furniture/walk_in/beds_return/other], customSource, mattress/boxspring counts by size, totalWeight in lbs, notes, loggedBy, status [default completed], createdAt). Auto-syncs to inventory_items on submit.
 - **blocked_slots**: Admin-blocked time slots (id, date, time, reason, createdAt)
 
 ### Key Design Decisions
@@ -76,7 +77,7 @@ shared/           # Shared code between client/server
 - **Success** (`client/src/pages/Success.tsx`): Post-payment confirmation page that verifies payment with Stripe before displaying booking details.
 - **ReferralPortal** (`client/src/pages/ReferralPortal.tsx`): Agency referral form for BEDS program deliveries. Features agency email lookup with auto-fill, case manager name, client info (name/phone/household type), mattress/boxspring counts by size, urgency level, reason for referral, delivery challenges, needed-by date, and "No-Turn-Away" funding model with three paths: Credit/Debit (Stripe payment), Agency Invoice (direct submit), Hardship Waiver (waiver reason required). Date/time scheduler. (Ovate add-ons removed from UI; DB columns retained for future rollout.)
 - **ReferralSuccess** (`client/src/pages/ReferralSuccess.tsx`): Post-submission confirmation for referral bookings. Displays all referral details including household type, urgency, reason, delivery challenges. Handles three funding source confirmation messages (payment confirmed, invoice pending, waiver under review).
-- **AdminDashboard** (`client/src/pages/AdminDashboard.tsx`): "Kernovate Unified Command Center" at `/admin` with Navy/White/Safety Orange theme. 5 tabs: Unified Calendar (combined recycling+delivery view), Recycling Feed (pickup management), Referral Feed (delivery management), Inventory Monitor (ready-to-rehome vs to-recycle stock with +/- adjustments), Slot Manager (block/unblock time slots).
+- **AdminDashboard** (`client/src/pages/AdminDashboard.tsx`): "Kernovate Unified Command Center" at `/admin` with Navy/White/Safety Orange theme. 5 tabs: Unified Calendar (combined recycling+delivery view), Recycling Feed (pickup management), Referral Feed (delivery management), Inventory Monitor (ready-to-rehome vs to-recycle stock with +/- adjustments), Warehouse Intake (bulk partner intake logging with source tracking, weight capture, item counts, auto-inventory sync, and source breakdown summary).
 
 ### API Endpoints
 - `POST /api/contact` - Submit contact form
@@ -102,6 +103,8 @@ shared/           # Shared code between client/server
 - `GET /api/slots/blocked` - List blocked time slots
 - `POST /api/slots/block` - Block a time slot
 - `DELETE /api/slots/block/:id` - Unblock a time slot
+- `POST /api/warehouse-intake` - Log a bulk warehouse intake (auto-updates inventory)
+- `GET /api/warehouse-intake` - List all warehouse intakes
 - `GET /api/calendar/unified` - Unified calendar feed combining pickups and deliveries
 
 ## External Dependencies

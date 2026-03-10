@@ -1,0 +1,38 @@
+xactly. The Admin Panel becomes your "Operations Command Center."
+
+While the public sees the "Website Scheduler," you and your team see a private "Warehouse Intake" tab. This keeps your public site clean and simple for customers while giving you the professional "back-office" power you need for bulk partners.
+
+How the Workflow Changes:
+For Individual Pickups: The customer fills out the scheduler → Stripe processes the 30→ the record appears in your Admin Panel automatically.
+
+For Sleep Number/Bulk: A truck pulls up → you open your phone/tablet to the Admin Panel → you hit "New Bulk Intake" → you enter "Sleep Number - 20 Queens - 1,500 lbs" → Done.
+
+The "Intake & Inventory" Prompt for the Agent
+This prompt ensures the Agent builds this in the Admin section without messing up the public-facing site.
+
+"Keep the public /schedule-pickup wizard exactly as it is for retail customers. However, I need a new internal tool for the warehouse. Please add a 'Manual Intake' feature within the Admin Panel:
+
+New Admin Tab: Add a tab called 'Warehouse Intake'.
+
+The Intake Form: This form should allow us to log items without a payment or a scheduled time slot. Include:
+
+Source: (Dropdown: Sleep Number, Tempur-Pedic, Walk-in, BEDS Return).
+
+Item Picker: Simple checkboxes/counters for mattress sizes.
+
+Weight Input: A field for 'Total Load Weight (lbs)'.
+
+Status: Automatically set these to 'Completed' since they are already at the warehouse.
+
+Inventory Sync: Ensure that submitting this form automatically updates the inventory_items table (e.g., adds 10 to 'To Be Recycled').
+
+Audit Trail: Ensure these manual entries are flagged in the database so we can distinguish between 'Customer Pickups' and 'Partner Drop-offs' in our reports."
+
+Why this is the "Pro" way to do it:
+Accuracy: Your "Total Tonnage" will finally be real. If you only track the scheduler, you might be missing 70% of the actual weight you're moving.
+
+Grant Reporting: When a grant officer asks, "How much of your volume comes from residents vs. corporate partners?" you can answer with one click.
+
+Simplicity: Your volunteers at the warehouse don't need to navigate a 5-step payment wizard. They just need a "Log it and Move it" button.
+
+Would you like me to help you define the "Partner List" (Sleep Number, etc.) now so the Agent can pre-load them into your dropdown menu?

@@ -202,6 +202,38 @@ export type InventoryItem = typeof inventoryItems.$inferSelect;
 export type InsertInventoryItem = z.infer<typeof insertInventoryItemSchema>;
 
 // ==========================================
+// WAREHOUSE INTAKES TABLE
+// ==========================================
+export const warehouseIntakes = pgTable("warehouse_intakes", {
+  id: serial("id").primaryKey(),
+  intakeNumber: text("intake_number").notNull().unique(),
+  source: text("source").notNull(),
+  customSource: text("custom_source"),
+  mattressTwin: integer("mattress_twin").default(0).notNull(),
+  mattressFull: integer("mattress_full").default(0).notNull(),
+  mattressQueen: integer("mattress_queen").default(0).notNull(),
+  mattressKing: integer("mattress_king").default(0).notNull(),
+  boxspringTwin: integer("boxspring_twin").default(0).notNull(),
+  boxspringFull: integer("boxspring_full").default(0).notNull(),
+  boxspringQueen: integer("boxspring_queen").default(0).notNull(),
+  boxspringKing: integer("boxspring_king").default(0).notNull(),
+  totalWeight: integer("total_weight"),
+  notes: text("notes"),
+  loggedBy: text("logged_by"),
+  status: text("status").default("completed").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertWarehouseIntakeSchema = createInsertSchema(warehouseIntakes).omit({
+  id: true,
+  createdAt: true,
+  intakeNumber: true,
+});
+
+export type WarehouseIntake = typeof warehouseIntakes.$inferSelect;
+export type InsertWarehouseIntake = z.infer<typeof insertWarehouseIntakeSchema>;
+
+// ==========================================
 // BLOCKED SLOTS TABLE
 // ==========================================
 export const blockedSlots = pgTable("blocked_slots", {

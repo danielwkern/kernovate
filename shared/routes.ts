@@ -5,6 +5,7 @@ export {
   insertAgencySchema, agencies,
   insertAgencyReferralSchema, fullAgencyReferralSchema, agencyReferrals,
   insertInventoryItemSchema, inventoryItems,
+  insertWarehouseIntakeSchema, warehouseIntakes,
   insertBlockedSlotSchema, blockedSlots,
 } from './schema';
 
@@ -12,6 +13,7 @@ import {
   insertContactMessageSchema, contactMessages, 
   insertPickupRequestSchema, fullPickupRequestSchema, pickupRequests,
   insertAgencyReferralSchema, agencyReferrals,
+  insertWarehouseIntakeSchema, warehouseIntakes,
   insertBlockedSlotSchema,
 } from './schema';
 
@@ -131,6 +133,17 @@ export const api = {
     adjust: {
       method: 'POST' as const,
       path: '/api/inventory/adjust',
+    },
+  },
+  warehouseIntake: {
+    submit: {
+      method: 'POST' as const,
+      path: '/api/warehouse-intake',
+      input: insertWarehouseIntakeSchema,
+    },
+    list: {
+      method: 'GET' as const,
+      path: '/api/warehouse-intake',
     },
   },
   slots: {
