@@ -1,6 +1,5 @@
-// Email service for sending pickup confirmation emails
 import { getUncachableGmailClient } from './gmailClient';
-import type { PickupRequest } from '@shared/schema';
+import type { PickupRequest, AgencyReferral } from '@shared/schema';
 
 function formatDate(dateStr: string): string {
   const date = new Date(dateStr);
@@ -143,6 +142,209 @@ function createPickupConfirmationEmail(pickup: PickupRequest): string {
   `.trim();
 }
 
+function getReferralManifest(referral: AgencyReferral): string[] {
+  const items: string[] = [];
+  if (referral.mattressTwin && referral.mattressTwin > 0) items.push(`${referral.mattressTwin}x Twin Mattress`);
+  if (referral.mattressFull && referral.mattressFull > 0) items.push(`${referral.mattressFull}x Full Mattress`);
+  if (referral.mattressQueen && referral.mattressQueen > 0) items.push(`${referral.mattressQueen}x Queen Mattress`);
+  if (referral.mattressKing && referral.mattressKing > 0) items.push(`${referral.mattressKing}x King Mattress`);
+  if (referral.boxspringTwin && referral.boxspringTwin > 0) items.push(`${referral.boxspringTwin}x Twin Boxspring`);
+  if (referral.boxspringFull && referral.boxspringFull > 0) items.push(`${referral.boxspringFull}x Full Boxspring`);
+  if (referral.boxspringQueen && referral.boxspringQueen > 0) items.push(`${referral.boxspringQueen}x Queen Boxspring`);
+  if (referral.boxspringKing && referral.boxspringKing > 0) items.push(`${referral.boxspringKing}x King Boxspring`);
+  return items;
+}
+
+function getFundingStatusHtml(referral: AgencyReferral): { label: string; detail: string; color: string } {
+  switch (referral.fundingSource) {
+    case 'agency_invoice':
+      return {
+        label: 'Agency Invoice',
+        detail: `Your agency will be invoiced $${referral.amount}.00 for the delivery fee.`,
+        color: '#3B82F6',
+      };
+    case 'hardship_waiver':
+      return {
+        label: 'Hardship Waiver (Pending Review)',
+        detail: 'The waiver request has been submitted and is under review. No payment is required at this time.',
+        color: '#8B5CF6',
+      };
+    default:
+      return {
+        label: 'Paid',
+        detail: `Payment of $${referral.amount}.00 has been confirmed.`,
+        color: '#2F6F4E',
+      };
+  }
+}
+
+function createReferralConfirmationEmail(referral: AgencyReferral): string {
+  const items = getReferralManifest(referral);
+  const funding = getFundingStatusHtml(referral);
+  const isWarehousePickup = referral.fulfillmentType === 'warehouse_pickup';
+  const typeLabel = isWarehousePickup ? 'Warehouse Pickup' : 'Delivery';
+
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BEDS Referral Confirmation - Kernovate</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f5f5f5;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f5f5; padding: 20px 0;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+          <tr>
+            <td style="background-color: #2F6F4E; padding: 30px; text-align: center;">
+              <h1 style="color: #ffffff; margin: 0; font-size: 28px; font-weight: 600;">Kernovate</h1>
+              <p style="color: #D8CFC4; margin: 8px 0 0 0; font-size: 14px;">BEDS Program — ${typeLabel} Confirmation</p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding: 40px 30px 20px 30px; text-align: center;">
+              <div style="display: inline-block; background-color: #2F6F4E; border-radius: 50%; width: 80px; height: 80px; line-height: 80px;">
+                <span style="color: #ffffff; font-size: 40px;">✓</span>
+              </div>
+              <h2 style="color: #333333; margin: 20px 0 10px 0; font-size: 24px;">Referral Submitted!</h2>
+              <p style="color: #666666; margin: 0; font-size: 16px;">A BEDS ${typeLabel.toLowerCase()} has been scheduled for your client.</p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding: 0 30px;">
+              <div style="background-color: #f8f9fa; border-radius: 8px; padding: 20px; text-align: center; border: 2px dashed #2F6F4E;">
+                <p style="color: #666666; margin: 0 0 5px 0; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">Confirmation Number</p>
+                <p style="color: #2F6F4E; margin: 0; font-size: 28px; font-weight: 700; font-family: monospace;">${referral.confirmationNumber}</p>
+              </div>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding: 30px;">
+              <h3 style="color: #333333; margin: 0 0 20px 0; font-size: 18px; border-bottom: 2px solid #D8CFC4; padding-bottom: 10px;">Referral Details</h3>
+
+              <table width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee;">
+                    <span style="color: #666666; font-size: 14px;">Agency</span>
+                  </td>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee; text-align: right;">
+                    <span style="color: #333333; font-size: 14px; font-weight: 600;">${referral.agencyName}</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee;">
+                    <span style="color: #666666; font-size: 14px;">Case Manager</span>
+                  </td>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee; text-align: right;">
+                    <span style="color: #333333; font-size: 14px; font-weight: 600;">${referral.caseManagerName || 'N/A'}</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee;">
+                    <span style="color: #666666; font-size: 14px;">Client</span>
+                  </td>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee; text-align: right;">
+                    <span style="color: #333333; font-size: 14px; font-weight: 600;">${referral.clientName}${referral.clientPhone ? ` (${referral.clientPhone})` : ''}</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee;">
+                    <span style="color: #666666; font-size: 14px;">Household Type</span>
+                  </td>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee; text-align: right;">
+                    <span style="color: #333333; font-size: 14px; font-weight: 600;">${referral.householdType || 'N/A'}</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee;">
+                    <span style="color: #666666; font-size: 14px;">📅 Date & Time</span>
+                  </td>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee; text-align: right;">
+                    <span style="color: #333333; font-size: 14px; font-weight: 600;">${formatDate(referral.scheduledDate)}, ${referral.scheduledTime}</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee;">
+                    <span style="color: #666666; font-size: 14px;">📍 ${isWarehousePickup ? 'Pickup' : 'Delivery'} Address</span>
+                  </td>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee; text-align: right;">
+                    <span style="color: #333333; font-size: 14px; font-weight: 600;">
+                      ${referral.address1}${referral.address2 ? `, ${referral.address2}` : ''}<br>
+                      ${referral.city}, ${referral.state} ${referral.zip}
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee;">
+                    <span style="color: #666666; font-size: 14px;">📦 Items</span>
+                  </td>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee; text-align: right;">
+                    <span style="color: #333333; font-size: 14px; font-weight: 600;">${items.length > 0 ? items.join(', ') : 'None specified'}</span>
+                  </td>
+                </tr>
+                ${referral.urgencyLevel ? `
+                <tr>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee;">
+                    <span style="color: #666666; font-size: 14px;">⚡ Urgency</span>
+                  </td>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee; text-align: right;">
+                    <span style="color: ${referral.urgencyLevel === 'High' ? '#DC2626' : '#333333'}; font-size: 14px; font-weight: 600;">${referral.urgencyLevel}</span>
+                  </td>
+                </tr>
+                ` : ''}
+                <tr>
+                  <td style="padding: 12px 0;">
+                    <span style="color: #666666; font-size: 14px;">💳 Funding</span>
+                  </td>
+                  <td style="padding: 12px 0; text-align: right;">
+                    <span style="color: ${funding.color}; font-size: 16px; font-weight: 700;">${funding.label}</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding: 0 30px 30px 30px;">
+              <div style="background-color: #FFF8E7; border-radius: 8px; padding: 20px; border-left: 4px solid #C6A64F;">
+                <h4 style="color: #333333; margin: 0 0 10px 0; font-size: 16px;">What's Next?</h4>
+                <ul style="color: #666666; margin: 0; padding: 0 0 0 20px; font-size: 14px; line-height: 1.8;">
+                  ${isWarehousePickup
+                    ? '<li>Pick up the items from Kernovate Warehouse on the scheduled date</li>'
+                    : '<li>Our team will deliver the items to the client on the scheduled date</li>'}
+                  <li>${funding.detail}</li>
+                  <li>Contact us to reschedule if needed</li>
+                </ul>
+              </div>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="background-color: #f8f9fa; padding: 30px; text-align: center; border-top: 1px solid #eeeeee;">
+              <p style="color: #666666; margin: 0 0 10px 0; font-size: 14px;">
+                Questions? Contact us at<br>
+                <a href="mailto:info@kernovate.org" style="color: #2F6F4E; text-decoration: none; font-weight: 600;">info@kernovate.org</a>
+              </p>
+              <p style="color: #999999; margin: 20px 0 0 0; font-size: 12px;">
+                Kernovate • McLean County, Illinois<br>
+                Beds Emergency Delivery Service — No one turned away.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+  `.trim();
+}
+
 function createRawEmail(to: string, subject: string, htmlContent: string): string {
   const boundary = 'boundary_' + Date.now().toString(16);
   
@@ -172,6 +374,32 @@ function createRawEmail(to: string, subject: string, htmlContent: string): strin
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
     .replace(/=+$/, '');
+}
+
+export async function sendReferralConfirmationEmail(referral: AgencyReferral): Promise<boolean> {
+  try {
+    const gmail = await getUncachableGmailClient();
+    const htmlContent = createReferralConfirmationEmail(referral);
+    const typeLabel = referral.fulfillmentType === 'warehouse_pickup' ? 'Pickup' : 'Delivery';
+    const rawEmail = createRawEmail(
+      referral.agencyEmail,
+      `BEDS ${typeLabel} Confirmed - ${referral.confirmationNumber} | Kernovate`,
+      htmlContent
+    );
+
+    await gmail.users.messages.send({
+      userId: 'me',
+      requestBody: {
+        raw: rawEmail,
+      },
+    });
+
+    console.log(`Referral confirmation email sent to ${referral.agencyEmail} for ${referral.confirmationNumber}`);
+    return true;
+  } catch (error) {
+    console.error('Failed to send referral confirmation email:', error);
+    return false;
+  }
 }
 
 export async function sendPickupConfirmationEmail(pickup: PickupRequest): Promise<boolean> {

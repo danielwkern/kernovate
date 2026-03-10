@@ -8,7 +8,7 @@ import {
   getUncachableStripeClient,
   getStripePublishableKey,
 } from "./stripeClient";
-import { sendPickupConfirmationEmail } from "./emailService";
+import { sendPickupConfirmationEmail, sendReferralConfirmationEmail } from "./emailService";
 import { createPickupCalendarEvent, createReferralCalendarEvent, createReferralTask } from "./calendarService";
 
 function generateAvailableSlots() {
@@ -331,6 +331,9 @@ export async function registerRoutes(
         createReferralTask(referral).catch(err =>
           console.error("Failed to create referral prep task:", err)
         );
+        sendReferralConfirmationEmail(referral).catch(err =>
+          console.error("Failed to send referral confirmation email:", err)
+        );
       }
 
       res.status(201).json(referral);
@@ -433,13 +436,15 @@ export async function registerRoutes(
       if (paymentIntent.status === "succeeded") {
         const updated = await storage.updateReferralPaymentStatus(id, "paid", paymentIntent.id);
 
-        // Create Google Calendar event and prep task for the referral
         if (updated) {
           createReferralCalendarEvent(updated).catch(err =>
             console.error("Failed to create referral calendar event:", err)
           );
           createReferralTask(updated).catch(err =>
             console.error("Failed to create referral prep task:", err)
+          );
+          sendReferralConfirmationEmail(updated).catch(err =>
+            console.error("Failed to send referral confirmation email:", err)
           );
         }
 
