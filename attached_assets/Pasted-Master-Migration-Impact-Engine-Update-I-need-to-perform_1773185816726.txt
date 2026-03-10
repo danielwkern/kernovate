@@ -1,0 +1,42 @@
+Master Migration & Impact Engine Update
+"I need to perform a one-time migration of our historical data and upgrade our global impact logic to reflect the true weight of modern materials. Please execute the following:
+
+1. Global 'Heavy' Weight Logic Update
+Update the constants used for all tonnage calculations (both for the public stats and admin reports) to these values:
+
+Mattresses: Twin/XL (45 lbs), Full (65 lbs), Queen (110 lbs), King (140 lbs).
+
+Box Springs: Twin/XL (40 lbs), Full (50 lbs), Queen (60 lbs).
+
+King Box Spring Logic: Must be logged as 2 pieces (Twin XLs) at 40 lbs each (80 lbs total).
+
+Adjustable Bases (New Category): Twin/Full (150 lbs), Queen/King (225 lbs).
+
+2. Data Migration: BEDS Program
+Process the uploaded BEDS Form.csv and import all records from Nov 19, 2025, to the present into the agency_referrals table:
+
+Set status to 'delivered' and paymentStatus to 'paid'.
+
+Map the sizes to the new weight logic above to calculate the social impact tonnage.
+
+3. Data Migration: Sleep Number Bulk Intake
+Process the sleep number count.pdf and the confirmed totals provided by the Executive Director for the period of Nov 19, 2025, to Feb 21, 2026:
+
+Mattresses (75): 34 King, 22 Queen, 16 Twin, 3 Full.
+
+Boxsprings (69): 10 Twin, 44 Twin XL, 12 Queen, 3 Full. (Ensure Kings are logged as split units).
+
+Bases (7): Map to the adjustable_base category (6 Twin, 1 Queen).
+
+Other (4): Map Frames/Toppers to 'Other' with a 50 lb average.
+
+Note: Ensure these are inserted into the warehouse_intakes table with the source 'Sleep Number'.
+
+4. The Master Stats Bar (Public & Admin)
+Admin Dashboard: Add a sticky header bar to the /admin panel showing Lifetime Tonnage Diverted, Total Households Helped, and Total Items Processed.
+
+Public Pages: Implement a visually clean 'Impact Ticker' on the Home, BEDS, and Recycling pages using these live database counts.
+
+Community Achievement: Add a text badge or caption to the public stats bar: 'Contributing to McLean County’s historic 51% recycling milestone.'
+
+Please run these updates and provide the final 'Lifetime Impact' totals once the database is fully synchronized."
