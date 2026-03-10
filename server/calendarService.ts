@@ -115,20 +115,10 @@ function getReferralManifest(referral: AgencyReferral): string {
   return pieces.length > 0 ? pieces.join(', ') : 'No pieces specified';
 }
 
-function getReferralAddons(referral: AgencyReferral): string[] {
-  const addons: string[] = [];
-  if (referral.addonSmallMove) addons.push('Small Move Service');
-  if (referral.addonEvictionRescue) addons.push('Eviction Rescue');
-  if (referral.addonApplianceHookup) addons.push('Appliance Hookup');
-  if (referral.addonBareBoneToolkit) addons.push('Bare Bone Toolkit');
-  return addons;
-}
-
 export async function createReferralCalendarEvent(referral: AgencyReferral): Promise<string | null> {
   try {
     const calendar = await getUncachableGoogleCalendarClient();
     const manifest = getReferralManifest(referral);
-    const addons = getReferralAddons(referral);
     const { startHour, endHour } = parseTimeSlot(referral.scheduledTime);
 
     const dateStr = referral.scheduledDate;
@@ -153,8 +143,6 @@ Client: ${referral.clientName}
 
 MANIFEST:
 ${manifest}
-
-${addons.length > 0 ? `ADD-ONS:\n${addons.join('\n')}` : 'No add-ons'}
 
 Address:
 ${referral.address1}${referral.address2 ? `\n${referral.address2}` : ''}
@@ -204,8 +192,6 @@ export async function createReferralTask(referral: AgencyReferral): Promise<stri
   try {
     const calendar = await getUncachableGoogleCalendarClient();
     const manifest = getReferralManifest(referral);
-    const addons = getReferralAddons(referral);
-
     const accessInfo = referral.remoteAccess
       ? `Access: ${referral.accessMethod} - ${referral.accessDetail || 'N/A'}`
       : 'Access: In-person';
@@ -216,7 +202,6 @@ Client: ${referral.clientName}
 Address: ${referral.address1}, ${referral.city}, ${referral.state} ${referral.zip}
 ${accessInfo}
 Pieces: ${manifest}
-${addons.length > 0 ? `Add-ons: ${addons.join(', ')}` : ''}
     `.trim();
 
     // Create a reminder event as a task-like all-day event the day before

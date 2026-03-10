@@ -4,7 +4,6 @@ import { ArrowLeft, ArrowRight, Check, Building2, User, Package, Calendar, Credi
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAgencyLookup, useReferralSlots, useSubmitReferral } from "@/hooks/use-referral";
@@ -55,10 +54,6 @@ interface FormData {
   boxspringFull: number;
   boxspringQueen: number;
   boxspringKing: number;
-  addonSmallMove: boolean;
-  addonEvictionRescue: boolean;
-  addonApplianceHookup: boolean;
-  addonBareBoneToolkit: boolean;
   selectedDate: string;
   selectedTime: string;
 }
@@ -231,10 +226,6 @@ export default function ReferralPortal() {
     boxspringFull: 0,
     boxspringQueen: 0,
     boxspringKing: 0,
-    addonSmallMove: false,
-    addonEvictionRescue: false,
-    addonApplianceHookup: false,
-    addonBareBoneToolkit: false,
     selectedDate: "",
     selectedTime: "",
   });
@@ -383,10 +374,10 @@ export default function ReferralPortal() {
     boxspringFull: formData.boxspringFull,
     boxspringQueen: formData.boxspringQueen,
     boxspringKing: formData.boxspringKing,
-    addonSmallMove: formData.addonSmallMove,
-    addonEvictionRescue: formData.addonEvictionRescue,
-    addonApplianceHookup: formData.addonApplianceHookup,
-    addonBareBoneToolkit: formData.addonBareBoneToolkit,
+    addonSmallMove: false,
+    addonEvictionRescue: false,
+    addonApplianceHookup: false,
+    addonBareBoneToolkit: false,
     scheduledDate: formData.selectedDate,
     scheduledTime: formData.selectedTime,
     fulfillmentType: formData.fulfillmentType,
@@ -857,34 +848,6 @@ export default function ReferralPortal() {
                       </div>
                     </div>
 
-                    <div className="border border-border rounded-xl p-4">
-                      <h3 className="font-semibold text-foreground mb-3">Ovate Add-ons</h3>
-                      <div className="space-y-3">
-                        {[
-                          { id: "addonSmallMove", label: "Small Move Service", field: "addonSmallMove" as const },
-                          { id: "addonEvictionRescue", label: "Eviction Rescue", field: "addonEvictionRescue" as const },
-                          { id: "addonApplianceHookup", label: "Appliance Hookup", field: "addonApplianceHookup" as const },
-                          { id: "addonBareBoneToolkit", label: "Bare Bone Toolkit", field: "addonBareBoneToolkit" as const },
-                        ].map((addon) => (
-                          <div key={addon.id} className="flex items-center gap-3">
-                            <Checkbox
-                              id={addon.id}
-                              checked={formData[addon.field]}
-                              onCheckedChange={(checked) => updateField(addon.field, !!checked)}
-                              data-testid={`checkbox-${addon.id}`}
-                            />
-                            <Label htmlFor={addon.id} className="cursor-pointer text-sm">
-                              {addon.label}
-                            </Label>
-                          </div>
-                        ))}
-                      </div>
-                      <p className="text-xs text-muted-foreground mt-4 p-3 bg-accent/10 rounded-lg">
-                        {isWarehousePickup
-                          ? "Add-ons billed after completion; no base fee for warehouse pickup."
-                          : "Add-ons billed after completion; $30 base fee due now."}
-                      </p>
-                    </div>
                   </div>
                 </div>
               )}
@@ -1041,35 +1004,6 @@ export default function ReferralPortal() {
                 )}
                 {totalPieces === 0 && (
                   <p className="text-sm text-muted-foreground">No items selected yet</p>
-                )}
-                {(formData.addonSmallMove || formData.addonEvictionRescue || formData.addonApplianceHookup || formData.addonBareBoneToolkit) && (
-                  <div className="border-t border-border pt-3 mt-3">
-                    <p className="text-xs text-muted-foreground mb-2">Add-ons (billed after):</p>
-                    {formData.addonSmallMove && (
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Small Move Service</span>
-                        <span className="text-foreground">TBD</span>
-                      </div>
-                    )}
-                    {formData.addonEvictionRescue && (
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Eviction Rescue</span>
-                        <span className="text-foreground">TBD</span>
-                      </div>
-                    )}
-                    {formData.addonApplianceHookup && (
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Appliance Hookup</span>
-                        <span className="text-foreground">TBD</span>
-                      </div>
-                    )}
-                    {formData.addonBareBoneToolkit && (
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Bare Bone Toolkit</span>
-                        <span className="text-foreground">TBD</span>
-                      </div>
-                    )}
-                  </div>
                 )}
               </div>
               <div className="border-t border-border pt-4">

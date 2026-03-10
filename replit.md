@@ -58,7 +58,7 @@ shared/           # Shared code between client/server
 - **contact_messages**: Stores contact form submissions (id, name, email, message, createdAt)
 - **pickup_requests**: Stores mattress pickup scheduling requests (id, confirmationNumber, fullName, email, phone, address fields, item selections with sizes, scheduledDate, scheduledTime, status, amount, stripePaymentIntentId, paymentStatus, createdAt)
 - **agencies**: Partner agency registry (id, name, email, phone, address, contactPerson, createdAt)
-- **agency_referrals**: BEDS program delivery requests from agencies (id, confirmationNumber, agencyId/Name/Email/Phone, clientName, address fields, remoteAccess, accessMethod/Detail, mattress/boxspring counts by size, addon flags, scheduledDate/Time, status, amount, stripePaymentIntentId, paymentStatus, createdAt)
+- **agency_referrals**: BEDS program delivery requests from agencies (id, confirmationNumber, agencyId/Name/Email/Phone, clientName, address fields, remoteAccess, accessMethod/Detail, mattress/boxspring counts by size, addon flags [unused, reserved for future Ovate rollout], scheduledDate/Time, status, amount, stripePaymentIntentId, paymentStatus, createdAt)
 - **inventory_items**: Tracks mattress/boxspring stock (id, itemType, size, condition [rehome_ready/to_recycle], quantity, updatedAt)
 - **blocked_slots**: Admin-blocked time slots (id, date, time, reason, createdAt)
 
@@ -74,7 +74,7 @@ shared/           # Shared code between client/server
 ### Key Pages
 - **SchedulePickup** (`client/src/pages/SchedulePickup.tsx`): 5-step wizard for scheduling mattress pickups. Steps: Contact Info, Address, Items Selection, Date/Time Selection, Payment ($30 flat rate via embedded Stripe Payment Element). Generates unique KRN- confirmation numbers.
 - **Success** (`client/src/pages/Success.tsx`): Post-payment confirmation page that verifies payment with Stripe before displaying booking details.
-- **ReferralPortal** (`client/src/pages/ReferralPortal.tsx`): Agency referral form for BEDS program deliveries. Features agency email lookup with auto-fill, client/access info, mattress/boxspring counts by size, Ovate add-ons, $30 Stripe payment, and date/time scheduler.
+- **ReferralPortal** (`client/src/pages/ReferralPortal.tsx`): Agency referral form for BEDS program deliveries. Features agency email lookup with auto-fill, client/access info, mattress/boxspring counts by size, $30 Stripe payment, and date/time scheduler. (Ovate add-ons removed from UI; DB columns retained for future rollout.)
 - **ReferralSuccess** (`client/src/pages/ReferralSuccess.tsx`): Post-payment confirmation for referral bookings.
 - **AdminDashboard** (`client/src/pages/AdminDashboard.tsx`): "Kernovate Unified Command Center" at `/admin` with Navy/White/Safety Orange theme. 5 tabs: Unified Calendar (combined recycling+delivery view), Recycling Feed (pickup management), Referral Feed (delivery management), Inventory Monitor (ready-to-rehome vs to-recycle stock with +/- adjustments), Slot Manager (block/unblock time slots).
 

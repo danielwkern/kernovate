@@ -71,15 +71,6 @@ export default function ReferralSuccess() {
     return items;
   };
 
-  const getAddonsList = (ref: AgencyReferral): string[] => {
-    const addons: string[] = [];
-    if (ref.addonSmallMove) addons.push("Small Move Service");
-    if (ref.addonEvictionRescue) addons.push("Eviction Rescue");
-    if (ref.addonApplianceHookup) addons.push("Appliance Hookup");
-    if (ref.addonBareBoneToolkit) addons.push("Bare Bone Toolkit");
-    return addons;
-  };
-
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -132,7 +123,6 @@ export default function ReferralSuccess() {
   }
 
   const items = getItemsList(referral);
-  const addons = getAddonsList(referral);
 
   return (
     <div className="min-h-screen bg-background">
@@ -220,21 +210,6 @@ export default function ReferralSuccess() {
                     </span>
                   ))}
                 </div>
-                {addons.length > 0 && (
-                  <div className="mt-2">
-                    <p className="text-sm text-muted-foreground mb-1">Add-ons:</p>
-                    <div className="flex flex-wrap gap-2" data-testid="text-booking-addons">
-                      {addons.map((addon, idx) => (
-                        <span
-                          key={idx}
-                          className="inline-block px-3 py-1 bg-accent/20 rounded-lg text-sm text-foreground"
-                        >
-                          {addon}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
               </div>
             </div>
 

@@ -116,15 +116,6 @@ function getReferralPiecesCompact(r: any): string {
   return [...parts, ...bsParts].join(", ") || "0 pcs";
 }
 
-function getReferralAddons(r: AgencyReferral): string[] {
-  const addons: string[] = [];
-  if (r.addonSmallMove) addons.push("Small Move");
-  if (r.addonEvictionRescue) addons.push("Eviction Rescue");
-  if (r.addonApplianceHookup) addons.push("Appliance Hookup");
-  if (r.addonBareBoneToolkit) addons.push("Bare Bone Toolkit");
-  return addons;
-}
-
 function parseTimeToDate(dateStr: string, timeStr: string): Date {
   const [timePart, meridiem] = timeStr.split(" ");
   const [hourStr, minuteStr] = timePart.split(":");
@@ -887,16 +878,6 @@ function CalendarTab() {
                     <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Manifest</p>
                     <p className="text-sm text-slate-700">{getReferralPieces(selectedEvent.details)}</p>
                   </div>
-                  {getReferralAddons(selectedEvent.details).length > 0 && (
-                    <div>
-                      <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Add-ons</p>
-                      <div className="flex flex-wrap gap-2">
-                        {getReferralAddons(selectedEvent.details).map((addon, idx) => (
-                          <Badge key={idx} variant="secondary" className="no-default-hover-elevate no-default-active-elevate">{addon}</Badge>
-                        ))}
-                      </div>
-                    </div>
-                  )}
                 </>
               )}
             </div>
@@ -1312,16 +1293,6 @@ function ReferralsTab() {
                 <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Pieces</p>
                 <p className="text-sm text-slate-700">{getReferralPieces(selectedReferral)}</p>
               </div>
-              {getReferralAddons(selectedReferral).length > 0 && (
-                <div>
-                  <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Add-ons</p>
-                  <div className="flex flex-wrap gap-2">
-                    {getReferralAddons(selectedReferral).map((addon, idx) => (
-                      <Badge key={idx} variant="secondary" className="no-default-hover-elevate no-default-active-elevate">{addon}</Badge>
-                    ))}
-                  </div>
-                </div>
-              )}
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div>
                   <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Payment</p>
