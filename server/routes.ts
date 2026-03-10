@@ -310,7 +310,29 @@ export async function registerRoutes(
     try {
       const input = api.referral.submit.input.parse(req.body);
       const confirmationNumber = generateConfirmationNumber("REF");
-      const referral = await storage.createAgencyReferral({ ...input, confirmationNumber });
+
+      let paymentStatus = "pending";
+      if (input.fundingSource === "agency_invoice") {
+        paymentStatus = "pending_invoice";
+      } else if (input.fundingSource === "hardship_waiver") {
+        paymentStatus = "waiver_pending_review";
+      }
+
+      const referral = await storage.createAgencyReferral({
+        ...input,
+        confirmationNumber,
+        paymentStatus,
+      });
+
+      if (input.fundingSource === "agency_invoice" || input.fundingSource === "hardship_waiver") {
+        createReferralCalendarEvent(referral).catch(err =>
+          console.error("Failed to create referral calendar event:", err)
+        );
+        createReferralTask(referral).catch(err =>
+          console.error("Failed to create referral prep task:", err)
+        );
+      }
+
       res.status(201).json(referral);
     } catch (err) {
       if (err instanceof z.ZodError) {

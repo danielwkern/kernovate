@@ -35,6 +35,11 @@ import {
   ChevronRight,
   Key,
   FileText,
+  AlertTriangle,
+  Users,
+  Shield,
+  CreditCard,
+  Receipt,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -169,18 +174,94 @@ function StatusBadge({ status }: { status: string }) {
 function PaymentBadge({ status }: { status: string }) {
   if (status === "paid") {
     return (
-      <Badge variant="outline" className="bg-green-100 text-green-700 border-green-200 no-default-hover-elevate no-default-active-elevate">
+      <Badge variant="outline" className="bg-green-100 text-green-700 border-green-200 no-default-hover-elevate no-default-active-elevate" data-testid={`badge-payment-${status}`}>
         <DollarSign className="w-3 h-3 mr-1" />
         Paid
       </Badge>
     );
   }
+  if (status === "pending_invoice") {
+    return (
+      <Badge variant="outline" className="bg-blue-100 text-blue-700 border-blue-200 no-default-hover-elevate no-default-active-elevate" data-testid={`badge-payment-${status}`}>
+        <Receipt className="w-3 h-3 mr-1" />
+        Pending Invoice
+      </Badge>
+    );
+  }
+  if (status === "waiver_pending_review") {
+    return (
+      <Badge variant="outline" className="bg-purple-100 text-purple-700 border-purple-200 no-default-hover-elevate no-default-active-elevate" data-testid={`badge-payment-${status}`}>
+        <Shield className="w-3 h-3 mr-1" />
+        Waiver Pending
+      </Badge>
+    );
+  }
   return (
-    <Badge variant="outline" className="bg-yellow-100 text-yellow-700 border-yellow-200 no-default-hover-elevate no-default-active-elevate">
+    <Badge variant="outline" className="bg-yellow-100 text-yellow-700 border-yellow-200 no-default-hover-elevate no-default-active-elevate" data-testid={`badge-payment-${status}`}>
       <DollarSign className="w-3 h-3 mr-1" />
       Pending
     </Badge>
   );
+}
+
+function FundingSourceBadge({ source }: { source: string }) {
+  switch (source) {
+    case "credit_card":
+      return (
+        <Badge variant="outline" className="bg-slate-100 text-slate-700 border-slate-200 no-default-hover-elevate no-default-active-elevate" data-testid="badge-funding-credit-card">
+          <CreditCard className="w-3 h-3 mr-1" />
+          Credit/Debit
+        </Badge>
+      );
+    case "agency_invoice":
+      return (
+        <Badge variant="outline" className="bg-blue-100 text-blue-700 border-blue-200 no-default-hover-elevate no-default-active-elevate" data-testid="badge-funding-agency-invoice">
+          <Receipt className="w-3 h-3 mr-1" />
+          Agency Invoice
+        </Badge>
+      );
+    case "hardship_waiver":
+      return (
+        <Badge variant="outline" className="bg-purple-100 text-purple-700 border-purple-200 no-default-hover-elevate no-default-active-elevate" data-testid="badge-funding-hardship-waiver">
+          <Shield className="w-3 h-3 mr-1" />
+          Hardship Waiver
+        </Badge>
+      );
+    default:
+      return (
+        <Badge variant="outline" className="no-default-hover-elevate no-default-active-elevate" data-testid="badge-funding-unknown">
+          {source}
+        </Badge>
+      );
+  }
+}
+
+function UrgencyBadge({ level }: { level: string }) {
+  switch (level) {
+    case "High":
+      return (
+        <Badge variant="outline" className="bg-red-100 text-red-700 border-red-200 no-default-hover-elevate no-default-active-elevate" data-testid="badge-urgency-high">
+          <AlertTriangle className="w-3 h-3 mr-1" />
+          High
+        </Badge>
+      );
+    case "Medium":
+      return (
+        <Badge variant="outline" className="bg-yellow-100 text-yellow-700 border-yellow-200 no-default-hover-elevate no-default-active-elevate" data-testid="badge-urgency-medium">
+          <AlertTriangle className="w-3 h-3 mr-1" />
+          Medium
+        </Badge>
+      );
+    case "Low":
+      return (
+        <Badge variant="outline" className="bg-green-100 text-green-700 border-green-200 no-default-hover-elevate no-default-active-elevate" data-testid="badge-urgency-low">
+          <AlertTriangle className="w-3 h-3 mr-1" />
+          Low
+        </Badge>
+      );
+    default:
+      return level ? <Badge variant="outline" className="no-default-hover-elevate no-default-active-elevate">{level}</Badge> : null;
+  }
 }
 
 const calendarStyles = `
@@ -847,12 +928,21 @@ function CalendarTab() {
                       <div className="flex items-center gap-2"><Building2 className="w-4 h-4 text-slate-400" />{selectedEvent.details?.agencyName}</div>
                       <div className="flex items-center gap-2"><Mail className="w-4 h-4 text-slate-400" />{selectedEvent.details?.agencyEmail}</div>
                       <div className="flex items-center gap-2"><Phone className="w-4 h-4 text-slate-400" />{selectedEvent.details?.agencyPhone}</div>
+                      {selectedEvent.details?.caseManagerName && (
+                        <div className="flex items-center gap-2"><User className="w-4 h-4 text-slate-400" />Case Manager: {selectedEvent.details.caseManagerName}</div>
+                      )}
                     </div>
                   </div>
                   <div>
                     <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Client & Address</p>
                     <div className="space-y-1 text-sm text-slate-700">
                       <div className="flex items-center gap-2"><User className="w-4 h-4 text-slate-400" />{selectedEvent.details?.clientName}</div>
+                      {selectedEvent.details?.clientPhone && (
+                        <div className="flex items-center gap-2"><Phone className="w-4 h-4 text-slate-400" />{selectedEvent.details.clientPhone}</div>
+                      )}
+                      {selectedEvent.details?.householdType && (
+                        <div className="flex items-center gap-2"><Users className="w-4 h-4 text-slate-400" />{selectedEvent.details.householdType}</div>
+                      )}
                       <div className="flex items-start gap-2">
                         <MapPin className="w-4 h-4 text-slate-400 mt-0.5" />
                         <div>
@@ -862,6 +952,48 @@ function CalendarTab() {
                         </div>
                       </div>
                     </div>
+                  </div>
+                  {(selectedEvent.details?.urgencyLevel || selectedEvent.details?.reasonForReferral) && (
+                    <div>
+                      <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Assessment</p>
+                      <div className="space-y-2">
+                        {selectedEvent.details?.urgencyLevel && (
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm text-slate-500">Urgency:</span>
+                            <UrgencyBadge level={selectedEvent.details.urgencyLevel} />
+                          </div>
+                        )}
+                        {selectedEvent.details?.reasonForReferral && (
+                          <div className="flex items-center gap-2 text-sm text-slate-700">
+                            <FileText className="w-4 h-4 text-slate-400" />
+                            Reason: {selectedEvent.details.reasonForReferral}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  {selectedEvent.details?.deliveryChallenges && selectedEvent.details.deliveryChallenges.length > 0 && (
+                    <div>
+                      <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Delivery Challenges</p>
+                      <div className="flex flex-wrap gap-1">
+                        {selectedEvent.details.deliveryChallenges.map((challenge: string, idx: number) => (
+                          <Badge key={idx} variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 no-default-hover-elevate no-default-active-elevate" data-testid={`badge-challenge-${idx}`}>
+                            <AlertTriangle className="w-3 h-3 mr-1" />
+                            {challenge}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  <div>
+                    <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Funding</p>
+                    <div className="flex items-center gap-2">
+                      <FundingSourceBadge source={selectedEvent.details?.fundingSource || "credit_card"} />
+                      <PaymentBadge status={selectedEvent.details?.paymentStatus || "pending"} />
+                    </div>
+                    {selectedEvent.details?.fundingSource === "hardship_waiver" && selectedEvent.details?.waiverReason && (
+                      <p className="text-sm text-slate-600 mt-1">Waiver Reason: {selectedEvent.details.waiverReason}</p>
+                    )}
                   </div>
                   {selectedEvent.details?.remoteAccess && (
                     <div>
@@ -1205,6 +1337,7 @@ function ReferralsTab() {
                 <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-4 py-3 hidden lg:table-cell">Date/Time</th>
                 <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-4 py-3 hidden xl:table-cell">Pieces</th>
                 <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-4 py-3">Status</th>
+                <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-4 py-3 hidden sm:table-cell">Payment</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -1234,6 +1367,7 @@ function ReferralsTab() {
                     <p className="text-xs text-slate-600 max-w-[200px] truncate">{getReferralPieces(r)}</p>
                   </td>
                   <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
+                  <td className="px-4 py-3 hidden sm:table-cell"><PaymentBadge status={r.paymentStatus} /></td>
                 </tr>
               ))}
             </tbody>
@@ -1266,12 +1400,21 @@ function ReferralsTab() {
                   <div className="flex items-center gap-2"><Building2 className="w-4 h-4 text-slate-400" />{selectedReferral.agencyName}</div>
                   <div className="flex items-center gap-2"><Mail className="w-4 h-4 text-slate-400" />{selectedReferral.agencyEmail}</div>
                   <div className="flex items-center gap-2"><Phone className="w-4 h-4 text-slate-400" />{selectedReferral.agencyPhone}</div>
+                  {selectedReferral.caseManagerName && (
+                    <div className="flex items-center gap-2" data-testid="text-case-manager"><User className="w-4 h-4 text-slate-400" />Case Manager: {selectedReferral.caseManagerName}</div>
+                  )}
                 </div>
               </div>
               <div>
                 <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Client & Address</p>
                 <div className="space-y-1 text-sm text-slate-700">
                   <div className="flex items-center gap-2"><User className="w-4 h-4 text-slate-400" />{selectedReferral.clientName}</div>
+                  {selectedReferral.clientPhone && (
+                    <div className="flex items-center gap-2" data-testid="text-client-phone"><Phone className="w-4 h-4 text-slate-400" />{selectedReferral.clientPhone}</div>
+                  )}
+                  {selectedReferral.householdType && (
+                    <div className="flex items-center gap-2" data-testid="text-household-type"><Users className="w-4 h-4 text-slate-400" />{selectedReferral.householdType}</div>
+                  )}
                   <div className="flex items-start gap-2">
                     <MapPin className="w-4 h-4 text-slate-400 mt-0.5" />
                     <div>
@@ -1282,6 +1425,38 @@ function ReferralsTab() {
                   </div>
                 </div>
               </div>
+              {(selectedReferral.urgencyLevel || selectedReferral.reasonForReferral) && (
+                <div>
+                  <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Assessment</p>
+                  <div className="space-y-2">
+                    {selectedReferral.urgencyLevel && (
+                      <div className="flex items-center gap-2" data-testid="text-urgency-level">
+                        <span className="text-sm text-slate-500">Urgency:</span>
+                        <UrgencyBadge level={selectedReferral.urgencyLevel} />
+                      </div>
+                    )}
+                    {selectedReferral.reasonForReferral && (
+                      <div className="flex items-center gap-2 text-sm text-slate-700" data-testid="text-reason-for-referral">
+                        <FileText className="w-4 h-4 text-slate-400" />
+                        Reason: {selectedReferral.reasonForReferral}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+              {selectedReferral.deliveryChallenges && selectedReferral.deliveryChallenges.length > 0 && (
+                <div>
+                  <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Delivery Challenges</p>
+                  <div className="flex flex-wrap gap-1" data-testid="list-delivery-challenges">
+                    {selectedReferral.deliveryChallenges.map((challenge, idx) => (
+                      <Badge key={idx} variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 no-default-hover-elevate no-default-active-elevate" data-testid={`badge-delivery-challenge-${idx}`}>
+                        <AlertTriangle className="w-3 h-3 mr-1" />
+                        {challenge}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div>
                 <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Schedule</p>
                 <div className="flex items-center gap-4 text-sm text-slate-700">
@@ -1295,11 +1470,15 @@ function ReferralsTab() {
               </div>
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div>
-                  <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Payment</p>
-                  <div className="flex items-center gap-2">
+                  <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Funding & Payment</p>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <FundingSourceBadge source={selectedReferral.fundingSource} />
                     <span className="text-lg font-bold text-slate-800">${selectedReferral.amount}.00</span>
                     <PaymentBadge status={selectedReferral.paymentStatus} />
                   </div>
+                  {selectedReferral.fundingSource === "hardship_waiver" && selectedReferral.waiverReason && (
+                    <p className="text-sm text-slate-600 mt-1" data-testid="text-waiver-reason">Waiver Reason: {selectedReferral.waiverReason}</p>
+                  )}
                 </div>
                 <StatusBadge status={selectedReferral.status} />
               </div>

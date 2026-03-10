@@ -1,10 +1,12 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
-import { ArrowLeft, ArrowRight, Check, Building2, User, Package, Calendar, CreditCard, Shield, Loader2, Search, Minus, Plus, Truck, Warehouse } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Building2, User, Package, Calendar, CreditCard, Shield, Loader2, Search, Minus, Plus, Truck, Warehouse, AlertTriangle, FileText, DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAgencyLookup, useReferralSlots, useSubmitReferral } from "@/hooks/use-referral";
 import { loadStripe } from "@stripe/stripe-js";
@@ -12,12 +14,19 @@ import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-
 import { apiRequest } from "@/lib/queryClient";
 import type { AgencyReferral } from "@shared/schema";
 
-const DELIVERY_STEPS = [
+const DELIVERY_STEPS_WITH_PAYMENT = [
   { id: 1, label: "Agency", icon: Building2 },
   { id: 2, label: "Client", icon: User },
   { id: 3, label: "Needs", icon: Package },
   { id: 4, label: "Schedule", icon: Calendar },
   { id: 5, label: "Payment", icon: CreditCard },
+];
+
+const DELIVERY_STEPS_NO_PAYMENT = [
+  { id: 1, label: "Agency", icon: Building2 },
+  { id: 2, label: "Client", icon: User },
+  { id: 3, label: "Needs", icon: Package },
+  { id: 4, label: "Schedule", icon: Calendar },
 ];
 
 const WAREHOUSE_STEPS = [
@@ -29,6 +38,34 @@ const WAREHOUSE_STEPS = [
 
 const SIZES = ["Twin", "Full", "Queen", "King"] as const;
 
+const HOUSEHOLD_TYPES = [
+  "Family with Children",
+  "Single Adult",
+  "Youth (under 24)",
+  "Veteran Household",
+  "DV Survivor",
+  "Senior (62+)",
+  "Other",
+] as const;
+
+const URGENCY_LEVELS = ["High", "Medium", "Low"] as const;
+
+const REASONS_FOR_REFERRAL = [
+  "Reunification",
+  "Shelter Exit",
+  "Medical Discharge",
+  "Disaster Recovery",
+  "Other",
+] as const;
+
+const DELIVERY_CHALLENGE_OPTIONS = [
+  "Stairs",
+  "Apartment/Gate Code",
+  "Pets in Home",
+  "No Parking",
+  "Safety Concerns",
+] as const;
+
 interface FormData {
   fulfillmentType: "delivery" | "warehouse_pickup";
   agencyEmail: string;
@@ -37,7 +74,10 @@ interface FormData {
   agencyAddress: string;
   agencyId: number | null;
   agencyFound: boolean | null;
+  caseManagerName: string;
   clientName: string;
+  clientPhone: string;
+  householdType: string;
   address1: string;
   address2: string;
   city: string;
@@ -46,6 +86,8 @@ interface FormData {
   remoteAccess: boolean;
   accessMethod: string;
   accessDetail: string;
+  deliveryChallenges: string[];
+  deliveryContactName: string;
   mattressTwin: number;
   mattressFull: number;
   mattressQueen: number;
@@ -54,6 +96,12 @@ interface FormData {
   boxspringFull: number;
   boxspringQueen: number;
   boxspringKing: number;
+  urgencyLevel: string;
+  reasonForReferral: string;
+  neededByDate: string;
+  neededByReason: string;
+  fundingSource: "credit_card" | "agency_invoice" | "hardship_waiver";
+  waiverReason: string;
   selectedDate: string;
   selectedTime: string;
 }
@@ -209,7 +257,10 @@ export default function ReferralPortal() {
     agencyAddress: "",
     agencyId: null,
     agencyFound: null,
+    caseManagerName: "",
     clientName: "",
+    clientPhone: "",
+    householdType: "",
     address1: "",
     address2: "",
     city: "",
@@ -218,6 +269,8 @@ export default function ReferralPortal() {
     remoteAccess: false,
     accessMethod: "",
     accessDetail: "",
+    deliveryChallenges: [],
+    deliveryContactName: "",
     mattressTwin: 0,
     mattressFull: 0,
     mattressQueen: 0,
@@ -226,12 +279,23 @@ export default function ReferralPortal() {
     boxspringFull: 0,
     boxspringQueen: 0,
     boxspringKing: 0,
+    urgencyLevel: "",
+    reasonForReferral: "",
+    neededByDate: "",
+    neededByReason: "",
+    fundingSource: "credit_card",
+    waiverReason: "",
     selectedDate: "",
     selectedTime: "",
   });
 
   const isWarehousePickup = formData.fulfillmentType === "warehouse_pickup";
-  const activeSteps = isWarehousePickup ? WAREHOUSE_STEPS : DELIVERY_STEPS;
+  const needsPaymentStep = !isWarehousePickup && formData.fundingSource === "credit_card";
+  const activeSteps = isWarehousePickup
+    ? WAREHOUSE_STEPS
+    : needsPaymentStep
+      ? DELIVERY_STEPS_WITH_PAYMENT
+      : DELIVERY_STEPS_NO_PAYMENT;
 
   const { data: slots = [], isLoading: slotsLoading } = useReferralSlots(formData.fulfillmentType);
   const submitReferral = useSubmitReferral();
@@ -250,7 +314,7 @@ export default function ReferralPortal() {
     loadStripePublishableKey();
   }, []);
 
-  const updateField = (field: keyof FormData, value: string | boolean | number | null) => {
+  const updateField = (field: keyof FormData, value: string | boolean | number | null | string[]) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) {
       setErrors((prev) => {
@@ -259,6 +323,16 @@ export default function ReferralPortal() {
         return next;
       });
     }
+  };
+
+  const toggleDeliveryChallenge = (challenge: string) => {
+    setFormData((prev) => {
+      const current = prev.deliveryChallenges;
+      const updated = current.includes(challenge)
+        ? current.filter((c) => c !== challenge)
+        : [...current, challenge];
+      return { ...prev, deliveryChallenges: updated };
+    });
   };
 
   const handleAgencyLookup = async () => {
@@ -307,10 +381,13 @@ export default function ReferralPortal() {
       else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.agencyEmail)) newErrors.agencyEmail = "Invalid email format";
       if (!formData.agencyName.trim()) newErrors.agencyName = "Agency name is required";
       if (!formData.agencyPhone.trim()) newErrors.agencyPhone = "Agency phone is required";
+      if (!formData.caseManagerName.trim()) newErrors.caseManagerName = "Case manager name is required";
     }
 
     if (step === 2) {
       if (!formData.clientName.trim()) newErrors.clientName = "Client name is required";
+      if (!formData.clientPhone.trim()) newErrors.clientPhone = "Client phone is required";
+      if (!formData.householdType) newErrors.householdType = "Household type is required";
       if (!isWarehousePickup) {
         if (!formData.address1.trim()) newErrors.address1 = "Address is required";
         if (!formData.city.trim()) newErrors.city = "City is required";
@@ -325,6 +402,12 @@ export default function ReferralPortal() {
         formData.boxspringTwin + formData.boxspringFull + formData.boxspringQueen + formData.boxspringKing;
       if (totalPieces === 0) {
         newErrors.items = "Please select at least one item";
+      }
+      if (!formData.urgencyLevel) newErrors.urgencyLevel = "Urgency level is required";
+      if (!formData.reasonForReferral) newErrors.reasonForReferral = "Reason for referral is required";
+      if (!formData.fundingSource) newErrors.fundingSource = "Funding source is required";
+      if (formData.fundingSource === "hardship_waiver" && !formData.waiverReason.trim()) {
+        newErrors.waiverReason = "Please provide a reason for the hardship waiver request";
       }
     }
 
@@ -343,8 +426,10 @@ export default function ReferralPortal() {
       if (currentStep === 4) {
         if (isWarehousePickup) {
           await submitWarehousePickup();
-        } else {
+        } else if (formData.fundingSource === "credit_card") {
           await createReferralAndGetPaymentIntent();
+        } else {
+          await submitNonPaymentReferral();
         }
       } else {
         setCurrentStep((prev) => prev + 1);
@@ -352,12 +437,29 @@ export default function ReferralPortal() {
     }
   };
 
+  const getPaymentStatusForFunding = (): string => {
+    switch (formData.fundingSource) {
+      case "agency_invoice": return "pending_invoice";
+      case "hardship_waiver": return "waiver_pending_review";
+      default: return "pending";
+    }
+  };
+
+  const getAmountForFunding = (): number => {
+    if (isWarehousePickup) return 0;
+    if (formData.fundingSource === "hardship_waiver") return 0;
+    return 30;
+  };
+
   const buildReferralPayload = (amount: number, paymentStatus: string) => ({
     agencyId: formData.agencyId,
     agencyName: formData.agencyName,
     agencyEmail: formData.agencyEmail,
     agencyPhone: formData.agencyPhone,
+    caseManagerName: formData.caseManagerName,
     clientName: formData.clientName,
+    clientPhone: formData.clientPhone,
+    householdType: formData.householdType,
     address1: isWarehousePickup ? "Kernovate Warehouse" : formData.address1,
     address2: isWarehousePickup ? null : (formData.address2 || null),
     city: isWarehousePickup ? "Bloomington" : formData.city,
@@ -366,6 +468,8 @@ export default function ReferralPortal() {
     remoteAccess: false,
     accessMethod: null,
     accessDetail: null,
+    deliveryChallenges: formData.deliveryChallenges,
+    deliveryContactName: formData.deliveryContactName || null,
     mattressTwin: formData.mattressTwin,
     mattressFull: formData.mattressFull,
     mattressQueen: formData.mattressQueen,
@@ -378,6 +482,12 @@ export default function ReferralPortal() {
     addonEvictionRescue: false,
     addonApplianceHookup: false,
     addonBareBoneToolkit: false,
+    urgencyLevel: formData.urgencyLevel,
+    reasonForReferral: formData.reasonForReferral,
+    neededByDate: formData.neededByDate || null,
+    neededByReason: formData.neededByReason || null,
+    fundingSource: formData.fundingSource,
+    waiverReason: formData.fundingSource === "hardship_waiver" ? formData.waiverReason : null,
     scheduledDate: formData.selectedDate,
     scheduledTime: formData.selectedTime,
     fulfillmentType: formData.fulfillmentType,
@@ -392,6 +502,23 @@ export default function ReferralPortal() {
     try {
       const result = await submitReferral.mutateAsync(buildReferralPayload(0, "waived"));
       setLocation(`/referral-success?referral_id=${result.id}&waived=true`);
+    } catch (error) {
+      console.error("Error creating referral:", error);
+      setErrors({ submit: "Failed to create referral request. Please try again." });
+    } finally {
+      setIsCreatingReferral(false);
+    }
+  };
+
+  const submitNonPaymentReferral = async () => {
+    setIsCreatingReferral(true);
+    setErrors({});
+    try {
+      const paymentStatus = getPaymentStatusForFunding();
+      const amount = getAmountForFunding();
+      const result = await submitReferral.mutateAsync(buildReferralPayload(amount, paymentStatus));
+      const fundingParam = formData.fundingSource === "agency_invoice" ? "&funding_source=agency_invoice" : "&funding_source=hardship_waiver";
+      setLocation(`/referral-success?referral_id=${result.id}${fundingParam}`);
     } catch (error) {
       console.error("Error creating referral:", error);
       setErrors({ submit: "Failed to create referral request. Please try again." });
@@ -435,6 +562,21 @@ export default function ReferralPortal() {
 
   const totalPieces = formData.mattressTwin + formData.mattressFull + formData.mattressQueen + formData.mattressKing +
     formData.boxspringTwin + formData.boxspringFull + formData.boxspringQueen + formData.boxspringKing;
+
+  const fundingSourceLabel = (source: string) => {
+    switch (source) {
+      case "credit_card": return "Credit / Debit Card";
+      case "agency_invoice": return "Agency Will Be Invoiced";
+      case "hardship_waiver": return "Hardship Waiver Requested";
+      default: return source;
+    }
+  };
+
+  const getStep4ButtonLabel = () => {
+    if (isWarehousePickup) return "Submit Request";
+    if (formData.fundingSource === "credit_card") return "Continue to Payment";
+    return "Submit Request";
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -633,6 +775,22 @@ export default function ReferralPortal() {
                         </div>
                       </div>
                     )}
+
+                    <div className="border-t border-border pt-4 mt-4">
+                      <Label htmlFor="caseManagerName">Case Manager Name *</Label>
+                      <Input
+                        id="caseManagerName"
+                        placeholder="Your full name"
+                        value={formData.caseManagerName}
+                        onChange={(e) => updateField("caseManagerName", e.target.value)}
+                        className={errors.caseManagerName ? "border-destructive" : ""}
+                        data-testid="input-case-manager-name"
+                      />
+                      {errors.caseManagerName && (
+                        <p className="text-sm text-destructive mt-1">{errors.caseManagerName}</p>
+                      )}
+                      <p className="text-xs text-muted-foreground mt-1">Person submitting this referral</p>
+                    </div>
                   </div>
                 </div>
               )}
@@ -641,12 +799,12 @@ export default function ReferralPortal() {
                 <div className="space-y-6">
                   <div>
                     <h2 className="text-2xl font-bold text-foreground mb-2">
-                      {isWarehousePickup ? "Client Information" : "Client & Delivery Access"}
+                      {isWarehousePickup ? "Client Information" : "Client & Delivery Details"}
                     </h2>
                     <p className="text-muted-foreground">
                       {isWarehousePickup
-                        ? "Enter the client's name for this referral"
-                        : "Enter client information and delivery address"}
+                        ? "Enter the client's information for this referral"
+                        : "Enter client information, delivery address, and logistics"}
                     </p>
                   </div>
                   <div className="space-y-4">
@@ -662,6 +820,42 @@ export default function ReferralPortal() {
                       />
                       {errors.clientName && (
                         <p className="text-sm text-destructive mt-1">{errors.clientName}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <Label htmlFor="clientPhone">Client / Household Phone *</Label>
+                      <Input
+                        id="clientPhone"
+                        type="tel"
+                        placeholder="(555) 987-6543"
+                        value={formData.clientPhone}
+                        onChange={(e) => updateField("clientPhone", e.target.value)}
+                        className={errors.clientPhone ? "border-destructive" : ""}
+                        data-testid="input-client-phone"
+                      />
+                      {errors.clientPhone && (
+                        <p className="text-sm text-destructive mt-1">{errors.clientPhone}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <Label htmlFor="householdType">Household Type *</Label>
+                      <Select
+                        value={formData.householdType}
+                        onValueChange={(value) => updateField("householdType", value)}
+                      >
+                        <SelectTrigger className={errors.householdType ? "border-destructive" : ""} data-testid="select-household-type">
+                          <SelectValue placeholder="Select household type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {HOUSEHOLD_TYPES.map((type) => (
+                            <SelectItem key={type} value={type}>{type}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {errors.householdType && (
+                        <p className="text-sm text-destructive mt-1">{errors.householdType}</p>
                       )}
                     </div>
 
@@ -751,6 +945,39 @@ export default function ReferralPortal() {
                     </div>
 
                     <div className="border-t border-border pt-4 mt-4">
+                      <h3 className="font-semibold text-foreground mb-3">Delivery Logistics</h3>
+
+                      <div className="mb-4">
+                        <Label>Delivery Challenges</Label>
+                        <p className="text-xs text-muted-foreground mb-2">Select any that apply to the delivery location</p>
+                        <div className="space-y-2">
+                          {DELIVERY_CHALLENGE_OPTIONS.map((challenge) => (
+                            <div key={challenge} className="flex items-center gap-2">
+                              <Checkbox
+                                id={`challenge-${challenge}`}
+                                checked={formData.deliveryChallenges.includes(challenge)}
+                                onCheckedChange={() => toggleDeliveryChallenge(challenge)}
+                                data-testid={`checkbox-challenge-${challenge.toLowerCase().replace(/[\s\/]/g, "-")}`}
+                              />
+                              <Label htmlFor={`challenge-${challenge}`} className="text-sm font-normal cursor-pointer">
+                                {challenge}
+                              </Label>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="mb-4">
+                        <Label htmlFor="deliveryContactName">Delivery Contact Name (if different from client)</Label>
+                        <Input
+                          id="deliveryContactName"
+                          placeholder="Contact person at delivery"
+                          value={formData.deliveryContactName}
+                          onChange={(e) => updateField("deliveryContactName", e.target.value)}
+                          data-testid="input-delivery-contact-name"
+                        />
+                      </div>
+
                       <div className="flex items-center justify-between">
                         <div>
                           <Label htmlFor="remoteAccess" className="text-base font-medium">Remote Access</Label>
@@ -808,8 +1035,8 @@ export default function ReferralPortal() {
               {currentStep === 3 && (
                 <div className="space-y-6">
                   <div>
-                    <h2 className="text-2xl font-bold text-foreground mb-2">The Need</h2>
-                    <p className="text-muted-foreground">Select bed pieces needed for this client</p>
+                    <h2 className="text-2xl font-bold text-foreground mb-2">Needs & Funding</h2>
+                    <p className="text-muted-foreground">Select bed pieces, assessment details, and funding source</p>
                   </div>
                   {errors.items && (
                     <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
@@ -848,6 +1075,163 @@ export default function ReferralPortal() {
                       </div>
                     </div>
 
+                    <div className="border-t border-border pt-6">
+                      <h3 className="font-semibold text-foreground mb-4">Assessment</h3>
+
+                      <div className="space-y-4">
+                        <div>
+                          <Label htmlFor="urgencyLevel">Urgency Level *</Label>
+                          <Select
+                            value={formData.urgencyLevel}
+                            onValueChange={(value) => updateField("urgencyLevel", value)}
+                          >
+                            <SelectTrigger className={errors.urgencyLevel ? "border-destructive" : ""} data-testid="select-urgency-level">
+                              <SelectValue placeholder="Select urgency level" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {URGENCY_LEVELS.map((level) => (
+                                <SelectItem key={level} value={level}>{level}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          {errors.urgencyLevel && (
+                            <p className="text-sm text-destructive mt-1">{errors.urgencyLevel}</p>
+                          )}
+                        </div>
+
+                        <div>
+                          <Label htmlFor="reasonForReferral">Reason for Referral *</Label>
+                          <Select
+                            value={formData.reasonForReferral}
+                            onValueChange={(value) => updateField("reasonForReferral", value)}
+                          >
+                            <SelectTrigger className={errors.reasonForReferral ? "border-destructive" : ""} data-testid="select-reason-for-referral">
+                              <SelectValue placeholder="Select reason" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {REASONS_FOR_REFERRAL.map((reason) => (
+                                <SelectItem key={reason} value={reason}>{reason}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          {errors.reasonForReferral && (
+                            <p className="text-sm text-destructive mt-1">{errors.reasonForReferral}</p>
+                          )}
+                        </div>
+
+                        <div>
+                          <Label htmlFor="neededByDate">Needed By Date (Optional)</Label>
+                          <Input
+                            id="neededByDate"
+                            type="date"
+                            value={formData.neededByDate}
+                            onChange={(e) => updateField("neededByDate", e.target.value)}
+                            data-testid="input-needed-by-date"
+                          />
+                        </div>
+
+                        {formData.neededByDate && (
+                          <div>
+                            <Label htmlFor="neededByReason">Reason for Needed-By Date</Label>
+                            <Input
+                              id="neededByReason"
+                              placeholder="e.g. Lease starts on this date"
+                              value={formData.neededByReason}
+                              onChange={(e) => updateField("neededByReason", e.target.value)}
+                              data-testid="input-needed-by-reason"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {!isWarehousePickup && (
+                      <div className="border-t border-border pt-6">
+                        <h3 className="font-semibold text-foreground mb-2">Funding Source *</h3>
+                        <p className="text-xs text-muted-foreground mb-4">How will the $30 delivery fee be covered?</p>
+                        {errors.fundingSource && (
+                          <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg mb-4">
+                            <p className="text-sm text-destructive">{errors.fundingSource}</p>
+                          </div>
+                        )}
+
+                        <div className="space-y-3">
+                          <button
+                            type="button"
+                            onClick={() => updateField("fundingSource", "credit_card")}
+                            className={`w-full flex items-center gap-3 p-4 rounded-xl border-2 transition-all text-left ${
+                              formData.fundingSource === "credit_card"
+                                ? "border-primary bg-primary/5"
+                                : "border-border"
+                            }`}
+                            data-testid="button-funding-credit-card"
+                          >
+                            <CreditCard className={`w-5 h-5 ${formData.fundingSource === "credit_card" ? "text-primary" : "text-muted-foreground"}`} />
+                            <div>
+                              <span className={`text-sm font-medium ${formData.fundingSource === "credit_card" ? "text-primary" : "text-foreground"}`}>
+                                Credit / Debit Card
+                              </span>
+                              <p className="text-xs text-muted-foreground">Pay $30 delivery fee now via Stripe</p>
+                            </div>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => updateField("fundingSource", "agency_invoice")}
+                            className={`w-full flex items-center gap-3 p-4 rounded-xl border-2 transition-all text-left ${
+                              formData.fundingSource === "agency_invoice"
+                                ? "border-primary bg-primary/5"
+                                : "border-border"
+                            }`}
+                            data-testid="button-funding-agency-invoice"
+                          >
+                            <FileText className={`w-5 h-5 ${formData.fundingSource === "agency_invoice" ? "text-primary" : "text-muted-foreground"}`} />
+                            <div>
+                              <span className={`text-sm font-medium ${formData.fundingSource === "agency_invoice" ? "text-primary" : "text-foreground"}`}>
+                                Agency Will Be Invoiced
+                              </span>
+                              <p className="text-xs text-muted-foreground">Your agency will receive an invoice for the $30 fee</p>
+                            </div>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => updateField("fundingSource", "hardship_waiver")}
+                            className={`w-full flex items-center gap-3 p-4 rounded-xl border-2 transition-all text-left ${
+                              formData.fundingSource === "hardship_waiver"
+                                ? "border-primary bg-primary/5"
+                                : "border-border"
+                            }`}
+                            data-testid="button-funding-hardship-waiver"
+                          >
+                            <Shield className={`w-5 h-5 ${formData.fundingSource === "hardship_waiver" ? "text-primary" : "text-muted-foreground"}`} />
+                            <div>
+                              <span className={`text-sm font-medium ${formData.fundingSource === "hardship_waiver" ? "text-primary" : "text-foreground"}`}>
+                                Hardship Waiver Requested
+                              </span>
+                              <p className="text-xs text-muted-foreground">Request a fee waiver due to financial hardship</p>
+                            </div>
+                          </button>
+                        </div>
+
+                        {formData.fundingSource === "hardship_waiver" && (
+                          <div className="mt-4">
+                            <Label htmlFor="waiverReason">Reason for Waiver Request *</Label>
+                            <Textarea
+                              id="waiverReason"
+                              placeholder="Please describe the circumstances for the hardship waiver request..."
+                              value={formData.waiverReason}
+                              onChange={(e) => updateField("waiverReason", e.target.value)}
+                              className={errors.waiverReason ? "border-destructive" : ""}
+                              data-testid="textarea-waiver-reason"
+                            />
+                            {errors.waiverReason && (
+                              <p className="text-sm text-destructive mt-1">{errors.waiverReason}</p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -931,11 +1315,13 @@ export default function ReferralPortal() {
                     {isCreatingReferral ? (
                       <>
                         <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        {isWarehousePickup ? "Submitting..." : "Preparing Payment..."}
+                        {currentStep === 4 && formData.fundingSource === "credit_card" && !isWarehousePickup
+                          ? "Preparing Payment..."
+                          : "Submitting..."}
                       </>
                     ) : currentStep === 4 ? (
                       <>
-                        {isWarehousePickup ? "Submit Request" : "Continue to Payment"}
+                        {getStep4ButtonLabel()}
                         <ArrowRight className="w-4 h-4 ml-2" />
                       </>
                     ) : (
@@ -1012,21 +1398,72 @@ export default function ReferralPortal() {
                     {isWarehousePickup ? "Pickup Fee" : "Delivery Fee"}
                   </span>
                   {isWarehousePickup ? (
-                    <span className="text-2xl font-bold text-primary">$0.00</span>
+                    <span className="text-2xl font-bold text-primary" data-testid="text-fee-amount">$0.00</span>
+                  ) : formData.fundingSource === "hardship_waiver" ? (
+                    <span className="text-2xl font-bold text-primary" data-testid="text-fee-amount">Waiver</span>
                   ) : (
-                    <span className="text-2xl font-bold text-primary">$30.00</span>
+                    <span className="text-2xl font-bold text-primary" data-testid="text-fee-amount">$30.00</span>
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground mt-2">
                   {isWarehousePickup
                     ? "No fee — agency picks up from warehouse"
-                    : "Standard delivery fee — all bed pieces are free"}
+                    : formData.fundingSource === "hardship_waiver"
+                      ? "Hardship waiver requested — pending review"
+                      : formData.fundingSource === "agency_invoice"
+                        ? "Agency will be invoiced — all bed pieces are free"
+                        : "Standard delivery fee — all bed pieces are free"}
                 </p>
               </div>
+
+              {formData.caseManagerName && (
+                <div className="mt-4 pt-4 border-t border-border">
+                  <p className="text-xs text-muted-foreground">Case Manager</p>
+                  <p className="text-sm font-medium text-foreground" data-testid="text-summary-case-manager">{formData.caseManagerName}</p>
+                </div>
+              )}
+
+              {formData.householdType && (
+                <div className="mt-3">
+                  <p className="text-xs text-muted-foreground">Household Type</p>
+                  <p className="text-sm font-medium text-foreground" data-testid="text-summary-household-type">{formData.householdType}</p>
+                </div>
+              )}
+
+              {formData.urgencyLevel && (
+                <div className="mt-3">
+                  <p className="text-xs text-muted-foreground">Urgency</p>
+                  <p className={`text-sm font-medium ${formData.urgencyLevel === "High" ? "text-destructive" : "text-foreground"}`} data-testid="text-summary-urgency">
+                    {formData.urgencyLevel}
+                  </p>
+                </div>
+              )}
+
+              {formData.reasonForReferral && (
+                <div className="mt-3">
+                  <p className="text-xs text-muted-foreground">Reason</p>
+                  <p className="text-sm font-medium text-foreground" data-testid="text-summary-reason">{formData.reasonForReferral}</p>
+                </div>
+              )}
+
+              {!isWarehousePickup && formData.fundingSource && (
+                <div className="mt-3">
+                  <p className="text-xs text-muted-foreground">Funding</p>
+                  <p className="text-sm font-medium text-foreground" data-testid="text-summary-funding">{fundingSourceLabel(formData.fundingSource)}</p>
+                </div>
+              )}
+
+              {formData.deliveryChallenges.length > 0 && (
+                <div className="mt-3">
+                  <p className="text-xs text-muted-foreground">Delivery Challenges</p>
+                  <p className="text-sm text-foreground" data-testid="text-summary-challenges">{formData.deliveryChallenges.join(", ")}</p>
+                </div>
+              )}
+
               {formData.selectedDate && formData.selectedTime && (
                 <div className="mt-4 pt-4 border-t border-border">
                   <p className="text-sm text-muted-foreground">Scheduled for:</p>
-                  <p className="font-medium text-foreground">
+                  <p className="font-medium text-foreground" data-testid="text-summary-schedule">
                     {formatDate(formData.selectedDate)}, {formData.selectedTime}
                   </p>
                 </div>

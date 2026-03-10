@@ -130,16 +130,30 @@ export async function createReferralCalendarEvent(referral: AgencyReferral): Pro
       ? `\nRemote Access: ${referral.accessMethod || 'Not specified'}\nAccess Detail: ${referral.accessDetail || 'N/A'}`
       : '\nAccess: In-person / On-site';
 
+    const challengesStr = referral.deliveryChallenges && referral.deliveryChallenges.length > 0
+      ? `\nDelivery Challenges: ${referral.deliveryChallenges.join(', ')}`
+      : '';
+
+    const fundingLabel = referral.fundingSource === 'agency_invoice' ? 'Agency Invoice (pending)'
+      : referral.fundingSource === 'hardship_waiver' ? 'Hardship Waiver (pending review)'
+      : 'Credit/Debit Card';
+
     const event = {
-      summary: `BEDS Delivery - ${referral.confirmationNumber}`,
+      summary: `BEDS ${referral.fulfillmentType === 'warehouse_pickup' ? 'Pickup' : 'Delivery'} - ${referral.confirmationNumber}`,
       description: `
-Kernovate BEDS Program Delivery
+Kernovate BEDS Program ${referral.fulfillmentType === 'warehouse_pickup' ? 'Warehouse Pickup' : 'Delivery'}
 
 Confirmation #: ${referral.confirmationNumber}
 Agency: ${referral.agencyName}
 Agency Contact: ${referral.agencyEmail} | ${referral.agencyPhone}
+Case Manager: ${referral.caseManagerName || 'N/A'}
 
 Client: ${referral.clientName}
+Client Phone: ${referral.clientPhone || 'N/A'}
+Household Type: ${referral.householdType || 'N/A'}
+Urgency: ${referral.urgencyLevel || 'N/A'}
+Reason: ${referral.reasonForReferral || 'N/A'}
+${referral.deliveryContactName ? `Delivery Contact: ${referral.deliveryContactName}` : ''}
 
 MANIFEST:
 ${manifest}
@@ -147,8 +161,10 @@ ${manifest}
 Address:
 ${referral.address1}${referral.address2 ? `\n${referral.address2}` : ''}
 ${referral.city}, ${referral.state} ${referral.zip}
-${accessInfo}
+${accessInfo}${challengesStr}
 
+Funding: ${fundingLabel}
+${referral.fundingSource === 'hardship_waiver' && referral.waiverReason ? `Waiver Reason: ${referral.waiverReason}` : ''}
 Base Fee: $${referral.amount}.00
       `.trim(),
       location: `${referral.address1}, ${referral.city}, ${referral.state} ${referral.zip}`,
@@ -196,12 +212,15 @@ export async function createReferralTask(referral: AgencyReferral): Promise<stri
       ? `Access: ${referral.accessMethod} - ${referral.accessDetail || 'N/A'}`
       : 'Access: In-person';
 
+    const urgencyTag = referral.urgencyLevel === 'High' ? '🔴 HIGH URGENCY' : referral.urgencyLevel === 'Medium' ? '🟡 MEDIUM' : '';
     const taskDescription = `
 ${referral.confirmationNumber} | ${referral.agencyName}
-Client: ${referral.clientName}
+${urgencyTag ? urgencyTag + '\n' : ''}Client: ${referral.clientName}${referral.clientPhone ? ` | ${referral.clientPhone}` : ''}
+Household: ${referral.householdType || 'N/A'}
 Address: ${referral.address1}, ${referral.city}, ${referral.state} ${referral.zip}
 ${accessInfo}
 Pieces: ${manifest}
+${referral.deliveryChallenges && referral.deliveryChallenges.length > 0 ? `⚠ Challenges: ${referral.deliveryChallenges.join(', ')}` : ''}
     `.trim();
 
     // Create a reminder event as a task-like all-day event the day before

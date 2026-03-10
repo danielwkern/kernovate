@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useSearch } from "wouter";
-import { CheckCircle, XCircle, Loader2, Calendar, MapPin, Package, DollarSign } from "lucide-react";
+import { CheckCircle, XCircle, Loader2, Calendar, MapPin, Package, DollarSign, Users, AlertTriangle, FileText, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { apiRequest } from "@/lib/queryClient";
 import type { AgencyReferral } from "@shared/schema";
 
@@ -9,12 +10,15 @@ export default function ReferralSuccess() {
   const search = useSearch();
   const params = new URLSearchParams(search);
   const referralId = params.get("referral_id");
+  const fundingParam = params.get("funding_source");
   const isWaived = params.get("waived") === "true";
 
   const [isLoading, setIsLoading] = useState(true);
   const [isVerified, setIsVerified] = useState(false);
   const [referral, setReferral] = useState<AgencyReferral | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const skipPaymentVerification = isWaived || fundingParam === "agency_invoice" || fundingParam === "hardship_waiver";
 
   useEffect(() => {
     async function verifyOrLoad() {
@@ -25,7 +29,7 @@ export default function ReferralSuccess() {
       }
 
       try {
-        if (isWaived) {
+        if (skipPaymentVerification) {
           const response = await fetch(`/api/referral/${referralId}`);
           if (!response.ok) throw new Error("Failed to load referral");
           const data = await response.json();
@@ -51,7 +55,7 @@ export default function ReferralSuccess() {
     }
 
     verifyOrLoad();
-  }, [referralId, isWaived]);
+  }, [referralId, skipPaymentVerification]);
 
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr);
@@ -71,12 +75,81 @@ export default function ReferralSuccess() {
     return items;
   };
 
+  const getFundingMessage = (ref: AgencyReferral): string => {
+    switch (ref.fundingSource) {
+      case "agency_invoice":
+        return `Your agency will be invoiced for the $${ref.amount}.00 delivery fee`;
+      case "hardship_waiver":
+        return "Waiver request submitted for review";
+      case "credit_card":
+      default:
+        return `Payment confirmed. A confirmation has been sent to ${ref.agencyEmail}`;
+    }
+  };
+
+  const getFundingLabel = (source: string): string => {
+    switch (source) {
+      case "agency_invoice":
+        return "Agency Invoice";
+      case "hardship_waiver":
+        return "Hardship Waiver";
+      case "credit_card":
+      default:
+        return "Credit/Debit Card";
+    }
+  };
+
+  const getPaymentDisplay = (ref: AgencyReferral): { label: string; value: string } => {
+    switch (ref.fundingSource) {
+      case "agency_invoice":
+        return { label: "Invoice Amount", value: `$${ref.amount}.00` };
+      case "hardship_waiver":
+        return { label: "Fee", value: "Waived" };
+      case "credit_card":
+      default:
+        return { label: "Total Paid", value: `$${ref.amount}.00` };
+    }
+  };
+
+  const getHouseholdTypeLabel = (type: string): string => {
+    const labels: Record<string, string> = {
+      "family_with_children": "Family with Children",
+      "single_adult": "Single Adult",
+      "youth_under_24": "Youth (under 24)",
+      "veteran_household": "Veteran Household",
+      "dv_survivor": "DV Survivor",
+      "senior_62_plus": "Senior (62+)",
+      "other": "Other",
+    };
+    return labels[type] || type;
+  };
+
+  const getUrgencyLabel = (level: string): string => {
+    const labels: Record<string, string> = {
+      high: "High",
+      medium: "Medium",
+      low: "Low",
+    };
+    return labels[level] || level;
+  };
+
+  const getReasonLabel = (reason: string): string => {
+    const labels: Record<string, string> = {
+      reunification: "Reunification",
+      shelter_exit: "Shelter Exit",
+      medical_discharge: "Medical Discharge",
+      disaster_recovery: "Disaster Recovery",
+      other: "Other",
+    };
+    return labels[reason] || reason;
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
           <Loader2 className="w-12 h-12 text-primary animate-spin mx-auto mb-4" />
-          <p className="text-muted-foreground">{isWaived ? "Loading your referral..." : "Verifying your payment..."}</p>
+          <p className="text-muted-foreground">{skipPaymentVerification ? "Loading your referral..." : "Verifying your payment..."}</p>
         </div>
       </div>
     );
@@ -123,6 +196,7 @@ export default function ReferralSuccess() {
   }
 
   const items = getItemsList(referral);
+  const paymentDisplay = getPaymentDisplay(referral);
 
   return (
     <div className="min-h-screen bg-background">
@@ -140,10 +214,8 @@ export default function ReferralSuccess() {
             <CheckCircle className="w-10 h-10 text-white" />
           </div>
           <h1 className="text-3xl font-bold text-foreground mb-2">Referral Submitted!</h1>
-          <p className="text-muted-foreground">
-            {isWaived
-              ? `Your warehouse pickup has been scheduled. A confirmation will be sent to ${referral.agencyEmail}`
-              : `Payment confirmed. A confirmation has been sent to ${referral.agencyEmail}`}
+          <p className="text-muted-foreground" data-testid="text-funding-message">
+            {getFundingMessage(referral)}
           </p>
         </div>
 
@@ -170,6 +242,45 @@ export default function ReferralSuccess() {
                 {referral.clientName}
               </span>
             </div>
+
+            {referral.householdType && (
+              <div className="flex items-center gap-3 py-3 border-b border-border">
+                <Users className="w-5 h-5 text-muted-foreground" />
+                <div className="flex-1 flex items-center justify-between">
+                  <p className="text-sm text-muted-foreground">Household Type</p>
+                  <span className="font-medium text-foreground" data-testid="text-household-type">
+                    {getHouseholdTypeLabel(referral.householdType)}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {referral.urgencyLevel && (
+              <div className="flex items-center gap-3 py-3 border-b border-border">
+                <AlertTriangle className="w-5 h-5 text-muted-foreground" />
+                <div className="flex-1 flex items-center justify-between">
+                  <p className="text-sm text-muted-foreground">Urgency Level</p>
+                  <Badge
+                    variant={referral.urgencyLevel === "High" ? "destructive" : referral.urgencyLevel === "Medium" ? "secondary" : "outline"}
+                    data-testid="badge-urgency-level"
+                  >
+                    {getUrgencyLabel(referral.urgencyLevel)}
+                  </Badge>
+                </div>
+              </div>
+            )}
+
+            {referral.reasonForReferral && (
+              <div className="flex items-center gap-3 py-3 border-b border-border">
+                <FileText className="w-5 h-5 text-muted-foreground" />
+                <div className="flex-1 flex items-center justify-between">
+                  <p className="text-sm text-muted-foreground">Reason for Referral</p>
+                  <span className="font-medium text-foreground" data-testid="text-reason-for-referral">
+                    {getReasonLabel(referral.reasonForReferral)}
+                  </span>
+                </div>
+              </div>
+            )}
 
             <div className="flex items-start gap-3 py-3 border-b border-border">
               <Calendar className="w-5 h-5 text-muted-foreground mt-0.5" />
@@ -213,16 +324,54 @@ export default function ReferralSuccess() {
               </div>
             </div>
 
+            {referral.deliveryChallenges && referral.deliveryChallenges.length > 0 && (
+              <div className="flex items-start gap-3 py-3 border-b border-border">
+                <Truck className="w-5 h-5 text-muted-foreground mt-0.5" />
+                <div className="flex-1">
+                  <p className="text-sm text-muted-foreground">Delivery Challenges</p>
+                  <div className="flex flex-wrap gap-2 mt-1" data-testid="text-delivery-challenges">
+                    {referral.deliveryChallenges.map((challenge, idx) => (
+                      <Badge key={idx} variant="outline" className="no-default-active-elevate">
+                        {challenge}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center gap-3 py-3 border-b border-border">
+              <DollarSign className="w-5 h-5 text-muted-foreground" />
+              <div className="flex-1 flex items-center justify-between">
+                <p className="text-sm text-muted-foreground">Funding Source</p>
+                <span className="font-medium text-foreground" data-testid="text-funding-source">
+                  {getFundingLabel(referral.fundingSource)}
+                </span>
+              </div>
+            </div>
+
+            {referral.fundingSource === "hardship_waiver" && referral.waiverReason && (
+              <div className="flex items-start gap-3 py-3 border-b border-border">
+                <FileText className="w-5 h-5 text-muted-foreground mt-0.5" />
+                <div className="flex-1">
+                  <p className="text-sm text-muted-foreground">Waiver Reason</p>
+                  <p className="font-medium text-foreground" data-testid="text-waiver-reason">
+                    {referral.waiverReason}
+                  </p>
+                </div>
+              </div>
+            )}
+
             <div className="flex items-center gap-3 py-3">
               <DollarSign className="w-5 h-5 text-primary" />
               <div className="flex-1 flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">
-                    {isWaived ? "Fee" : "Total Paid"}
+                    {paymentDisplay.label}
                   </p>
                 </div>
                 <span className="text-2xl font-bold text-primary" data-testid="text-booking-total">
-                  {isWaived ? "Waived" : `$${referral.amount}.00`}
+                  {paymentDisplay.value}
                 </span>
               </div>
             </div>
@@ -237,6 +386,12 @@ export default function ReferralSuccess() {
               <li>Please pick up the items from our warehouse on the scheduled date</li>
             ) : (
               <li>Our team will deliver the items on the scheduled date</li>
+            )}
+            {referral.fundingSource === "agency_invoice" && (
+              <li>An invoice will be sent to your agency for the delivery fee</li>
+            )}
+            {referral.fundingSource === "hardship_waiver" && (
+              <li>Your waiver request will be reviewed by our team</li>
             )}
             <li>Add-ons will be billed separately after completion</li>
           </ul>

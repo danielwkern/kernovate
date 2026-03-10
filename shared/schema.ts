@@ -104,8 +104,13 @@ export const agencyReferrals = pgTable("agency_referrals", {
   agencyEmail: text("agency_email").notNull(),
   agencyPhone: text("agency_phone").notNull(),
 
+  // Referrer info
+  caseManagerName: text("case_manager_name").default("").notNull(),
+
   // Client delivery address
   clientName: text("client_name").notNull(),
+  clientPhone: text("client_phone").default("").notNull(),
+  householdType: text("household_type").default("").notNull(),
   address1: text("address1").notNull(),
   address2: text("address2"),
   city: text("city").notNull(),
@@ -127,11 +132,23 @@ export const agencyReferrals = pgTable("agency_referrals", {
   boxspringQueen: integer("boxspring_queen").default(0),
   boxspringKing: integer("boxspring_king").default(0),
 
-  // Ovate add-ons
+  // Ovate add-ons (reserved for future rollout)
   addonSmallMove: boolean("addon_small_move").default(false),
   addonEvictionRescue: boolean("addon_eviction_rescue").default(false),
   addonApplianceHookup: boolean("addon_appliance_hookup").default(false),
   addonBareBoneToolkit: boolean("addon_bare_bone_toolkit").default(false),
+
+  // Assessment & logistics
+  urgencyLevel: text("urgency_level").default("").notNull(),
+  reasonForReferral: text("reason_for_referral").default("").notNull(),
+  deliveryChallenges: text("delivery_challenges").array().default([]),
+  deliveryContactName: text("delivery_contact_name"),
+  neededByDate: text("needed_by_date"),
+  neededByReason: text("needed_by_reason"),
+
+  // Funding
+  fundingSource: text("funding_source").default("credit_card").notNull(),
+  waiverReason: text("waiver_reason"),
 
   // Schedule
   scheduledDate: text("scheduled_date").notNull(),
