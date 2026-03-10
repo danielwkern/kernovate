@@ -528,7 +528,7 @@ export default function ReferralPortal() {
                         <span className={`text-sm font-medium ${formData.fulfillmentType === "delivery" ? "text-primary" : "text-foreground"}`}>
                           Delivery
                         </span>
-                        <span className="text-xs text-muted-foreground text-center">We deliver to the client's home ($30 fee)</span>
+                        <span className="text-xs text-muted-foreground text-center">In town Delivery & Setup ($30 fee)</span>
                       </button>
                       <button
                         type="button"
