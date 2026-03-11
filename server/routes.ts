@@ -263,6 +263,16 @@ export async function registerRoutes(
       const input = api.pickup.submit.input.parse(req.body);
       const confirmationNumber = generateConfirmationNumber("KRN");
       const request = await storage.createPickupRequest({ ...input, confirmationNumber });
+
+      if (input.serviceType === "dropoff") {
+        sendPickupConfirmationEmail(request).catch(err =>
+          console.error("Failed to send drop-off confirmation email:", err)
+        );
+        createPickupCalendarEvent(request).catch(err =>
+          console.error("Failed to create drop-off calendar event:", err)
+        );
+      }
+
       res.status(201).json(request);
     } catch (err) {
       if (err instanceof z.ZodError) {
@@ -367,6 +377,7 @@ export async function registerRoutes(
       const pickupRequest = await storage.getPickupRequestById(id);
       if (!pickupRequest) return res.status(404).json({ message: "Pickup request not found" });
       if (pickupRequest.paymentStatus === "paid") return res.json({ verified: true, pickupRequest });
+      if (pickupRequest.paymentStatus === "waived") return res.json({ verified: true, pickupRequest });
       if (!pickupRequest.stripePaymentIntentId) return res.json({ verified: false, message: "No payment intent found" });
 
       const stripe = await getUncachableStripeClient();
@@ -552,6 +563,9 @@ export async function registerRoutes(
       const referral = await storage.getAgencyReferralById(id);
       if (!referral) return res.status(404).json({ message: "Referral not found" });
       if (referral.paymentStatus === "paid") return res.json({ verified: true, referral });
+      if (referral.paymentStatus === "pending_invoice" || referral.paymentStatus === "waiver_pending_review") {
+        return res.json({ verified: true, referral });
+      }
       if (!referral.stripePaymentIntentId) return res.json({ verified: false, message: "No payment intent found" });
 
       const stripe = await getUncachableStripeClient();

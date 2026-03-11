@@ -10,15 +10,11 @@ export default function ReferralSuccess() {
   const search = useSearch();
   const params = new URLSearchParams(search);
   const referralId = params.get("referral_id");
-  const fundingParam = params.get("funding_source");
-  const isWaived = params.get("waived") === "true";
 
   const [isLoading, setIsLoading] = useState(true);
   const [isVerified, setIsVerified] = useState(false);
   const [referral, setReferral] = useState<AgencyReferral | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  const skipPaymentVerification = isWaived || fundingParam === "agency_invoice" || fundingParam === "hardship_waiver";
 
   useEffect(() => {
     async function verifyOrLoad() {
@@ -29,22 +25,14 @@ export default function ReferralSuccess() {
       }
 
       try {
-        if (skipPaymentVerification) {
-          const response = await fetch(`/api/referral/${referralId}`);
-          if (!response.ok) throw new Error("Failed to load referral");
-          const data = await response.json();
-          setIsVerified(true);
-          setReferral(data);
-        } else {
-          const response = await apiRequest("POST", `/api/referral/${referralId}/verify-payment`);
-          const data = await response.json();
+        const response = await apiRequest("POST", `/api/referral/${referralId}/verify-payment`);
+        const data = await response.json();
 
-          if (data.verified && data.referral) {
-            setIsVerified(true);
-            setReferral(data.referral);
-          } else {
-            setError(data.message || "Payment verification failed");
-          }
+        if (data.verified && data.referral) {
+          setIsVerified(true);
+          setReferral(data.referral);
+        } else {
+          setError(data.message || "Submission verification failed");
         }
       } catch (err) {
         console.error("Error verifying:", err);
@@ -55,11 +43,11 @@ export default function ReferralSuccess() {
     }
 
     verifyOrLoad();
-  }, [referralId, skipPaymentVerification]);
+  }, [referralId]);
 
   const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr);
-    return date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+    const date = new Date(dateStr + "T12:00:00");
+    return date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
   };
 
   const getItemsList = (ref: AgencyReferral): string[] => {
@@ -149,7 +137,7 @@ export default function ReferralSuccess() {
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
           <Loader2 className="w-12 h-12 text-primary animate-spin mx-auto mb-4" />
-          <p className="text-muted-foreground">{skipPaymentVerification ? "Loading your referral..." : "Verifying your payment..."}</p>
+          <p className="text-muted-foreground">Confirming your referral...</p>
         </div>
       </div>
     );
@@ -171,9 +159,9 @@ export default function ReferralSuccess() {
             <div className="w-20 h-20 rounded-full bg-destructive flex items-center justify-center mx-auto mb-6 shadow-lg">
               <XCircle className="w-10 h-10 text-white" />
             </div>
-            <h1 className="text-3xl font-bold text-foreground mb-2">Payment Not Verified</h1>
+            <h1 className="text-3xl font-bold text-foreground mb-2">Submission Not Confirmed</h1>
             <p className="text-muted-foreground">
-              {error || "We couldn't verify your payment. Please try again or contact support."}
+              {error || "We couldn't confirm your referral. Please try again or contact support."}
             </p>
           </div>
 

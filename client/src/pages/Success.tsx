@@ -15,6 +15,8 @@ export default function Success() {
   const [pickupRequest, setPickupRequest] = useState<PickupRequest | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const isDropoff = pickupRequest?.serviceType === "dropoff";
+
   useEffect(() => {
     async function verifyPayment() {
       if (!pickupId) {
@@ -31,11 +33,11 @@ export default function Success() {
           setIsVerified(true);
           setPickupRequest(data.pickupRequest);
         } else {
-          setError(data.message || "Payment verification failed");
+          setError(data.message || "Booking verification failed");
         }
       } catch (err) {
-        console.error("Error verifying payment:", err);
-        setError("Failed to verify payment. Please contact support.");
+        console.error("Error verifying:", err);
+        setError("Failed to confirm booking. Please contact support.");
       } finally {
         setIsLoading(false);
       }
@@ -45,8 +47,8 @@ export default function Success() {
   }, [pickupId]);
 
   const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr);
-    return date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+    const date = new Date(dateStr + "T12:00:00");
+    return date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
   };
 
   const getItemsList = (request: PickupRequest): string[] => {
@@ -64,7 +66,7 @@ export default function Success() {
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
           <Loader2 className="w-12 h-12 text-primary animate-spin mx-auto mb-4" />
-          <p className="text-muted-foreground">Verifying your payment...</p>
+          <p className="text-muted-foreground">Confirming your booking...</p>
         </div>
       </div>
     );
@@ -86,9 +88,9 @@ export default function Success() {
             <div className="w-20 h-20 rounded-full bg-destructive flex items-center justify-center mx-auto mb-6 shadow-lg">
               <XCircle className="w-10 h-10 text-white" />
             </div>
-            <h1 className="text-3xl font-bold text-foreground mb-2">Payment Not Verified</h1>
+            <h1 className="text-3xl font-bold text-foreground mb-2">Booking Not Confirmed</h1>
             <p className="text-muted-foreground">
-              {error || "We couldn't verify your payment. Please try again or contact support."}
+              {error || "We couldn't confirm your booking. Please try again or contact support."}
             </p>
           </div>
 
@@ -110,6 +112,8 @@ export default function Success() {
     );
   }
 
+  const isDropoffConfirmed = pickupRequest.serviceType === "dropoff";
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card/80 backdrop-blur-sm">
@@ -125,9 +129,13 @@ export default function Success() {
           <div className="w-20 h-20 rounded-full bg-primary flex items-center justify-center mx-auto mb-6 shadow-lg">
             <CheckCircle className="w-10 h-10 text-white" />
           </div>
-          <h1 className="text-3xl font-bold text-foreground mb-2">Pickup Scheduled!</h1>
+          <h1 className="text-3xl font-bold text-foreground mb-2" data-testid="text-success-heading">
+            {isDropoffConfirmed ? "Drop-off Scheduled!" : "Pickup Scheduled!"}
+          </h1>
           <p className="text-muted-foreground">
-            Payment confirmed. A confirmation email has been sent to {pickupRequest.email}
+            {isDropoffConfirmed
+              ? `Drop-off confirmed — no payment required. A confirmation email has been sent to ${pickupRequest.email}.`
+              : `Payment confirmed. A confirmation email has been sent to ${pickupRequest.email}.`}
           </p>
         </div>
 
@@ -140,21 +148,21 @@ export default function Success() {
                 {pickupRequest.confirmationNumber}
               </span>
             </div>
-            
+
             <div className="flex items-start gap-3 py-3 border-b border-border">
               <Calendar className="w-5 h-5 text-muted-foreground mt-0.5" />
               <div className="flex-1">
-                <p className="text-sm text-muted-foreground">Date & Time</p>
+                <p className="text-sm text-muted-foreground">{isDropoffConfirmed ? "Drop-off Date & Time" : "Date & Time"}</p>
                 <p className="font-medium text-foreground" data-testid="text-booking-datetime">
                   {formatDate(pickupRequest.scheduledDate)}, {pickupRequest.scheduledTime}
                 </p>
               </div>
             </div>
-            
+
             <div className="flex items-start gap-3 py-3 border-b border-border">
               <MapPin className="w-5 h-5 text-muted-foreground mt-0.5" />
               <div className="flex-1">
-                <p className="text-sm text-muted-foreground">Pickup Address</p>
+                <p className="text-sm text-muted-foreground">{isDropoffConfirmed ? "Drop-off Location" : "Pickup Address"}</p>
                 <p className="font-medium text-foreground" data-testid="text-booking-address">
                   {pickupRequest.address1}
                   {pickupRequest.address2 && `, ${pickupRequest.address2}`}
@@ -163,7 +171,7 @@ export default function Success() {
                 </p>
               </div>
             </div>
-            
+
             <div className="flex items-start gap-3 py-3 border-b border-border">
               <Package className="w-5 h-5 text-muted-foreground mt-0.5" />
               <div className="flex-1">
@@ -180,15 +188,15 @@ export default function Success() {
                 </div>
               </div>
             </div>
-            
+
             <div className="flex items-center gap-3 py-3">
               <DollarSign className="w-5 h-5 text-primary" />
               <div className="flex-1 flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground">Total Paid</p>
+                  <p className="text-sm text-muted-foreground">{isDropoffConfirmed ? "Fee" : "Total Paid"}</p>
                 </div>
                 <span className="text-2xl font-bold text-primary" data-testid="text-booking-total">
-                  ${pickupRequest.amount}.00
+                  {isDropoffConfirmed ? "Free" : `$${pickupRequest.amount}.00`}
                 </span>
               </div>
             </div>
@@ -199,8 +207,17 @@ export default function Success() {
           <h3 className="font-medium text-foreground mb-2">What's Next?</h3>
           <ul className="text-sm text-muted-foreground space-y-1">
             <li>• You'll receive a confirmation email shortly</li>
-            <li>• Place your items outside by your scheduled pickup time</li>
-            <li>• Our team will collect the items and recycle them responsibly</li>
+            {isDropoffConfirmed ? (
+              <>
+                <li>• Bring your items to our warehouse at the scheduled time</li>
+                <li>• We'll handle recycling your materials responsibly — at no charge</li>
+              </>
+            ) : (
+              <>
+                <li>• Place your items outside by your scheduled pickup time</li>
+                <li>• Our team will collect and recycle them responsibly</li>
+              </>
+            )}
           </ul>
         </div>
 
