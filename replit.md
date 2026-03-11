@@ -138,7 +138,15 @@ shared/           # Shared code between client/server
 - `@stripe/stripe-js` / `@stripe/react-stripe-js` - Frontend Stripe Payment Element
 - `googleapis` - Gmail and Google Calendar API integration
 
+### Authentication
+- **Replit Auth (OIDC)**: Admin dashboard and all admin API endpoints are protected via Replit's OpenID Connect authentication. Uses `passport` with `openid-client` strategy, PostgreSQL-backed sessions via `connect-pg-simple`.
+- Auth module files: `server/replit_integrations/auth/` (replitAuth.ts, storage.ts, routes.ts, index.ts)
+- Schema: `shared/models/auth.ts` (users, sessions tables — mandatory, do not drop)
+- Client hook: `client/src/hooks/use-auth.ts` (useAuth hook for auth state)
+- Auth routes: `/api/login`, `/api/logout`, `/api/callback`, `/api/auth/user`
+- The `isAuthenticated` middleware protects: all GET/PATCH/DELETE on `/api/pickup`, `/api/referral`, `/api/inventory`, `/api/warehouse-intake`, `/api/calendar/unified`, `/api/slots/block*`, `/api/agency` (list/create). Public-facing create/payment flows remain unauthenticated.
+- Valid status values for pickups and referrals: `upcoming`, `completed`, `cancelled`, `delivered`
+
 ### Security Notes
-- Admin dashboard (`/admin`) and status-update APIs are currently exposed without authentication. Add access controls before production use.
 - Payment verification happens server-side before showing confirmation to prevent spoofing.
 - Stripe webhook signature verification ensures only legitimate events are processed.

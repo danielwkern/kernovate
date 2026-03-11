@@ -11,6 +11,7 @@ import {
 } from "./stripeClient";
 import { sendPickupConfirmationEmail, sendReferralConfirmationEmail } from "./emailService";
 import { createPickupCalendarEvent, createReferralCalendarEvent, createReferralTask } from "./calendarService";
+import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 
 function generateAvailableSlots() {
   const slots = [];
@@ -65,6 +66,9 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express,
 ): Promise<Server> {
+
+  await setupAuth(app);
+  registerAuthRoutes(app);
 
   // ==========================================
   // CONTACT
@@ -252,7 +256,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get(api.pickup.list.path, async (req, res) => {
+  app.get(api.pickup.list.path, isAuthenticated, async (req, res) => {
     try {
       const requests = await storage.getPickupRequests();
       res.json(requests);
@@ -262,7 +266,7 @@ export async function registerRoutes(
     }
   });
 
-  app.patch("/api/pickup/:id/status", async (req, res) => {
+  app.patch("/api/pickup/:id/status", isAuthenticated, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const { status } = api.pickup.updateStatus.input.parse(req.body);
@@ -277,7 +281,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/pickup/:id", async (req, res) => {
+  app.get("/api/pickup/:id", isAuthenticated, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const pickupRequest = await storage.getPickupRequestById(id);
@@ -382,7 +386,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get(api.agency.list.path, async (req, res) => {
+  app.get(api.agency.list.path, isAuthenticated, async (req, res) => {
     try {
       const agencyList = await storage.getAgencies();
       res.json(agencyList);
@@ -392,7 +396,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post(api.agency.create.path, async (req, res) => {
+  app.post(api.agency.create.path, isAuthenticated, async (req, res) => {
     try {
       const input = insertAgencySchema.parse(req.body);
       const agency = await storage.createAgency({ ...input, email: input.email.toLowerCase() });
@@ -449,7 +453,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get(api.referral.list.path, async (req, res) => {
+  app.get(api.referral.list.path, isAuthenticated, async (req, res) => {
     try {
       const referrals = await storage.getAgencyReferrals();
       res.json(referrals);
@@ -459,7 +463,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/referral/:id", async (req, res) => {
+  app.get("/api/referral/:id", isAuthenticated, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const referral = await storage.getAgencyReferralById(id);
@@ -471,7 +475,7 @@ export async function registerRoutes(
     }
   });
 
-  app.patch("/api/referral/:id/status", async (req, res) => {
+  app.patch("/api/referral/:id/status", isAuthenticated, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const { status } = api.referral.updateStatus.input.parse(req.body);
@@ -563,7 +567,7 @@ export async function registerRoutes(
   // ==========================================
   // INVENTORY ENDPOINTS
   // ==========================================
-  app.get(api.inventory.list.path, async (req, res) => {
+  app.get(api.inventory.list.path, isAuthenticated, async (req, res) => {
     try {
       const items = await storage.getInventoryItems();
       res.json(items);
@@ -573,7 +577,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post(api.inventory.adjust.path, async (req, res) => {
+  app.post(api.inventory.adjust.path, isAuthenticated, async (req, res) => {
     try {
       const { itemType, size, condition, delta } = z.object({
         itemType: z.string(),
@@ -605,7 +609,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post(api.slots.block.path, async (req, res) => {
+  app.post(api.slots.block.path, isAuthenticated, async (req, res) => {
     try {
       const input = insertBlockedSlotSchema.parse(req.body);
       const slot = await storage.createBlockedSlot(input);
@@ -619,7 +623,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/slots/block-day", async (req, res) => {
+  app.post("/api/slots/block-day", isAuthenticated, async (req, res) => {
     try {
       const { date, reason } = z.object({
         date: z.string(),
@@ -667,7 +671,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/slots/block-recurring", async (req, res) => {
+  app.post("/api/slots/block-recurring", isAuthenticated, async (req, res) => {
     try {
       const { dayOfWeek, reason, startDate, endDate } = z.object({
         dayOfWeek: z.number().min(0).max(6),
@@ -695,7 +699,7 @@ export async function registerRoutes(
     }
   });
 
-  app.delete("/api/slots/block/:id", async (req, res) => {
+  app.delete("/api/slots/block/:id", isAuthenticated, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const deleted = await storage.deleteBlockedSlot(id);
@@ -710,7 +714,7 @@ export async function registerRoutes(
   // ==========================================
   // WAREHOUSE INTAKE ENDPOINTS
   // ==========================================
-  app.post(api.warehouseIntake.submit.path, async (req, res) => {
+  app.post(api.warehouseIntake.submit.path, isAuthenticated, async (req, res) => {
     try {
       const input = api.warehouseIntake.submit.input.parse(req.body);
 
@@ -778,7 +782,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get(api.warehouseIntake.list.path, async (req, res) => {
+  app.get(api.warehouseIntake.list.path, isAuthenticated, async (req, res) => {
     try {
       const intakes = await storage.getWarehouseIntakes();
       res.json(intakes);
@@ -791,7 +795,7 @@ export async function registerRoutes(
   // ==========================================
   // UNIFIED CALENDAR ENDPOINT
   // ==========================================
-  app.get("/api/calendar/unified", async (req, res) => {
+  app.get("/api/calendar/unified", isAuthenticated, async (req, res) => {
     try {
       const [pickups, referrals] = await Promise.all([
         storage.getPickupRequests(),

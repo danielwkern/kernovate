@@ -75,7 +75,7 @@ export const api = {
     updateStatus: {
       method: 'PATCH' as const,
       path: '/api/pickup/:id/status',
-      input: z.object({ status: z.enum(['upcoming', 'completed', 'cancelled']) }),
+      input: z.object({ status: z.enum(['upcoming', 'completed', 'cancelled', 'delivered']) }),
       responses: {
         200: z.custom<typeof pickupRequests.$inferSelect>(),
         404: errorSchemas.notFound,
@@ -108,7 +108,7 @@ export const api = {
     updateStatus: {
       method: 'PATCH' as const,
       path: '/api/referral/:id/status',
-      input: z.object({ status: z.enum(['upcoming', 'completed', 'cancelled']) }),
+      input: z.object({ status: z.enum(['upcoming', 'completed', 'cancelled', 'delivered']) }),
     },
   },
   agency: {

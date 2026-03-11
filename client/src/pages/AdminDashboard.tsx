@@ -1,6 +1,8 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
@@ -182,6 +184,13 @@ function StatusBadge({ status }: { status: string }) {
         <Badge variant="outline" className="bg-red-100 text-red-700 border-red-200 no-default-hover-elevate no-default-active-elevate">
           <XCircle className="w-3 h-3 mr-1" />
           Cancelled
+        </Badge>
+      );
+    case "delivered":
+      return (
+        <Badge variant="outline" className="bg-purple-100 text-purple-700 border-purple-200 no-default-hover-elevate no-default-active-elevate">
+          <Truck className="w-3 h-3 mr-1" />
+          Delivered
         </Badge>
       );
     default:
@@ -1298,7 +1307,7 @@ function ReferralsTab() {
     return matchesSearch && matchesStatus;
   });
 
-  const handleStatusUpdate = async (id: number, status: "completed" | "cancelled") => {
+  const handleStatusUpdate = async (id: number, status: "completed" | "cancelled" | "delivered") => {
     await updateStatus.mutateAsync({ id, status });
     if (selectedReferral && selectedReferral.id === id) {
       setSelectedReferral({ ...selectedReferral, status });
@@ -1328,7 +1337,7 @@ function ReferralsTab() {
             />
           </div>
           <div className="flex flex-wrap gap-2">
-            {(["all", "upcoming", "completed", "cancelled"] as const).map((s) => (
+            {(["all", "upcoming", "completed", "cancelled", "delivered"] as const).map((s) => (
               <Button
                 key={s}
                 variant={statusFilter === s ? "default" : "outline"}
@@ -1504,6 +1513,15 @@ function ReferralsTab() {
             <div className="p-5 border-t border-slate-200 flex gap-3 flex-wrap">
               {selectedReferral.status === "upcoming" && (
                 <>
+                  <Button
+                    className="flex-1 bg-blue-600 text-white border-blue-600"
+                    onClick={() => handleStatusUpdate(selectedReferral.id, "delivered")}
+                    disabled={updateStatus.isPending}
+                    data-testid="button-mark-referral-delivered"
+                  >
+                    {updateStatus.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Truck className="w-4 h-4 mr-2" />}
+                    Mark Delivered
+                  </Button>
                   <Button
                     className="flex-1 bg-green-600 text-white border-green-600"
                     onClick={() => handleStatusUpdate(selectedReferral.id, "completed")}
@@ -2026,12 +2044,33 @@ const tabs: { key: TabKey; label: string; icon: typeof Calendar }[] = [
 
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState<TabKey>("calendar");
+  const { user, isLoading: authLoading, isAuthenticated: isAuthed } = useAuth();
+  const { toast } = useToast();
   const today = new Date().toLocaleDateString("en-US", {
     weekday: "long",
     year: "numeric",
     month: "long",
     day: "numeric",
   });
+
+  useEffect(() => {
+    if (!authLoading && !isAuthed) {
+      toast({ title: "Unauthorized", description: "Please log in to access the admin dashboard.", variant: "destructive" });
+      setTimeout(() => { window.location.href = "/api/login"; }, 500);
+    }
+  }, [isAuthed, authLoading]);
+
+  if (authLoading) {
+    return (
+      <div className="fixed inset-0 z-[100] bg-slate-900 flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-white animate-spin" />
+      </div>
+    );
+  }
+
+  if (!isAuthed) {
+    return null;
+  }
 
   return (
     <div className="fixed inset-0 z-[100] bg-slate-900 flex flex-col overflow-hidden">
@@ -2048,6 +2087,18 @@ export default function AdminDashboard() {
             </h1>
             <p className="text-xs text-white/50" data-testid="text-current-date">{today}</p>
           </div>
+        </div>
+        <div className="flex items-center gap-2">
+          {user && (
+            <span className="text-xs text-white/60" data-testid="text-admin-user">
+              {user.firstName || user.email}
+            </span>
+          )}
+          <a href="/api/logout" data-testid="link-logout">
+            <Button variant="ghost" size="sm" className="text-white/60 hover:text-white text-xs">
+              Log out
+            </Button>
+          </a>
         </div>
       </header>
 
