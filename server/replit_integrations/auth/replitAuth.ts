@@ -131,11 +131,21 @@ export async function setupAuth(app: Express) {
   });
 }
 
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "")
+  .split(",")
+  .map((e) => e.trim().toLowerCase())
+  .filter(Boolean);
+
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
   const user = req.user as any;
 
   if (!req.isAuthenticated() || !user.expires_at) {
     return res.status(401).json({ message: "Unauthorized" });
+  }
+
+  const email = user.claims?.email?.toLowerCase();
+  if (ADMIN_EMAILS.length === 0 || !email || !ADMIN_EMAILS.includes(email)) {
+    return res.status(403).json({ message: "Forbidden: not an authorized admin" });
   }
 
   const now = Math.floor(Date.now() / 1000);

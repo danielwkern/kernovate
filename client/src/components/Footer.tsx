@@ -51,7 +51,7 @@ export function Footer() {
         <div className="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-primary-foreground/60">
           <p>© {currentYear} Kernovate. All rights reserved. | Kernovate is a 501(c)(3) nonprofit organization.</p>
           <div className="flex gap-6">
-            <a href="#" className="hover:text-white">Privacy Policy</a>
+            <Link href="/privacy" className="hover:text-white">Privacy Policy</Link>
             <a href="#" className="hover:text-white">Terms of Service</a>
           </div>
         </div>

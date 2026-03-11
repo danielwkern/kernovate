@@ -10,6 +10,10 @@ async function fetchUser(): Promise<User | null> {
     return null;
   }
 
+  if (response.status === 403) {
+    return null;
+  }
+
   if (!response.ok) {
     throw new Error(`${response.status}: ${response.statusText}`);
   }

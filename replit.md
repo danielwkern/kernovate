@@ -140,6 +140,7 @@ shared/           # Shared code between client/server
 
 ### Authentication
 - **Replit Auth (OIDC)**: Admin dashboard and all admin API endpoints are protected via Replit's OpenID Connect authentication. Uses `passport` with `openid-client` strategy, PostgreSQL-backed sessions via `connect-pg-simple`.
+- **Admin allowlist**: `ADMIN_EMAILS` env var (comma-separated) restricts admin access to specific email addresses. Non-allowlisted users get 403 Forbidden even if authenticated. Currently set to `danielwkern@gmail.com`.
 - Auth module files: `server/replit_integrations/auth/` (replitAuth.ts, storage.ts, routes.ts, index.ts)
 - Schema: `shared/models/auth.ts` (users, sessions tables — mandatory, do not drop)
 - Client hook: `client/src/hooks/use-auth.ts` (useAuth hook for auth state)
@@ -147,6 +148,17 @@ shared/           # Shared code between client/server
 - The `isAuthenticated` middleware protects: all GET/PATCH/DELETE on `/api/pickup`, `/api/referral`, `/api/inventory`, `/api/warehouse-intake`, `/api/calendar/unified`, `/api/slots/block*`, `/api/agency` (list/create). Public-facing create/payment flows remain unauthenticated.
 - Valid status values for pickups and referrals: `upcoming`, `completed`, `cancelled`, `delivered`
 
+### Rate Limiting
+- `express-rate-limit` applied to all public POST endpoints
+- Form submissions (contact, pickup, referral): 10 requests per 15-minute window per IP
+- Payment endpoints (create-payment-intent, verify-payment): 20 requests per 15-minute window per IP
+
 ### Security Notes
 - Payment verification happens server-side before showing confirmation to prevent spoofing.
 - Stripe webhook signature verification ensures only legitimate events are processed.
+- Session cookies use `httpOnly`, `secure`, and `sameSite: "lax"` settings.
+
+### Privacy
+- Privacy Policy page at `/privacy` (client/src/pages/PrivacyPolicy.tsx)
+- Covers data collection, protection, and Illinois consumer privacy rights
+- Linked from the site-wide footer

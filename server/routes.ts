@@ -5,6 +5,7 @@ import { api } from "@shared/routes";
 import { insertAgencySchema, insertBlockedSlotSchema, type BlockedSlot } from "@shared/schema";
 import { calculateWeightFromCounts, lbsToTons } from "@shared/weights";
 import { z } from "zod";
+import rateLimit from "express-rate-limit";
 import {
   getUncachableStripeClient,
   getStripePublishableKey,
@@ -12,6 +13,22 @@ import {
 import { sendPickupConfirmationEmail, sendReferralConfirmationEmail } from "./emailService";
 import { createPickupCalendarEvent, createReferralCalendarEvent, createReferralTask } from "./calendarService";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
+
+const formLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many submissions. Please try again in 15 minutes." },
+});
+
+const paymentLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many payment attempts. Please try again later." },
+});
 
 function generateAvailableSlots() {
   const slots = [];
@@ -73,7 +90,7 @@ export async function registerRoutes(
   // ==========================================
   // CONTACT
   // ==========================================
-  app.post(api.contact.submit.path, async (req, res) => {
+  app.post(api.contact.submit.path, formLimiter, async (req, res) => {
     try {
       const input = api.contact.submit.input.parse(req.body);
       const message = await storage.createContactMessage(input);
@@ -241,7 +258,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post(api.pickup.submit.path, async (req, res) => {
+  app.post(api.pickup.submit.path, formLimiter, async (req, res) => {
     try {
       const input = api.pickup.submit.input.parse(req.body);
       const confirmationNumber = generateConfirmationNumber("KRN");
@@ -306,7 +323,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/pickup/:id/create-payment-intent", async (req, res) => {
+  app.post("/api/pickup/:id/create-payment-intent", paymentLimiter, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const pickupRequest = await storage.getPickupRequestById(id);
@@ -344,7 +361,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/pickup/:id/verify-payment", async (req, res) => {
+  app.post("/api/pickup/:id/verify-payment", paymentLimiter, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const pickupRequest = await storage.getPickupRequestById(id);
@@ -413,7 +430,7 @@ export async function registerRoutes(
   // ==========================================
   // AGENCY REFERRAL ENDPOINTS
   // ==========================================
-  app.post(api.referral.submit.path, async (req, res) => {
+  app.post(api.referral.submit.path, formLimiter, async (req, res) => {
     try {
       const input = api.referral.submit.input.parse(req.body);
       const confirmationNumber = generateConfirmationNumber("REF");
@@ -491,7 +508,7 @@ export async function registerRoutes(
   });
 
   // Referral payment
-  app.post("/api/referral/:id/create-payment-intent", async (req, res) => {
+  app.post("/api/referral/:id/create-payment-intent", paymentLimiter, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const referral = await storage.getAgencyReferralById(id);
@@ -529,7 +546,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/referral/:id/verify-payment", async (req, res) => {
+  app.post("/api/referral/:id/verify-payment", paymentLimiter, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const referral = await storage.getAgencyReferralById(id);
