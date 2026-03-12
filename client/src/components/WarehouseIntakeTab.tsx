@@ -1,0 +1,841 @@
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Loader2, Trash2, Printer, Warehouse, ClipboardList, Scale, RotateCcw, CheckCircle, Scan } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import JsBarcode from "jsbarcode";
+import type { WarehouseIntake } from "@shared/schema";
+
+// ─── Constants ────────────────────────────────────────────────────────────────
+
+type ItemSize = "Twin" | "Full" | "Queen" | "King";
+type ItemType = "mattress" | "boxspring";
+type ItemDest = "recycle" | "beds";
+
+const WEIGHTS: Record<ItemSize, number> = { Twin: 45, Full: 55, Queen: 65, King: 75 };
+
+const SIZES: { label: string; value: ItemSize; short: string }[] = [
+  { label: "Twin", value: "Twin", short: "T" },
+  { label: "Full", value: "Full", short: "F" },
+  { label: "Queen", value: "Queen", short: "Q" },
+  { label: "King", value: "King", short: "K" },
+];
+
+const TYPES: { label: string; value: ItemType; short: string }[] = [
+  { label: "Mattress", value: "mattress", short: "Matt" },
+  { label: "Box Spring", value: "boxspring", short: "Box" },
+];
+
+const INTAKE_SOURCES = [
+  { value: "sleep_number", label: "Sleep Number" },
+  { value: "tempur_pedic", label: "Tempur-Pedic" },
+  { value: "mattress_firm", label: "Mattress Firm" },
+  { value: "ashley_furniture", label: "Ashley Furniture" },
+  { value: "walk_in", label: "Walk-in Drop-off" },
+  { value: "beds_return", label: "BEDS Return" },
+  { value: "other", label: "Other" },
+];
+
+function getSourceLabel(val: string) {
+  return INTAKE_SOURCES.find(s => s.value === val)?.label ?? val;
+}
+
+// ─── Unique ID generator ──────────────────────────────────────────────────────
+
+let _counter = 0;
+function uid() {
+  return `${Date.now().toString(36)}-${(++_counter).toString(36)}`;
+}
+
+function genTrackingId(size: ItemSize, type: ItemType, dest: ItemDest) {
+  const prefix = dest === "beds" ? "BEDS" : "REC";
+  const s = size[0];
+  const t = type === "mattress" ? "M" : "BS";
+  const ts = Date.now().toString(36).toUpperCase().slice(-5);
+  return `KW-${prefix}-${s}${t}-${ts}`;
+}
+
+// ─── Beep utility ─────────────────────────────────────────────────────────────
+
+function beep(freq = 880, durationMs = 120) {
+  try {
+    const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = "square";
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + durationMs / 1000);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + durationMs / 1000);
+    osc.onended = () => ctx.close();
+  } catch {}
+}
+
+// ─── Session item type ────────────────────────────────────────────────────────
+
+interface SessionItem {
+  localId: string;
+  size: ItemSize;
+  type: ItemType;
+  dest: ItemDest;
+  weight: number;
+  trackingId: string;
+  scannedCode?: string;
+}
+
+// ─── BarcodeLabel print component (renders to SVG via JsBarcode) ──────────────
+
+function BarcodeLabel({ item }: { item: SessionItem }) {
+  const svgRef = useRef<SVGSVGElement>(null);
+  const today = new Date().toLocaleDateString("en-US", {
+    timeZone: "America/Chicago",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+
+  useEffect(() => {
+    if (svgRef.current) {
+      try {
+        JsBarcode(svgRef.current, item.trackingId, {
+          format: "CODE128",
+          width: 2,
+          height: 50,
+          displayValue: false,
+          margin: 0,
+        });
+      } catch {}
+    }
+  }, [item.trackingId]);
+
+  const typeLabel = item.type === "mattress" ? "Mattress" : "Box Spring";
+  const destLabel = item.dest === "beds" ? "BEDS Program" : "Recycle";
+  const destColor = item.dest === "beds" ? "#1B2A4A" : "#FF6B35";
+
+  return (
+    <div className="label-page" style={{ pageBreakAfter: "always" }}>
+      <div style={{ fontFamily: "Arial, sans-serif", padding: "8px 12px", width: "100%", boxSizing: "border-box" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
+          <span style={{ fontSize: "11px", fontWeight: "bold", color: "#2F6F4E" }}>KERNOVATE</span>
+          <span style={{ fontSize: "9px", color: "#666" }}>McLean County, IL</span>
+        </div>
+        <div style={{ borderTop: "1px solid #ccc", paddingTop: "6px", marginBottom: "6px" }}>
+          <div style={{ fontSize: "22px", fontWeight: "bold", color: "#1B2A4A" }}>
+            {item.size} {typeLabel}
+          </div>
+          <div style={{ fontSize: "12px", marginTop: "2px" }}>
+            <span style={{
+              display: "inline-block",
+              background: destColor,
+              color: "#fff",
+              padding: "2px 8px",
+              borderRadius: "3px",
+              fontWeight: "bold",
+              fontSize: "11px",
+            }}>
+              {destLabel}
+            </span>
+          </div>
+        </div>
+        <div style={{ textAlign: "center", marginBottom: "4px" }}>
+          <svg ref={svgRef} style={{ width: "100%", maxWidth: "240px" }} />
+        </div>
+        <div style={{ textAlign: "center" }}>
+          <span style={{ fontFamily: "monospace", fontSize: "9px", color: "#444", letterSpacing: "0.5px" }}>
+            {item.trackingId}
+          </span>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: "6px", fontSize: "9px", color: "#888", borderTop: "1px solid #eee", paddingTop: "4px" }}>
+          <span>{today}</span>
+          <span>{item.weight} lbs</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Main component ───────────────────────────────────────────────────────────
+
+export default function WarehouseIntakeTab() {
+  const { toast } = useToast();
+
+  // session state
+  const [source, setSource] = useState("");
+  const [customSource, setCustomSource] = useState("");
+  const [loggedBy, setLoggedBy] = useState("");
+  const [notes, setNotes] = useState("");
+  const [sourceError, setSourceError] = useState(false);
+
+  // 3-tap drilldown
+  const [drillStep, setDrillStep] = useState<"size" | "type" | "dest">("size");
+  const [pendingSize, setPendingSize] = useState<ItemSize | null>(null);
+  const [pendingType, setPendingType] = useState<ItemType | null>(null);
+
+  // session items
+  const [sessionItems, setSessionItems] = useState<SessionItem[]>([]);
+
+  // scan feedback
+  const [scanning, setScanning] = useState(false);
+  const [flashGreen, setFlashGreen] = useState(false);
+
+  // print mode
+  const [printItems, setPrintItems] = useState<SessionItem[]>([]);
+  const printTriggerRef = useRef(false);
+
+  // barcode scanner buffer
+  const scanBuffer = useRef("");
+  const scanTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastKeyTime = useRef(0);
+
+  const { data: intakes = [], isLoading } = useQuery<WarehouseIntake[]>({
+    queryKey: ["/api/warehouse-intake"],
+  });
+
+  // ── Inventory adjust call ──────────────────────────────────────────────────
+  const adjustInventory = useCallback(async (
+    itemType: string,
+    size: string,
+    condition: "rehome_ready" | "to_recycle",
+    delta: number
+  ) => {
+    await apiRequest("POST", "/api/inventory/adjust", { itemType, size: size.toLowerCase(), condition, delta });
+  }, []);
+
+  // ── Process batch mutation ────────────────────────────────────────────────
+  const submitMutation = useMutation({
+    mutationFn: async () => {
+      if (!source) throw new Error("SELECT_SOURCE");
+      if (sessionItems.length === 0) throw new Error("NO_ITEMS");
+
+      // Tally counts per size/type for warehouse intake log
+      const counts: Record<string, number> = {
+        mattressTwin: 0, mattressFull: 0, mattressQueen: 0, mattressKing: 0,
+        boxspringTwin: 0, boxspringFull: 0, boxspringQueen: 0, boxspringKing: 0,
+      };
+
+      for (const item of sessionItems) {
+        const key = `${item.type}${item.size}` as keyof typeof counts;
+        counts[key] = (counts[key] ?? 0) + 1;
+      }
+
+      const totalWeight = sessionItems.reduce((s, i) => s + i.weight, 0);
+
+      // POST warehouse intake (server syncs all items to to_recycle)
+      await apiRequest("POST", "/api/warehouse-intake", {
+        source,
+        customSource: source === "other" ? customSource : null,
+        loggedBy: loggedBy || null,
+        notes: notes || null,
+        totalWeight,
+        status: "completed",
+        ...counts,
+      });
+
+      // Re-route BEDS items: add to rehome_ready, subtract from to_recycle
+      const bedsItems = sessionItems.filter(i => i.dest === "beds");
+      const bedsBySizeType = bedsItems.reduce<Record<string, { type: ItemType; size: string; count: number }>>(
+        (acc, item) => {
+          const key = `${item.type}-${item.size.toLowerCase()}`;
+          if (!acc[key]) acc[key] = { type: item.type, size: item.size.toLowerCase(), count: 0 };
+          acc[key].count++;
+          return acc;
+        }, {}
+      );
+
+      for (const { type, size, count } of Object.values(bedsBySizeType)) {
+        await adjustInventory(type, size, "rehome_ready", count);
+        await adjustInventory(type, size, "to_recycle", -count);
+      }
+
+      return sessionItems;
+    },
+    onSuccess: (processedItems) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/warehouse-intake"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/inventory"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/impact-stats"] });
+
+      const bedsForPrint = processedItems.filter(i => i.dest === "beds");
+      if (bedsForPrint.length > 0) {
+        setPrintItems(bedsForPrint);
+        printTriggerRef.current = true;
+      }
+
+      toast({
+        title: "Batch processed",
+        description: `${processedItems.length} item${processedItems.length !== 1 ? "s" : ""} saved to inventory.`,
+      });
+      resetSession();
+    },
+    onError: (err: any) => {
+      const msg = err?.message ?? "";
+      if (msg === "SELECT_SOURCE") {
+        setSourceError(true);
+        toast({ title: "Source required", description: "Please select a source before processing.", variant: "destructive" });
+      } else if (msg === "NO_ITEMS") {
+        toast({ title: "No items", description: "Add at least one item to the session.", variant: "destructive" });
+      } else {
+        toast({ title: "Error", description: "Failed to process batch. Please try again.", variant: "destructive" });
+      }
+    },
+  });
+
+  // ── Print trigger after React re-render with print items ──────────────────
+  useEffect(() => {
+    if (printTriggerRef.current && printItems.length > 0) {
+      printTriggerRef.current = false;
+      // Small delay so SVGs render before printing
+      setTimeout(() => window.print(), 400);
+    }
+  }, [printItems]);
+
+  // ── Add item to session ───────────────────────────────────────────────────
+  const addItem = useCallback((size: ItemSize, type: ItemType, dest: ItemDest, scannedCode?: string) => {
+    const item: SessionItem = {
+      localId: uid(),
+      size,
+      type,
+      dest,
+      weight: WEIGHTS[size],
+      trackingId: genTrackingId(size, type, dest),
+      scannedCode,
+    };
+    setSessionItems(prev => [...prev, item]);
+    beep();
+    setFlashGreen(true);
+    setTimeout(() => setFlashGreen(false), 600);
+  }, []);
+
+  // ── 3-tap drilldown handlers ──────────────────────────────────────────────
+  const handleSizeSelect = (size: ItemSize) => {
+    setPendingSize(size);
+    setDrillStep("type");
+  };
+
+  const handleTypeSelect = (type: ItemType) => {
+    setPendingType(type);
+    setDrillStep("dest");
+  };
+
+  const handleDestSelect = (dest: ItemDest) => {
+    if (pendingSize && pendingType) {
+      addItem(pendingSize, pendingType, dest);
+    }
+    resetDrill();
+  };
+
+  const resetDrill = () => {
+    setDrillStep("size");
+    setPendingSize(null);
+    setPendingType(null);
+  };
+
+  const resetSession = () => {
+    setSource("");
+    setCustomSource("");
+    setLoggedBy("");
+    setNotes("");
+    setSessionItems([]);
+    setSourceError(false);
+    resetDrill();
+  };
+
+  const removeItem = (localId: string) => {
+    setSessionItems(prev => prev.filter(i => i.localId !== localId));
+  };
+
+  // ── Barcode scanner listener ──────────────────────────────────────────────
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Ignore if user is typing in a text field
+      const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+
+      const now = Date.now();
+      const timeSinceLast = now - lastKeyTime.current;
+      lastKeyTime.current = now;
+
+      if (e.key === "Enter") {
+        const code = scanBuffer.current.trim();
+        scanBuffer.current = "";
+        if (scanTimeout.current) clearTimeout(scanTimeout.current);
+
+        if (code.length >= 4) {
+          // Try to parse structured barcode: KW-TWIN-MATTRESS-BEDS etc.
+          parseScan(code);
+        }
+        return;
+      }
+
+      // Fast typing = scanner (< 50ms between chars). Accumulate.
+      if (timeSinceLast < 80 || scanBuffer.current.length > 0) {
+        if (e.key.length === 1) {
+          scanBuffer.current += e.key;
+        }
+        if (scanTimeout.current) clearTimeout(scanTimeout.current);
+        scanTimeout.current = setTimeout(() => {
+          // Stale buffer — scanner stopped mid-code; clear it
+          scanBuffer.current = "";
+        }, 300);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  const parseScan = useCallback((code: string) => {
+    // Expected format: KW-{DEST}-{SIZE_INITIAL}{TYPE_INITIAL}-{TS}
+    // e.g. KW-BEDS-QM-X3F2A  or  KW-REC-TBS-Y2Z1B
+    // Also accept free-form: will just log as "scanned" and prompt type selection
+    const upper = code.toUpperCase();
+    const sizeMap: Record<string, ItemSize> = { T: "Twin", F: "Full", Q: "Queen", K: "King" };
+    const typeMap: Record<string, ItemType> = { M: "mattress", BS: "boxspring" };
+
+    // Try structured parse
+    const match = upper.match(/^KW-(BEDS|REC)-([TFQK])(M|BS)-/);
+    if (match) {
+      const dest: ItemDest = match[1] === "BEDS" ? "beds" : "recycle";
+      const size = sizeMap[match[2]];
+      const type = typeMap[match[3]];
+      if (size && type) {
+        setScanning(true);
+        setTimeout(() => setScanning(false), 1200);
+        addItem(size, type, dest, code);
+        toast({ title: "Item scanned", description: `${size} ${type} → ${dest === "beds" ? "BEDS" : "Recycle"}` });
+        return;
+      }
+    }
+
+    // Unrecognized scan — just beep and show toast
+    beep(440, 200);
+    toast({ title: "Unrecognized scan", description: `Code: ${code}`, variant: "destructive" });
+  }, [addItem, toast]);
+
+  // ── Derived stats ─────────────────────────────────────────────────────────
+  const totalWeightAll = intakes.reduce((s, i) => s + (i.totalWeight || 0), 0);
+  const totalItemsAll = intakes.reduce((s, i) =>
+    s + i.mattressTwin + i.mattressFull + i.mattressQueen + i.mattressKing
+    + i.boxspringTwin + i.boxspringFull + i.boxspringQueen + i.boxspringKing, 0);
+
+  const sessionWeight = sessionItems.reduce((s, i) => s + i.weight, 0);
+  const sessionBeds = sessionItems.filter(i => i.dest === "beds").length;
+  const sessionRecycle = sessionItems.filter(i => i.dest === "recycle").length;
+
+  const sourceBreakdown = useMemo(() => {
+    const map: Record<string, { count: number; weight: number }> = {};
+    for (const intake of intakes) {
+      const key = intake.source === "other" ? (intake.customSource || "Other") : getSourceLabel(intake.source);
+      if (!map[key]) map[key] = { count: 0, weight: 0 };
+      map[key].count += intake.mattressTwin + intake.mattressFull + intake.mattressQueen + intake.mattressKing
+        + intake.boxspringTwin + intake.boxspringFull + intake.boxspringQueen + intake.boxspringKing;
+      map[key].weight += intake.totalWeight || 0;
+    }
+    return Object.entries(map).sort((a, b) => b[1].count - a[1].count);
+  }, [intakes]);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 text-[#FF6B35] animate-spin" />
+      </div>
+    );
+  }
+
+  // ── Drill-pad label ───────────────────────────────────────────────────────
+  const drillLabel = () => {
+    if (drillStep === "size") return "Select Size";
+    if (drillStep === "type") return `${pendingSize} — Select Type`;
+    return `${pendingSize} ${pendingType === "mattress" ? "Mattress" : "Box Spring"} — Route to:`;
+  };
+
+  const drillBack = () => {
+    if (drillStep === "type") { setDrillStep("size"); setPendingSize(null); }
+    else if (drillStep === "dest") { setDrillStep("type"); setPendingType(null); }
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* ── Print stylesheet injected into <head> ────────────────────────── */}
+      <style>{`
+        @media print {
+          body * { visibility: hidden !important; }
+          #label-print-area,
+          #label-print-area * { visibility: visible !important; }
+          #label-print-area { position: fixed; top: 0; left: 0; }
+          @page { size: 4in 6in; margin: 0; }
+          .label-page {
+            width: 4in;
+            height: 6in;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #ccc;
+            box-sizing: border-box;
+          }
+        }
+      `}</style>
+
+      {/* ── Hidden print area ─────────────────────────────────────────────── */}
+      <div id="label-print-area" style={{ display: "none" }}>
+        {printItems.map(item => <BarcodeLabel key={item.localId} item={item} />)}
+      </div>
+
+      {/* ── Stats bar ────────────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Card className="p-4 bg-white" data-testid="stat-total-intakes">
+          <p className="text-sm text-slate-500">Total Batches</p>
+          <p className="text-3xl font-bold text-[#1B2A4A]">{intakes.length}</p>
+        </Card>
+        <Card className="p-4 bg-white" data-testid="stat-total-items-intake">
+          <p className="text-sm text-slate-500">Total Items Logged</p>
+          <p className="text-3xl font-bold text-[#FF6B35]">{totalItemsAll}</p>
+        </Card>
+        <Card className="p-4 bg-white" data-testid="stat-total-weight">
+          <p className="text-sm text-slate-500">Total Weight</p>
+          <p className="text-3xl font-bold text-green-600">{totalWeightAll.toLocaleString()} lbs</p>
+        </Card>
+      </div>
+
+      {/* ── Source breakdown ─────────────────────────────────────────────── */}
+      {sourceBreakdown.length > 0 && (
+        <Card className="p-4 bg-white">
+          <h3 className="text-sm font-semibold text-slate-800 mb-3 flex items-center gap-2">
+            <ClipboardList className="w-4 h-4 text-slate-400" />
+            Source Breakdown
+          </h3>
+          <div className="space-y-2">
+            {sourceBreakdown.map(([name, data]) => (
+              <div key={name} className="flex items-center justify-between text-sm">
+                <span className="text-slate-700">{name}</span>
+                <div className="flex items-center gap-3">
+                  <span className="text-slate-500">{data.count} items</span>
+                  {data.weight > 0 && <span className="text-slate-400">{data.weight.toLocaleString()} lbs</span>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* ── Main intake panel ─────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+        {/* ── Left: 3-tap pad + source + meta ─────────────────────────── */}
+        <div className="space-y-4">
+
+          {/* Scanner flash ring */}
+          <Card className={`p-4 bg-white transition-all duration-300 ${flashGreen ? "ring-4 ring-green-400 ring-offset-1" : ""}`}>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-semibold text-slate-800 flex items-center gap-2">
+                <Scan className="w-4 h-4 text-slate-400" />
+                Quick Add — {drillLabel()}
+              </h3>
+              {drillStep !== "size" && (
+                <Button variant="ghost" size="sm" onClick={drillBack} className="text-slate-500 text-xs h-7">
+                  ← Back
+                </Button>
+              )}
+            </div>
+
+            {/* Size step */}
+            {drillStep === "size" && (
+              <div className="grid grid-cols-4 gap-2">
+                {SIZES.map(s => (
+                  <button
+                    key={s.value}
+                    onClick={() => handleSizeSelect(s.value)}
+                    data-testid={`button-size-${s.value.toLowerCase()}`}
+                    className="flex flex-col items-center justify-center h-20 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-[#2F6F4E] hover:border-[#2F6F4E] hover:text-white transition-all duration-150 active:scale-95 cursor-pointer"
+                  >
+                    <span className="text-2xl font-bold">{s.short}</span>
+                    <span className="text-xs mt-1 opacity-70">{s.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Type step */}
+            {drillStep === "type" && (
+              <div className="grid grid-cols-2 gap-3">
+                {TYPES.map(t => (
+                  <button
+                    key={t.value}
+                    onClick={() => handleTypeSelect(t.value)}
+                    data-testid={`button-type-${t.value}`}
+                    className="flex flex-col items-center justify-center h-20 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-[#2F6F4E] hover:border-[#2F6F4E] hover:text-white transition-all duration-150 active:scale-95 cursor-pointer"
+                  >
+                    <span className="text-xl font-bold">{t.short}</span>
+                    <span className="text-xs mt-1 opacity-70">{t.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Destination step */}
+            {drillStep === "dest" && (
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  onClick={() => handleDestSelect("recycle")}
+                  data-testid="button-dest-recycle"
+                  className="flex flex-col items-center justify-center h-20 rounded-xl border-2 border-[#FF6B35] bg-orange-50 hover:bg-[#FF6B35] hover:text-white transition-all duration-150 active:scale-95 cursor-pointer"
+                >
+                  <span className="text-xl font-bold">♻️</span>
+                  <span className="text-sm font-semibold mt-1">Recycle</span>
+                </button>
+                <button
+                  onClick={() => handleDestSelect("beds")}
+                  data-testid="button-dest-beds"
+                  className="flex flex-col items-center justify-center h-20 rounded-xl border-2 border-[#1B2A4A] bg-blue-50 hover:bg-[#1B2A4A] hover:text-white transition-all duration-150 active:scale-95 cursor-pointer"
+                >
+                  <span className="text-xl font-bold">🛏</span>
+                  <span className="text-sm font-semibold mt-1">Route to BEDS</span>
+                </button>
+              </div>
+            )}
+
+            {/* Scanner active indicator */}
+            {scanning && (
+              <div className="mt-3 flex items-center gap-2 text-green-600 text-sm font-medium animate-pulse">
+                <CheckCircle className="w-4 h-4" />
+                Scan registered!
+              </div>
+            )}
+          </Card>
+
+          {/* Source + meta fields */}
+          <Card className="p-4 bg-white space-y-4">
+            <h3 className="font-semibold text-slate-800">Batch Details</h3>
+
+            <div className="space-y-1">
+              <Label className="text-sm font-medium text-slate-700">
+                Source <span className="text-red-500">*</span>
+              </Label>
+              <Select value={source} onValueChange={(v) => { setSource(v); setSourceError(false); }}>
+                <SelectTrigger
+                  className={sourceError ? "border-red-500 ring-1 ring-red-400" : ""}
+                  data-testid="select-intake-source"
+                >
+                  <SelectValue placeholder="Select source..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {INTAKE_SOURCES.map(s => (
+                    <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {sourceError && <p className="text-xs text-red-500">Source is required</p>}
+              {source === "other" && (
+                <Input
+                  placeholder="Enter source name..."
+                  value={customSource}
+                  onChange={e => setCustomSource(e.target.value)}
+                  className="mt-2"
+                  data-testid="input-intake-custom-source"
+                />
+              )}
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-sm font-medium text-slate-700">Logged By</Label>
+              <Input
+                placeholder="Your name"
+                value={loggedBy}
+                onChange={e => setLoggedBy(e.target.value)}
+                data-testid="input-intake-logged-by"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-sm font-medium text-slate-700">Notes</Label>
+              <Textarea
+                placeholder="Any additional details..."
+                value={notes}
+                onChange={e => setNotes(e.target.value)}
+                rows={2}
+                data-testid="input-intake-notes"
+              />
+            </div>
+          </Card>
+        </div>
+
+        {/* ── Right: Current session ───────────────────────────────────── */}
+        <Card className="p-4 bg-white flex flex-col">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="font-semibold text-slate-800">
+              Current Session
+              {sessionItems.length > 0 && (
+                <span className="ml-2 text-sm font-normal text-slate-500">
+                  ({sessionItems.length} item{sessionItems.length !== 1 ? "s" : ""} · {sessionWeight} lbs)
+                </span>
+              )}
+            </h3>
+            {sessionItems.length > 0 && (
+              <Button variant="ghost" size="sm" onClick={() => setSessionItems([])} className="text-slate-400 h-7 text-xs">
+                <RotateCcw className="w-3 h-3 mr-1" />
+                Clear all
+              </Button>
+            )}
+          </div>
+
+          {/* Session summary badges */}
+          {sessionItems.length > 0 && (
+            <div className="flex gap-2 mb-3">
+              {sessionRecycle > 0 && (
+                <Badge className="bg-orange-100 text-orange-700 border-orange-200 no-default-hover-elevate no-default-active-elevate">
+                  ♻️ {sessionRecycle} Recycle
+                </Badge>
+              )}
+              {sessionBeds > 0 && (
+                <Badge className="bg-blue-100 text-blue-700 border-blue-200 no-default-hover-elevate no-default-active-elevate">
+                  🛏 {sessionBeds} BEDS
+                </Badge>
+              )}
+            </div>
+          )}
+
+          {/* Items list */}
+          <div className="flex-1 overflow-y-auto space-y-2 min-h-[120px]">
+            {sessionItems.length === 0 ? (
+              <div className="flex flex-col items-center justify-center h-full py-8 text-center">
+                <Warehouse className="w-10 h-10 text-slate-200 mb-2" />
+                <p className="text-sm text-slate-400">No items yet</p>
+                <p className="text-xs text-slate-300 mt-1">Tap Size → Type → Destination to add</p>
+              </div>
+            ) : (
+              sessionItems.map((item, idx) => (
+                <div
+                  key={item.localId}
+                  className={`flex items-center justify-between gap-2 p-2 rounded-lg border transition-all ${
+                    item.dest === "beds" ? "bg-blue-50 border-blue-200" : "bg-orange-50 border-orange-200"
+                  }`}
+                  data-testid={`session-item-${idx}`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="text-lg">{item.dest === "beds" ? "🛏" : "♻️"}</span>
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800">
+                        {item.size} {item.type === "mattress" ? "Mattress" : "Box Spring"}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {item.weight} lbs · <span className="font-mono">{item.trackingId}</span>
+                        {item.scannedCode && <span className="ml-1 text-green-600">· scanned</span>}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => removeItem(item.localId)}
+                    className="text-slate-300 hover:text-red-400 transition-colors p-1"
+                    data-testid={`button-remove-item-${idx}`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Process batch button */}
+          <div className="mt-4 pt-3 border-t border-slate-100 space-y-2">
+            {sessionBeds > 0 && (
+              <div className="flex items-center gap-2 text-xs text-blue-600 bg-blue-50 rounded-lg px-3 py-2">
+                <Printer className="w-3 h-3" />
+                {sessionBeds} label{sessionBeds !== 1 ? "s" : ""} will print for BEDS items
+              </div>
+            )}
+            <Button
+              className="w-full bg-[#1B2A4A] text-white hover:bg-[#1B2A4A]/90"
+              onClick={() => submitMutation.mutate()}
+              disabled={submitMutation.isPending || sessionItems.length === 0}
+              data-testid="button-process-batch"
+            >
+              {submitMutation.isPending ? (
+                <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Processing…</>
+              ) : (
+                <><CheckCircle className="w-4 h-4 mr-2" />Process Batch ({sessionItems.length} items)</>
+              )}
+            </Button>
+          </div>
+        </Card>
+      </div>
+
+      {/* ── Intake log table ─────────────────────────────────────────────── */}
+      <Card className="bg-white overflow-visible">
+        <div className="px-4 pt-4 pb-2">
+          <h3 className="font-semibold text-slate-800 flex items-center gap-2">
+            <ClipboardList className="w-4 h-4 text-slate-400" />
+            Batch Log
+          </h3>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-slate-200">
+                <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-4 py-3">Batch #</th>
+                <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-4 py-3">Source</th>
+                <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-4 py-3 hidden sm:table-cell">Items</th>
+                <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-4 py-3 hidden md:table-cell">Weight</th>
+                <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-4 py-3 hidden lg:table-cell">Logged By</th>
+                <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-4 py-3">Date</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {intakes.map((intake) => {
+                const items = intake.mattressTwin + intake.mattressFull + intake.mattressQueen + intake.mattressKing
+                  + intake.boxspringTwin + intake.boxspringFull + intake.boxspringQueen + intake.boxspringKing;
+                const displaySource = intake.source === "other" ? (intake.customSource || "Other") : getSourceLabel(intake.source);
+                return (
+                  <tr key={intake.id} className="hover:bg-slate-50 transition-colors" data-testid={`row-intake-${intake.intakeNumber}`}>
+                    <td className="px-4 py-3">
+                      <p className="font-mono text-sm font-medium text-slate-800">{intake.intakeNumber}</p>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge variant="outline" className="bg-slate-50 text-slate-700 border-slate-200 no-default-hover-elevate no-default-active-elevate">
+                        {displaySource}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-3 hidden sm:table-cell">
+                      <span className="text-sm text-slate-800 font-semibold">{items}</span>
+                      <span className="text-xs text-slate-500 ml-1">pieces</span>
+                    </td>
+                    <td className="px-4 py-3 hidden md:table-cell">
+                      {intake.totalWeight ? (
+                        <span className="text-sm text-slate-800">{intake.totalWeight.toLocaleString()} lbs</span>
+                      ) : (
+                        <span className="text-xs text-slate-400">—</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 hidden lg:table-cell">
+                      <span className="text-sm text-slate-600">{intake.loggedBy || "—"}</span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="text-sm text-slate-600">
+                        {intake.createdAt ? new Date(intake.createdAt).toLocaleDateString("en-US", { timeZone: "America/Chicago" }) : "—"}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {intakes.length === 0 && (
+          <div className="p-12 text-center">
+            <Warehouse className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+            <p className="text-slate-500">No batches logged yet</p>
+            <p className="text-sm text-slate-400 mt-1">Use the pad above to log your first intake</p>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
