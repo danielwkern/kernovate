@@ -84,8 +84,11 @@ interface CalendarEvent {
   details: any;
 }
 
+const CHICAGO_TZ = "America/Chicago";
+
 function formatDate(dateStr: string) {
   return new Date(dateStr + "T12:00:00").toLocaleDateString("en-US", {
+    timeZone: CHICAGO_TZ,
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -94,6 +97,7 @@ function formatDate(dateStr: string) {
 
 function formatFullDate(dateStr: string) {
   return new Date(dateStr + "T12:00:00").toLocaleDateString("en-US", {
+    timeZone: CHICAGO_TZ,
     weekday: "long",
     month: "long",
     day: "numeric",
@@ -148,9 +152,11 @@ function parseTimeToDate(dateStr: string, timeStr: string): Date {
   const minute = parseInt(minuteStr);
   if (meridiem === "PM" && hour !== 12) hour += 12;
   if (meridiem === "AM" && hour === 12) hour = 0;
-  const d = new Date(dateStr + "T00:00:00");
-  d.setHours(hour, minute, 0, 0);
-  return d;
+  // Build as an explicit local-time string — FullCalendar renders in browser local time.
+  // T12:00:00 on the date anchors us safely within the Chicago calendar day (avoids UTC bleed).
+  const hh = String(hour).padStart(2, "0");
+  const mm = String(minute).padStart(2, "0");
+  return new Date(`${dateStr}T${hh}:${mm}:00`);
 }
 
 function getItemCount(details: any): number {
@@ -2047,6 +2053,7 @@ export default function AdminDashboard() {
   const { user, isLoading: authLoading, isAuthenticated: isAuthed } = useAuth();
   const { toast } = useToast();
   const today = new Date().toLocaleDateString("en-US", {
+    timeZone: CHICAGO_TZ,
     weekday: "long",
     year: "numeric",
     month: "long",

@@ -30,30 +30,48 @@ const paymentLimiter = rateLimit({
   message: { message: "Too many payment attempts. Please try again later." },
 });
 
+const CHICAGO_TZ = "America/Chicago";
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** Returns "YYYY-MM-DD" for a given instant, in Chicago local time. */
+function chicagoDateString(date: Date): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: CHICAGO_TZ,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const y = parts.find(p => p.type === "year")!.value;
+  const m = parts.find(p => p.type === "month")!.value;
+  const d = parts.find(p => p.type === "day")!.value;
+  return `${y}-${m}-${d}`;
+}
+
+/** Returns 0 (Sun) – 6 (Sat) for a given instant, in Chicago local time. */
+function chicagoDayOfWeek(date: Date): number {
+  const wd = new Intl.DateTimeFormat("en-US", {
+    timeZone: CHICAGO_TZ,
+    weekday: "short",
+  }).format(date);
+  return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(wd);
+}
+
 function generateAvailableSlots() {
   const slots = [];
-  const today = new Date();
+  let cursor = new Date(); // current UTC instant
   let daysAdded = 0;
-  const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
   while (daysAdded < 5) {
-    today.setDate(today.getDate() + 1);
-    const dayOfWeek = today.getDay();
-    if (dayOfWeek === 0 || dayOfWeek === 6) continue;
-
-    // Build date string from LOCAL parts so getDay() and the date string always agree,
-    // regardless of the server's timezone offset from UTC.
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, "0");
-    const day = String(today.getDate()).padStart(2, "0");
-    const dateStr = `${year}-${month}-${day}`;
+    // Advance by exactly 24 h — safe across DST because we only care about calendar date
+    cursor = new Date(cursor.getTime() + 24 * 60 * 60 * 1000);
+    const dow = chicagoDayOfWeek(cursor);
+    if (dow === 0 || dow === 6) continue; // skip Sat/Sun in Chicago time
 
     slots.push({
-      date: dateStr,
-      day: dayNames[dayOfWeek],
+      date: chicagoDateString(cursor), // YYYY-MM-DD in Chicago calendar
+      day: DAY_NAMES[dow],
       slots: ["9:00 AM", "11:00 AM", "1:00 PM", "3:00 PM"],
     });
-
     daysAdded++;
   }
 
