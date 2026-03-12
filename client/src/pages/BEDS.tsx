@@ -1,15 +1,12 @@
 import { Link } from "wouter";
-import { useMetrics } from "@/hooks/use-metrics";
 import { SectionHeader } from "@/components/SectionHeader";
 import { ImpactTicker } from "@/components/ImpactTicker";
-import { ArrowRight, BarChart3, Loader2, Building2, Truck } from "lucide-react";
+import { ArrowRight, Building2, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { motion } from "framer-motion";
 
 export default function BEDS() {
-  const { data: metrics, isLoading, isError } = useMetrics();
-
   return (
     <div className="min-h-screen bg-background pb-24">
       {/* Hero */}
@@ -75,52 +72,6 @@ export default function BEDS() {
         {/* Impact Ticker */}
         <div className="-mx-4 sm:-mx-6 lg:-mx-8">
           <ImpactTicker />
-        </div>
-
-        {/* Impact Snapshot */}
-        <div className="bg-primary rounded-3xl p-8 md:p-12 text-white shadow-2xl relative overflow-hidden">
-          {/* Decorative pattern */}
-          <div className="absolute top-0 right-0 p-12 opacity-5">
-            <BarChart3 className="w-64 h-64" />
-          </div>
-
-          <div className="relative z-10">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-12 border-b border-white/20 pb-8">
-              <div>
-                <h2 className="font-display font-bold text-3xl md:text-4xl mb-2">Impact Snapshot</h2>
-                <p className="text-white/80">Real-time data from the Kernovate program.</p>
-              </div>
-              <div className="mt-4 md:mt-0 px-4 py-2 bg-white/10 rounded-full text-sm font-medium backdrop-blur-sm">
-                Metrics updated automatically
-              </div>
-            </div>
-
-            {isLoading ? (
-              <div className="h-64 flex items-center justify-center">
-                <Loader2 className="w-10 h-10 animate-spin text-accent" />
-              </div>
-            ) : isError ? (
-              <div className="text-center py-12 bg-white/5 rounded-2xl">
-                <p className="text-white/60">Unable to load metrics at this time.</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-                {Object.entries(metrics || {}).map(([key, value], index) => (
-                  <motion.div
-                    key={key}
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: index * 0.1 }}
-                    className="bg-white/10 backdrop-blur-sm p-6 rounded-2xl border border-white/10 hover:bg-white/20 transition-colors"
-                  >
-                    <p className="text-sm font-medium text-accent uppercase tracking-wider mb-2">{key.replace(/([A-Z])/g, ' $1').trim()}</p>
-                    <p className="font-display font-bold text-4xl md:text-5xl">{value}</p>
-                  </motion.div>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
       </div>
     </div>
