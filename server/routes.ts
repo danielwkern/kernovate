@@ -34,14 +34,19 @@ function generateAvailableSlots() {
   const slots = [];
   const today = new Date();
   let daysAdded = 0;
+  const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
   while (daysAdded < 5) {
     today.setDate(today.getDate() + 1);
     const dayOfWeek = today.getDay();
     if (dayOfWeek === 0 || dayOfWeek === 6) continue;
 
-    const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-    const dateStr = today.toISOString().split("T")[0];
+    // Build date string from LOCAL parts so getDay() and the date string always agree,
+    // regardless of the server's timezone offset from UTC.
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
+    const dateStr = `${year}-${month}-${day}`;
 
     slots.push({
       date: dateStr,
