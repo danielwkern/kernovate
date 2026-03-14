@@ -352,6 +352,7 @@ export default function SchedulePickup() {
         serviceType: formData.serviceType,
         status: "upcoming",
         amount: formData.serviceType === "dropoff" ? 0 : 30,
+        paymentStatus: "pending",
       });
 
       setPickupRequest(result);
