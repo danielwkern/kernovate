@@ -24,7 +24,7 @@ export default function BEDS() {
           </p>
         </div>
       </div>
-
+      <ImpactTicker variant="beds" />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="grid lg:grid-cols-2 gap-16 items-center mb-24">
           <div className="order-2 lg:order-1">
@@ -67,11 +67,6 @@ export default function BEDS() {
               </div>
             </Card>
           </div>
-        </div>
-
-        {/* Impact Ticker */}
-        <div className="-mx-4 sm:-mx-6 lg:-mx-8">
-          <ImpactTicker />
         </div>
       </div>
     </div>

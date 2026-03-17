@@ -26,6 +26,7 @@ export default function Recycling() {
           </p>
         </div>
       </div>
+      <ImpactTicker variant="recycling" />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="grid lg:grid-cols-2 gap-16 items-start">
           <div>
@@ -100,9 +101,6 @@ export default function Recycling() {
           </div>
         </div>
       </div>
-      {/* Impact Ticker */}
-      <ImpactTicker />
-
       {/* Interactive Mattress Layers Section */}
       <div className="bg-secondary/10 py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

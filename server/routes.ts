@@ -237,6 +237,7 @@ export async function registerRoutes(
       ).size;
 
       const tonnage = lbsToTons(totalWeightLbs);
+      const allAgencies = await storage.getAgencies();
 
       res.json({
         lifetimeTonnageDiverted: parseFloat(tonnage.toFixed(2)),
@@ -248,6 +249,7 @@ export async function registerRoutes(
         totalReferrals: fulfilledReferrals.length,
         totalPickups: completedPickups.length,
         totalIntakes: intakes.length,
+        totalAgencies: allAgencies.length,
       });
     } catch (error) {
       console.error("Error fetching impact stats:", error);
