@@ -45,3 +45,7 @@ integrations = ["stripe:2.0.0", "google-mail:1.0.0", "google-calendar:1.0.0", "j
 
 [userenv.shared]
 ADMIN_EMAILS = "danielwkern@gmail.com"
+
+[postMerge]
+path = "scripts/post-merge.sh"
+timeoutMs = 20000
