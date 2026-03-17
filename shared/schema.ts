@@ -80,7 +80,7 @@ export const agencies = pgTable("agencies", {
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   phone: text("phone").notNull(),
-  address: text("address").notNull(),
+  address: text("address"),
   contactPerson: text("contact_person"),
   createdAt: timestamp("created_at").defaultNow(),
 });

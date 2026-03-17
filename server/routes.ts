@@ -514,6 +514,14 @@ export async function registerRoutes(
         paymentStatus,
       });
 
+      // Auto-save the agency so future look-ups auto-fill their details
+      storage.upsertAgencyFromReferral(
+        input.agencyName,
+        input.agencyEmail,
+        input.agencyPhone,
+        input.caseManagerName || "",
+      ).catch(err => console.error("Failed to upsert agency from referral:", err));
+
       if (input.fundingSource === "agency_invoice" || input.fundingSource === "hardship_waiver") {
         createReferralCalendarEvent(referral).catch(err =>
           console.error("Failed to create referral calendar event:", err)
