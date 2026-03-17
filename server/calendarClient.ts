@@ -50,3 +50,16 @@ export async function getUncachableGoogleCalendarClient() {
 
   return google.calendar({ version: 'v3', auth: oauth2Client });
 }
+
+// WARNING: Never cache this client.
+// Access tokens expire, so a new client must be created each time.
+export async function getUncachableGoogleTasksClient() {
+  const accessToken = await getAccessToken();
+
+  const oauth2Client = new google.auth.OAuth2();
+  oauth2Client.setCredentials({
+    access_token: accessToken
+  });
+
+  return google.tasks({ version: 'v1', auth: oauth2Client });
+}

@@ -11,7 +11,7 @@ import {
   getStripePublishableKey,
 } from "./stripeClient";
 import { sendPickupConfirmationEmail, sendReferralConfirmationEmail } from "./emailService";
-import { createPickupCalendarEvent, createReferralCalendarEvent, createReferralTask } from "./calendarService";
+import { createPickupCalendarEvent, createReferralCalendarEvent, createPickupTask, createReferralTask } from "./calendarService";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 
 const formLimiter = rateLimit({
@@ -326,6 +326,9 @@ export async function registerRoutes(
         createPickupCalendarEvent(request).catch(err =>
           console.error("Failed to create drop-off calendar event:", err)
         );
+        createPickupTask(request).catch(err =>
+          console.error("Failed to create drop-off task:", err)
+        );
       }
 
       res.status(201).json(request);
@@ -443,6 +446,7 @@ export async function registerRoutes(
         if (updated) {
           sendPickupConfirmationEmail(updated).catch(err => console.error("Failed to send confirmation email:", err));
           createPickupCalendarEvent(updated).catch(err => console.error("Failed to create calendar event:", err));
+          createPickupTask(updated).catch(err => console.error("Failed to create pickup task:", err));
         }
         return res.json({ verified: true, pickupRequest: updated });
       }

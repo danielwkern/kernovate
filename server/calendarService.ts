@@ -1,5 +1,5 @@
 // Calendar service for creating pickup/referral events in Google Calendar
-import { getUncachableGoogleCalendarClient } from './calendarClient';
+import { getUncachableGoogleCalendarClient, getUncachableGoogleTasksClient } from './calendarClient';
 import type { PickupRequest, AgencyReferral } from '@shared/schema';
 
 function getItemsList(request: PickupRequest): string[] {
@@ -73,11 +73,11 @@ Amount: $${pickup.amount}.00
         dateTime: endTimeStr,
         timeZone: 'America/Chicago',
       },
-      // ADDED KERRY AND EMILY HERE
       attendees: [
         { email: 'Kerry.kern@kernovate.com' },
         { email: 'emily.borst@kernovate.com' },
-        { email: 'info@kernovate.com' }
+        { email: 'info@kernovate.com' },
+        { email: 'daniel.kern@kernovate.com' }
       ],
       reminders: {
         useDefault: false,
@@ -179,7 +179,8 @@ Base Fee: $${referral.amount}.00
       attendees: [
         { email: 'Kerry.kern@kernovate.com' },
         { email: 'emily.borst@kernovate.com' },
-        { email: 'info@kernovate.com' }
+        { email: 'info@kernovate.com' },
+        { email: 'daniel.kern@kernovate.com' }
       ],
       reminders: {
         useDefault: false,
@@ -204,50 +205,85 @@ Base Fee: $${referral.amount}.00
   }
 }
 
+export async function createPickupTask(pickup: PickupRequest): Promise<string | null> {
+  try {
+    const tasks = await getUncachableGoogleTasksClient();
+    const items = getItemsList(pickup);
+
+    const notes = `Confirmation #: ${pickup.confirmationNumber}
+Customer: ${pickup.fullName}
+Phone: ${pickup.phone}
+Email: ${pickup.email}
+
+Date & Time: ${pickup.scheduledDate}, ${pickup.scheduledTime}
+
+Address:
+${pickup.address1}${pickup.address2 ? `\n${pickup.address2}` : ''}
+${pickup.city}, ${pickup.state} ${pickup.zip}
+
+Items: ${items.join(', ')}
+Amount: $${pickup.amount}.00
+Access Type: ${pickup.accessType}${pickup.gateCode ? `\nGate Code: ${pickup.gateCode}` : ''}${pickup.instructions ? `\nInstructions: ${pickup.instructions}` : ''}`;
+
+    const dueDate = new Date(pickup.scheduledDate + 'T00:00:00Z').toISOString();
+
+    const response = await tasks.tasks.insert({
+      tasklist: '@default',
+      requestBody: {
+        title: `Recycling Pickup ${pickup.confirmationNumber} - ${pickup.fullName}`,
+        notes,
+        due: dueDate,
+      },
+    });
+
+    console.log(`Google Tasks task created for pickup ${pickup.confirmationNumber}`);
+    return response.data.id || null;
+  } catch (error) {
+    console.error('Failed to create pickup task:', error);
+    return null;
+  }
+}
+
 export async function createReferralTask(referral: AgencyReferral): Promise<string | null> {
   try {
-    const calendar = await getUncachableGoogleCalendarClient();
+    const tasks = await getUncachableGoogleTasksClient();
     const manifest = getReferralManifest(referral);
     const accessInfo = referral.remoteAccess
       ? `Access: ${referral.accessMethod} - ${referral.accessDetail || 'N/A'}`
       : 'Access: In-person';
 
-    const urgencyTag = referral.urgencyLevel === 'High' ? '🔴 HIGH URGENCY' : referral.urgencyLevel === 'Medium' ? '🟡 MEDIUM' : '';
-    const taskDescription = `
-${referral.confirmationNumber} | ${referral.agencyName}
-${urgencyTag ? urgencyTag + '\n' : ''}Client: ${referral.clientName}${referral.clientPhone ? ` | ${referral.clientPhone}` : ''}
+    const urgencyTag = referral.urgencyLevel === 'High' ? 'HIGH URGENCY' : referral.urgencyLevel === 'Medium' ? 'MEDIUM URGENCY' : '';
+    const typeLabel = referral.fulfillmentType === 'warehouse_pickup' ? 'BEDS Warehouse Pickup' : 'BEDS Delivery';
+
+    const notes = `Confirmation #: ${referral.confirmationNumber}
+Agency: ${referral.agencyName}
+Case Manager: ${referral.caseManagerName || 'N/A'}
+Agency Contact: ${referral.agencyEmail} | ${referral.agencyPhone}${urgencyTag ? `\nUrgency: ${urgencyTag}` : ''}
+
+Client: ${referral.clientName}${referral.clientPhone ? ` | ${referral.clientPhone}` : ''}
 Household: ${referral.householdType || 'N/A'}
-Address: ${referral.address1}, ${referral.city}, ${referral.state} ${referral.zip}
+
+Date & Time: ${referral.scheduledDate}, ${referral.scheduledTime}
+
+Address:
+${referral.address1}${referral.address2 ? `\n${referral.address2}` : ''}
+${referral.city}, ${referral.state} ${referral.zip}
 ${accessInfo}
-Pieces: ${manifest}
-${referral.deliveryChallenges && referral.deliveryChallenges.length > 0 ? `⚠ Challenges: ${referral.deliveryChallenges.join(', ')}` : ''}
-    `.trim();
 
-    // Create a reminder event as a task-like all-day event the day before
-    const deliveryDate = new Date(referral.scheduledDate + 'T00:00:00');
-    const reminderDate = new Date(deliveryDate);
-    reminderDate.setDate(reminderDate.getDate() - 1);
-    const reminderDateStr = reminderDate.toISOString().split('T')[0];
+Items: ${manifest}${referral.deliveryChallenges && referral.deliveryChallenges.length > 0 ? `\nChallenges: ${referral.deliveryChallenges.join(', ')}` : ''}`;
 
-    const taskEvent = {
-      summary: `PREP: ${referral.confirmationNumber} - ${referral.clientName}`,
-      description: taskDescription,
-      start: { date: reminderDateStr },
-      end: { date: reminderDateStr },
-      reminders: {
-        useDefault: false,
-        overrides: [
-          { method: 'popup', minutes: 480 },
-        ],
+    const dueDate = new Date(referral.scheduledDate + 'T00:00:00Z').toISOString();
+
+    const response = await tasks.tasks.insert({
+      tasklist: '@default',
+      requestBody: {
+        title: `${typeLabel} ${referral.confirmationNumber} - ${referral.clientName}`,
+        notes,
+        due: dueDate,
       },
-    };
-
-    const response = await calendar.events.insert({
-      calendarId: 'primary',
-      requestBody: taskEvent,
     });
 
-    console.log(`Referral prep task created for ${referral.confirmationNumber}`);
+    console.log(`Google Tasks task created for referral ${referral.confirmationNumber}`);
     return response.data.id || null;
   } catch (error) {
     console.error('Failed to create referral task:', error);
