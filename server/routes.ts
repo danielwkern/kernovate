@@ -524,6 +524,7 @@ export async function registerRoutes(
         input.agencyEmail,
         input.agencyPhone,
         input.caseManagerName || "",
+        input.agencyAddress || undefined,
       ).catch(err => console.error("Failed to upsert agency from referral:", err));
 
       if (input.fundingSource === "agency_invoice" || input.fundingSource === "hardship_waiver") {

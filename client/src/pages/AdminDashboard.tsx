@@ -1434,6 +1434,9 @@ function ReferralsTab() {
                   <div className="flex items-center gap-2"><Building2 className="w-4 h-4 text-slate-400" />{selectedReferral.agencyName}</div>
                   <div className="flex items-center gap-2"><Mail className="w-4 h-4 text-slate-400" />{selectedReferral.agencyEmail}</div>
                   <div className="flex items-center gap-2"><Phone className="w-4 h-4 text-slate-400" />{selectedReferral.agencyPhone}</div>
+                  {selectedReferral.agencyAddress && (
+                    <div className="flex items-center gap-2" data-testid="text-agency-address"><MapPin className="w-4 h-4 text-slate-400" />{selectedReferral.agencyAddress}</div>
+                  )}
                   {selectedReferral.caseManagerName && (
                     <div className="flex items-center gap-2" data-testid="text-case-manager"><User className="w-4 h-4 text-slate-400" />Case Manager: {selectedReferral.caseManagerName}</div>
                   )}

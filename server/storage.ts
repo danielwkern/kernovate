@@ -39,7 +39,7 @@ export interface IStorage {
   createAgency(agency: InsertAgency): Promise<Agency>;
   getAgencies(): Promise<Agency[]>;
   getAgencyByEmail(email: string): Promise<Agency | null>;
-  upsertAgencyFromReferral(name: string, email: string, phone: string, contactPerson: string): Promise<Agency>;
+  upsertAgencyFromReferral(name: string, email: string, phone: string, contactPerson: string, address?: string): Promise<Agency>;
 
   // Agency referrals
   createAgencyReferral(referral: FullAgencyReferral): Promise<AgencyReferral>;
@@ -119,14 +119,16 @@ export class DatabaseStorage implements IStorage {
     return agency || null;
   }
 
-  async upsertAgencyFromReferral(name: string, email: string, phone: string, contactPerson: string): Promise<Agency> {
+  async upsertAgencyFromReferral(name: string, email: string, phone: string, contactPerson: string, address?: string): Promise<Agency> {
     const normalizedEmail = email.toLowerCase();
+    const updateSet: Partial<typeof agencies.$inferInsert> = { name, phone, contactPerson };
+    if (address !== undefined) updateSet.address = address;
     const [agency] = await db
       .insert(agencies)
-      .values({ name, email: normalizedEmail, phone, contactPerson })
+      .values({ name, email: normalizedEmail, phone, contactPerson, address: address ?? null })
       .onConflictDoUpdate({
         target: agencies.email,
-        set: { name, phone, contactPerson },
+        set: updateSet,
       })
       .returning();
     return agency;

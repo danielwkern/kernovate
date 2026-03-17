@@ -105,6 +105,7 @@ export const agencyReferrals = pgTable("agency_referrals", {
   agencyName: text("agency_name").notNull(),
   agencyEmail: text("agency_email").notNull(),
   agencyPhone: text("agency_phone").notNull(),
+  agencyAddress: text("agency_address"),
 
   // Referrer info
   caseManagerName: text("case_manager_name").default("").notNull(),

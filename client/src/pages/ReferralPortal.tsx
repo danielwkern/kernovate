@@ -353,7 +353,7 @@ export default function ReferralPortal() {
           agencyId: result.agency!.id,
           agencyName: result.agency!.name,
           agencyPhone: result.agency!.phone,
-          agencyAddress: result.agency!.address,
+          agencyAddress: result.agency!.address ?? "",
         }));
       } else {
         setFormData((prev) => ({
@@ -456,6 +456,7 @@ export default function ReferralPortal() {
     agencyName: formData.agencyName,
     agencyEmail: formData.agencyEmail,
     agencyPhone: formData.agencyPhone,
+    agencyAddress: formData.agencyAddress || null,
     caseManagerName: formData.caseManagerName,
     clientName: formData.clientName,
     clientPhone: formData.clientPhone,
