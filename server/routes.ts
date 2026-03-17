@@ -264,13 +264,7 @@ export async function registerRoutes(
       const slots = generateAvailableSlots();
       const blocked = await storage.getBlockedSlots();
 
-      // Drop-offs and warehouse pickups don't use staff travel time — no booking limit
-      if (serviceType === "dropoff" || serviceType === "warehouse_pickup") {
-        return res.json(slots);
-      }
-
-      // Build a set of date+time combinations already occupied by active staff bookings.
-      // Recycling pickups and BEDS deliveries share the same 1-per-slot staff capacity.
+      // Fetch all bookings once — used to enforce per-slot capacity on both calendars
       const [allPickups, allReferrals] = await Promise.all([
         storage.getPickupRequests(),
         storage.getAgencyReferrals(),
@@ -278,14 +272,29 @@ export async function registerRoutes(
 
       const occupiedSlots = new Set<string>();
 
-      for (const p of allPickups) {
-        if (p.serviceType === "pickup" && p.status !== "cancelled" && p.scheduledDate && p.scheduledTime) {
-          occupiedSlots.add(`${p.scheduledDate}|${p.scheduledTime}`);
+      if (serviceType === "pickup" || serviceType === "delivery") {
+        // STAFF calendar: Recycling Pickup + BEDS Delivery share 1 slot per hour
+        for (const p of allPickups) {
+          if (p.serviceType === "pickup" && p.status !== "cancelled" && p.scheduledDate && p.scheduledTime) {
+            occupiedSlots.add(`${p.scheduledDate}|${p.scheduledTime}`);
+          }
         }
-      }
-      for (const r of allReferrals) {
-        if (r.fulfillmentType === "delivery" && r.status !== "cancelled" && r.scheduledDate && r.scheduledTime) {
-          occupiedSlots.add(`${r.scheduledDate}|${r.scheduledTime}`);
+        for (const r of allReferrals) {
+          if (r.fulfillmentType === "delivery" && r.status !== "cancelled" && r.scheduledDate && r.scheduledTime) {
+            occupiedSlots.add(`${r.scheduledDate}|${r.scheduledTime}`);
+          }
+        }
+      } else if (serviceType === "dropoff" || serviceType === "warehouse_pickup") {
+        // CLIENT calendar: Recycling Drop-off + BEDS Donation Pickup share 1 slot per hour
+        for (const p of allPickups) {
+          if (p.serviceType === "dropoff" && p.status !== "cancelled" && p.scheduledDate && p.scheduledTime) {
+            occupiedSlots.add(`${p.scheduledDate}|${p.scheduledTime}`);
+          }
+        }
+        for (const r of allReferrals) {
+          if (r.fulfillmentType === "warehouse_pickup" && r.status !== "cancelled" && r.scheduledDate && r.scheduledTime) {
+            occupiedSlots.add(`${r.scheduledDate}|${r.scheduledTime}`);
+          }
         }
       }
 
