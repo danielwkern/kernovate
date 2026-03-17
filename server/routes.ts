@@ -264,16 +264,39 @@ export async function registerRoutes(
       const slots = generateAvailableSlots();
       const blocked = await storage.getBlockedSlots();
 
+      // Drop-offs and warehouse pickups don't use staff travel time — no booking limit
       if (serviceType === "dropoff" || serviceType === "warehouse_pickup") {
         return res.json(slots);
+      }
+
+      // Build a set of date+time combinations already occupied by active staff bookings.
+      // Recycling pickups and BEDS deliveries share the same 1-per-slot staff capacity.
+      const [allPickups, allReferrals] = await Promise.all([
+        storage.getPickupRequests(),
+        storage.getAgencyReferrals(),
+      ]);
+
+      const occupiedSlots = new Set<string>();
+
+      for (const p of allPickups) {
+        if (p.serviceType === "pickup" && p.status !== "cancelled" && p.scheduledDate && p.scheduledTime) {
+          occupiedSlots.add(`${p.scheduledDate}|${p.scheduledTime}`);
+        }
+      }
+      for (const r of allReferrals) {
+        if (r.fulfillmentType === "delivery" && r.status !== "cancelled" && r.scheduledDate && r.scheduledTime) {
+          occupiedSlots.add(`${r.scheduledDate}|${r.scheduledTime}`);
+        }
       }
 
       const filteredSlots = slots.map(daySlot => ({
         ...daySlot,
         slots: daySlot.slots.filter(time =>
-          !isSlotBlocked(daySlot.date, time, blocked)
+          !isSlotBlocked(daySlot.date, time, blocked) &&
+          !occupiedSlots.has(`${daySlot.date}|${time}`)
         ),
       })).filter(daySlot => daySlot.slots.length > 0);
+
       res.json(filteredSlots);
     } catch (error) {
       console.error("Error generating slots:", error);
