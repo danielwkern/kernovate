@@ -994,7 +994,7 @@ export async function registerRoutes(
           ) VALUES (
             ${r.cn}, ${r.an}, ${r.ae}, ${r.ap}, ${r.cm},
             ${r.cl}, ${r.cp}, ${r.ht},
-            ${r.a1}, ${r.a2}, ${r.city}, ${r.st}, ${r.zip},
+            ${r.a1}, ${r.a2}, ${r.city}, ${r.st}, ${r.zip ?? ''},
             false,
             ${r.mt}, ${r.mf}, ${r.mq}, ${r.mk},
             ${r.bt}, ${r.bf}, ${r.bq}, ${r.bk},
