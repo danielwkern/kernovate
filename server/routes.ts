@@ -999,7 +999,7 @@ export async function registerRoutes(
             ${r.mt}, ${r.mf}, ${r.mq}, ${r.mk},
             ${r.bt}, ${r.bf}, ${r.bq}, ${r.bk},
             false, false, false, false,
-            ${r.ul}, ${r.rf}, ${sql.raw(`'${dcArray}'::text[]`)}, ${r.dc2},
+            ${r.ul}, ${r.rf ?? 'Other'}, ${sql.raw(`'${dcArray}'::text[]`)}, ${r.dc2},
             ${r.fs}, ${r.sd}, '9:00 AM', 'delivery',
             'delivered', 30, 'paid', ${r.created}::timestamptz
           )
