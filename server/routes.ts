@@ -1,6 +1,8 @@
 import type { Express } from "express";
 import type { Server } from "http";
 import { storage } from "./storage";
+import { db } from "./db";
+import { sql } from "drizzle-orm";
 import { api } from "@shared/routes";
 import { insertAgencySchema, insertBlockedSlotSchema, type BlockedSlot } from "@shared/schema";
 import { calculateWeightFromCounts, lbsToTons } from "@shared/weights";
@@ -942,6 +944,74 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error fetching unified calendar:", error);
       res.status(500).json({ message: "Failed to fetch calendar" });
+    }
+  });
+
+  app.post("/api/admin/seed-historical", isAuthenticated, async (req, res) => {
+    try {
+      const records = [
+        { cn: "REF-HIST001", an: "St Vincent de Paul Society", ae: "JFetts35@gmail.com", ap: "9187601180", cm: "Jon Fetterhoff", cl: "Asiah Murray", cp: "224/563-6774", ht: "Family with children (single child)", a1: "1412 Croxton Ave Apt 6B", a2: null, city: "Bloomington", st: "IL", zip: "61704", mt: 1, mf: 0, mq: 0, mk: 1, bt: 1, bf: 0, bq: 0, bk: 1, ul: "Medium", rf: null, dc: [], dc2: "Asiah Murray", fs: "agency_invoice", sd: "2025-11-24", created: "2025-11-24T15:40:24Z" },
+        { cn: "REF-HIST002", an: "Sugar Creek Elementary", ae: "hadfiej@unit5.org", ap: "847-845-5828", cm: "Jen Hadfield", cl: "Jerrica Stewart", cp: "(309)706-8160", ht: "Family with children (multiple)", a1: "1460 E College Ave, Apt 3", a2: null, city: "Normal", st: "IL", zip: "61761", mt: 2, mf: 0, mq: 0, mk: 0, bt: 0, bf: 0, bq: 0, bk: 0, ul: "High", rf: null, dc: ["Stairs"], dc2: null, fs: "agency_invoice", sd: "2025-11-24", created: "2025-11-24T16:15:06Z" },
+        { cn: "REF-HIST003", an: "The Salvation Army", ae: "katrina.brooks@usc.salvationarmy.org", ap: "309-829-9476", cm: "Katie Brooks", cl: "Anniece Wills", cp: "763-346-0095", ht: "Family with children (multiple)", a1: "302 College Park DR Apt 2", a2: null, city: "Normal", st: "IL", zip: "61761", mt: 0, mf: 2, mq: 1, mk: 0, bt: 0, bf: 2, bq: 1, bk: 0, ul: "High", rf: null, dc: [], dc2: "Anniece Wills.", fs: "hardship_waiver", sd: "2025-12-10", created: "2025-12-10T12:43:41Z" },
+        { cn: "REF-HIST004", an: "Unit 5- Pepper Ridge", ae: "kupferh@unit5.org", ap: "309-557-4423", cm: "Hannah Kupferschmid", cl: "Angel Rouse", cp: "(309)750-2690", ht: "Family with children (multiple)", a1: "41 Snapdragon Ln", a2: null, city: "Bloomington", st: "IL", zip: "61701", mt: 1, mf: 0, mq: 0, mk: 0, bt: 0, bf: 0, bq: 0, bk: 0, ul: "High", rf: null, dc: [], dc2: null, fs: "agency_invoice", sd: "2025-12-11", created: "2025-12-11T14:49:09Z" },
+        { cn: "REF-HIST005", an: "Unit 5", ae: "vogelsc@unit5.org", ap: "309-585-8694", cm: "Claye Vogelsang", cl: "A.W.", cp: "763-346-0095", ht: "Family with children (multiple)", a1: "302 College Park Dr. #2", a2: null, city: "Normal", st: "IL", zip: "61761", mt: 1, mf: 1, mq: 1, mk: 0, bt: 1, bf: 1, bq: 1, bk: 0, ul: "High", rf: null, dc: ["Stairs", "Apartment / multi-unit"], dc2: "Anniece Wills", fs: "hardship_waiver", sd: "2025-12-17", created: "2025-12-17T15:54:22Z" },
+        { cn: "REF-HIST006", an: "Brightpoint", ae: "hingersoll@brightpoint.org", ap: "224-237-3185", cm: "Haleigh Ingersoll", cl: "KY", cp: "309-753-0192", ht: "Family with children (multiple)", a1: "123 S Regency Dr", a2: null, city: "Normal", st: "IL", zip: "61761", mt: 2, mf: 0, mq: 0, mk: 1, bt: 2, bf: 0, bq: 0, bk: 1, ul: "High", rf: null, dc: ["Stairs", "Apartment / multi-unit"], dc2: null, fs: "hardship_waiver", sd: "2025-12-19", created: "2025-12-19T10:37:09Z" },
+        { cn: "REF-HIST007", an: "Brightpoint - Scott Child & Family Center", ae: "aleal@brightpoint.org", ap: "3097715941", cm: "Alma Leal", cl: "Denise Echols", cp: "773-757-2941", ht: "Family with children (multiple)", a1: "10 Ginger Trail #4", a2: null, city: "Normal", st: "IL", zip: "61705", mt: 2, mf: 0, mq: 1, mk: 0, bt: 2, bf: 0, bq: 1, bk: 0, ul: "Medium", rf: null, dc: ["Apartment / multi-unit"], dc2: null, fs: "agency_invoice", sd: "2025-12-22", created: "2025-12-22T15:39:14Z" },
+        { cn: "REF-HIST008", an: "Bloomington Public Schools", ae: "Dixont@district87.org", ap: "309-242-2242", cm: "Tiffany Dixon", cl: "Antoinette Harris", cp: "773-470-9413", ht: "Family with children (multiple)", a1: "208 Lindell Apt. #4", a2: null, city: "Normal", st: "IL", zip: "61761", mt: 0, mf: 2, mq: 0, mk: 0, bt: 0, bf: 0, bq: 0, bk: 0, ul: "High", rf: null, dc: ["Apartment / multi-unit", "Stairs inside unit"], dc2: "Mom - Antoinette Harris", fs: "agency_invoice", sd: "2026-01-02", created: "2026-01-02T13:36:25Z" },
+        { cn: "REF-HIST009", an: "Next Step Parenting", ae: "inaperk2@gmail.com", ap: "309-531-3106", cm: "Ina Perkins", cl: "Laveda Shelton", cp: "309-839-6926", ht: "Family with children (multiple)", a1: "412 1/2 N. Lee St.", a2: null, city: "Bloomington", st: "IL", zip: null, mt: 2, mf: 0, mq: 0, mk: 0, bt: 2, bf: 0, bq: 0, bk: 0, ul: "High", rf: null, dc: ["Stairs"], dc2: null, fs: "agency_invoice", sd: "2026-01-16", created: "2026-01-16T19:57:59Z" },
+        { cn: "REF-HIST010", an: "Chiddix Junior High School", ae: "sperac@unit5.org", ap: "309-275-5497", cm: "Cory Spera", cl: "Lorraine Hunt", cp: "309-909-3201", ht: "Family with children (multiple)", a1: "224 Crossing Dr.", a2: null, city: "Normal", st: "IL", zip: "61761", mt: 2, mf: 0, mq: 0, mk: 0, bt: 2, bf: 0, bq: 0, bk: 0, ul: "High", rf: null, dc: [], dc2: null, fs: "hardship_waiver", sd: "2026-01-20", created: "2026-01-20T15:55:11Z" },
+        { cn: "REF-HIST011", an: "McLean County Unit 5 Schools", ae: "vogelsc@unit5.org", ap: "309-585-8694", cm: "Claye Vogelsang", cl: "Anniece Wills", cp: "(309)239-9763", ht: "Family with children (multiple)", a1: "302 College Park Dr #2", a2: null, city: "Normal", st: "IL", zip: "61761", mt: 0, mf: 1, mq: 2, mk: 0, bt: 0, bf: 0, bq: 0, bk: 0, ul: "High", rf: null, dc: ["Apartment / multi-unit", "No parking near entrance"], dc2: null, fs: "agency_invoice", sd: "2026-01-20", created: "2026-01-20T16:11:13Z" },
+        { cn: "REF-HIST012", an: "Project Oz", ae: "Jwilliams@projectoz.org", ap: "3095326059", cm: "Jesse Williams", cl: "Michael J", cp: "3099693315", ht: "Single adult", a1: "605 Bradley Lane Apt D", a2: null, city: "Bloomington", st: "IL", zip: "61701", mt: 0, mf: 0, mq: 1, mk: 0, bt: 0, bf: 0, bq: 1, bk: 0, ul: "High", rf: null, dc: ["Stairs", "Apartment / multi-unit"], dc2: null, fs: "credit_card", sd: "2026-01-20", created: "2026-01-20T16:23:47Z" },
+        { cn: "REF-HIST013", an: "Sugar Creek Elementary", ae: "hadfiej@unit5.org", ap: "309-261-2721", cm: "Jen Hadfield", cl: "Anita Rhymes", cp: "331-701-6342", ht: "Family with children (multiple)", a1: "1402 E College Ave, Apt 239K", a2: null, city: "Normal", st: "IL", zip: "61761", mt: 2, mf: 0, mq: 0, mk: 1, bt: 2, bf: 0, bq: 0, bk: 1, ul: "Medium", rf: null, dc: ["Stairs", "Apartment / multi-unit"], dc2: null, fs: "hardship_waiver", sd: "2026-01-23", created: "2026-01-23T14:29:20Z" },
+        { cn: "REF-HIST014", an: "Myself", ae: "adrianjean1111@gmail.com", ap: "309-319-5014", cm: "Myself", cl: "Adrian Myers", cp: "309-319-5014", ht: "Single adult", a1: "1205 Orchard Road #1", a2: null, city: "Bloomington", st: "IL", zip: null, mt: 2, mf: 1, mq: 0, mk: 0, bt: 2, bf: 1, bq: 0, bk: 0, ul: "High", rf: null, dc: ["Stairs", "Apartment / multi-unit", "Back door leads directly to room"], dc2: "Dimitri Myers", fs: "hardship_waiver", sd: "2026-01-31", created: "2026-01-31T16:44:57Z" },
+        { cn: "REF-HIST015", an: "Project Oz", ae: "jwilliams@projectoz.org", ap: "3095326059", cm: "Jesse Williams", cl: "L.R.", cp: "7737448922", ht: "Single adult", a1: "909 North Main Street Apt 18", a2: null, city: "Bloomington", st: "IL", zip: "61701", mt: 0, mf: 0, mq: 1, mk: 1, bt: 0, bf: 0, bq: 1, bk: 1, ul: "High", rf: null, dc: ["Stairs", "Apartment / multi-unit"], dc2: null, fs: "agency_invoice", sd: "2026-02-05", created: "2026-02-05T11:02:11Z" },
+        { cn: "REF-HIST016", an: "Cedar Ridge Elementary", ae: "ayalav@unit5.org", ap: "309-989-2699", cm: "Veronica Ayala", cl: "I.T. and C.T.", cp: "3092050066", ht: "Family with children (multiple)", a1: "413 Parkland Drive", a2: null, city: "Bloomington", st: "IL", zip: "61704", mt: 1, mf: 0, mq: 0, mk: 0, bt: 0, bf: 0, bq: 0, bk: 0, ul: "High", rf: null, dc: ["Stairs", "Pets must be secured", "Please call before arrival"], dc2: "Shantasia Brothers", fs: "credit_card", sd: "2026-02-09", created: "2026-02-09T13:26:30Z" },
+        { cn: "REF-HIST017", an: "Fox Creek Elementary", ae: "hollanl@unit5.org", ap: "(309) 557-4416", cm: "Lisa Holland", cl: "Carrie Hearvey", cp: "(309)239-7835", ht: "Family with children (multiple)", a1: "604 E Grove St.", a2: null, city: "Bloomington", st: "IL", zip: "61701", mt: 2, mf: 0, mq: 0, mk: 0, bt: 2, bf: 0, bq: 0, bk: 0, ul: "High", rf: null, dc: ["Stairs", "Upstairs of house divided into 2 units"], dc2: null, fs: "agency_invoice", sd: "2026-02-12", created: "2026-02-12T16:06:42Z" },
+        { cn: "REF-HIST018", an: "Cedar Ridge Elementary", ae: "AyalaV@unit5.org", ap: "309-989-2699", cm: "Veronica Ayala and Tiana Warren", cl: "I. T. and C.T.", cp: "309-205-0066", ht: "Family with children (multiple)", a1: "413 Parkland Dr. #191", a2: null, city: "Bloomington", st: "IL", zip: null, mt: 2, mf: 0, mq: 0, mk: 0, bt: 0, bf: 0, bq: 0, bk: 0, ul: "High", rf: null, dc: ["Pets must be secured"], dc2: "Shantasia Brothers (Parent)", fs: "credit_card", sd: "2026-02-17", created: "2026-02-17T14:52:11Z" },
+        { cn: "REF-HIST019", an: "St. Vincent de Paul", ae: "carol.csanda@gmail.com", ap: "309-826-6950", cm: "Carol Csanda", cl: "Zykeyla Wells", cp: "309-307-5886", ht: "Family with children (single child)", a1: "1311 1/2 North Hershey Road Apt. 8", a2: null, city: "Bloomington", st: "IL", zip: "61704", mt: 0, mf: 1, mq: 0, mk: 0, bt: 0, bf: 1, bq: 0, bk: 0, ul: "High", rf: null, dc: ["Stairs"], dc2: "Same", fs: "agency_invoice", sd: "2026-02-17", created: "2026-02-17T17:06:01Z" },
+        { cn: "REF-HIST020", an: "Project Oz", ae: "aperez@projectoz.org", ap: "3098270377", cm: "Ashley Perez", cl: "Nadia Mays", cp: "464-333-8384", ht: "Single adult", a1: "808 E Washington Street Unit #3", a2: null, city: "Bloomington", st: "IL", zip: "61701", mt: 1, mf: 0, mq: 1, mk: 0, bt: 1, bf: 0, bq: 1, bk: 0, ul: "High", rf: null, dc: ["Apartment / multi-unit"], dc2: "Nadia Mays or Ashley Perez", fs: "hardship_waiver", sd: "2026-02-17", created: "2026-02-17T17:25:35Z" },
+        { cn: "REF-HIST021", an: "Bloomington Public Schools, D87", ae: "burkej@district87.org", ap: "309-242-4121", cm: "Julie Burke", cl: "Dosha Arnold", cp: "+1 (309) 533-2415", ht: "Family with children (single child)", a1: "1903 Peach St. Unit 5", a2: null, city: "Bloomington", st: "IL", zip: "61704", mt: 5, mf: 0, mq: 2, mk: 0, bt: 5, bf: 0, bq: 2, bk: 0, ul: "High", rf: null, dc: ["Apartment / multi-unit"], dc2: null, fs: "agency_invoice", sd: "2026-02-18", created: "2026-02-18T16:50:55Z" },
+        { cn: "REF-HIST022", an: "Bloomington Public Schools, D87/Stevenson", ae: "burkej@district87.org", ap: "309-242-4121", cm: "Julie Burke", cl: "Dosha Arnold", cp: "+1 (309) 533-2415", ht: "Family with children (multiple)", a1: "1903 Peach St # 5", a2: null, city: "Bloomington", st: "IL", zip: "61704", mt: 3, mf: 0, mq: 0, mk: 0, bt: 0, bf: 0, bq: 0, bk: 0, ul: "High", rf: null, dc: ["Stairs", "Apartment / multi-unit"], dc2: null, fs: "agency_invoice", sd: "2026-02-20", created: "2026-02-20T07:04:49Z" },
+        { cn: "REF-HIST023", an: "Brightpoint", ae: "majohnson@brightpoint.org", ap: "309-531-7422", cm: "Mariah Johnson", cl: "De'Ambrea Brown", cp: "447-251-7328", ht: "Family with children (multiple)", a1: "1506 Northbrook Drive, Apt 101", a2: null, city: "Normal", st: "IL", zip: null, mt: 0, mf: 0, mq: 1, mk: 0, bt: 0, bf: 0, bq: 1, bk: 0, ul: "Medium", rf: null, dc: ["Apartment / multi-unit"], dc2: null, fs: "agency_invoice", sd: "2026-03-09", created: "2026-03-09T11:11:48Z" },
+        { cn: "REF-HIST024", an: "Oakdale Elementary / Unit 5", ae: "rodtse@unit5.org", ap: "309-557-4590", cm: "Beth Rodts", cl: "Chantel Kizer", cp: "1-779-777-4500", ht: "Family with children (multiple)", a1: "1700 N School St #32", a2: null, city: "Normal", st: "IL", zip: "61761", mt: 1, mf: 1, mq: 0, mk: 0, bt: 1, bf: 1, bq: 0, bk: 0, ul: "Medium", rf: null, dc: [], dc2: null, fs: "agency_invoice", sd: "2026-03-09", created: "2026-03-09T13:51:42Z" },
+      ];
+
+      let inserted = 0;
+      for (const r of records) {
+        const dcArray = `{${r.dc.map(s => `"${s.replace(/"/g, '\\"')}"`).join(",")}}`;
+        await db.execute(sql`
+          INSERT INTO agency_referrals (
+            confirmation_number, agency_name, agency_email, agency_phone, case_manager_name,
+            client_name, client_phone, household_type,
+            address1, address2, city, state, zip,
+            remote_access,
+            mattress_twin, mattress_full, mattress_queen, mattress_king,
+            boxspring_twin, boxspring_full, boxspring_queen, boxspring_king,
+            addon_small_move, addon_eviction_rescue, addon_appliance_hookup, addon_bare_bone_toolkit,
+            urgency_level, reason_for_referral, delivery_challenges, delivery_contact_name,
+            funding_source, scheduled_date, scheduled_time, fulfillment_type,
+            status, amount, payment_status, created_at
+          ) VALUES (
+            ${r.cn}, ${r.an}, ${r.ae}, ${r.ap}, ${r.cm},
+            ${r.cl}, ${r.cp}, ${r.ht},
+            ${r.a1}, ${r.a2}, ${r.city}, ${r.st}, ${r.zip},
+            false,
+            ${r.mt}, ${r.mf}, ${r.mq}, ${r.mk},
+            ${r.bt}, ${r.bf}, ${r.bq}, ${r.bk},
+            false, false, false, false,
+            ${r.ul}, ${r.rf}, ${sql.raw(`'${dcArray}'::text[]`)}, ${r.dc2},
+            ${r.fs}, ${r.sd}, '9:00 AM', 'delivery',
+            'delivered', 30, 'paid', ${r.created}::timestamptz
+          )
+          ON CONFLICT (confirmation_number) DO NOTHING
+        `);
+        inserted++;
+      }
+
+      res.json({ success: true, attempted: records.length, inserted, message: "Historical data seeded." });
+    } catch (error) {
+      console.error("Seed error:", error);
+      res.status(500).json({ message: String(error) });
     }
   });
 
