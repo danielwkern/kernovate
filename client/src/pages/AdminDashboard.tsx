@@ -71,7 +71,7 @@ interface ImpactStats {
   totalIntakes: number;
 }
 
-type TabKey = "calendar" | "recycling" | "referrals" | "inventory" | "intake";
+type TabKey = "calendar" | "recycling" | "referrals" | "inventory" | "intake" | "billing";
 
 interface CalendarEvent {
   id: string;
@@ -1692,12 +1692,151 @@ function ImpactStatsBar() {
 }
 
 
+function BillingTab() {
+  const { toast } = useToast();
+
+  const { data: invoices = [], isLoading } = useQuery<AgencyReferral[]>({
+    queryKey: ["/api/invoices"],
+  });
+
+  const remindMutation = useMutation({
+    mutationFn: async (invoiceId: string) => {
+      const response = await apiRequest("POST", `/api/invoices/${invoiceId}/remind`);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Reminder sent", description: "Invoice reminder has been sent." });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to send reminder.", variant: "destructive" });
+    },
+  });
+
+  const openInvoices = invoices.filter((r) => r.invoiceStatus !== "paid");
+  const paidInvoices = invoices.filter((r) => r.invoiceStatus === "paid");
+
+  const daysSince = (dateStr: string | null | undefined): number => {
+    if (!dateStr) return 0;
+    const sent = new Date(dateStr);
+    const now = new Date();
+    return Math.floor((now.getTime() - sent.getTime()) / (1000 * 60 * 60 * 24));
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 text-white animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+          <Receipt className="w-5 h-5 text-[#FF6B35]" />
+          Open Invoices ({openInvoices.length})
+        </h2>
+        {openInvoices.length === 0 ? (
+          <div className="bg-slate-800 border border-white/10 rounded-xl p-8 text-center">
+            <p className="text-white/50">No open invoices</p>
+          </div>
+        ) : (
+          <div className="bg-slate-800 border border-white/10 rounded-xl overflow-hidden">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-700/50">
+                <tr>
+                  <th className="text-left px-4 py-3 text-white/60 font-medium">Agency Email</th>
+                  <th className="text-left px-4 py-3 text-white/60 font-medium">Case Manager</th>
+                  <th className="text-left px-4 py-3 text-white/60 font-medium">Amount</th>
+                  <th className="text-left px-4 py-3 text-white/60 font-medium">Date Sent</th>
+                  <th className="text-left px-4 py-3 text-white/60 font-medium">Days Outstanding</th>
+                  <th className="text-left px-4 py-3 text-white/60 font-medium"></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {openInvoices.map((r) => (
+                  <tr key={r.id} className="hover:bg-slate-700/30 transition-colors" data-testid={`row-invoice-${r.id}`}>
+                    <td className="px-4 py-3 text-white" data-testid={`text-billing-email-${r.id}`}>
+                      {r.billingContactEmail || r.agencyEmail}
+                    </td>
+                    <td className="px-4 py-3 text-white/70">{r.caseManagerName}</td>
+                    <td className="px-4 py-3 text-white font-medium">${(r.amount || 30).toFixed(2)}</td>
+                    <td className="px-4 py-3 text-white/70">
+                      {r.createdAt ? new Date(r.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—"}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${daysSince(r.createdAt?.toString()) > 14 ? "bg-red-900/50 text-red-300" : "bg-slate-700 text-white/70"}`}>
+                        {daysSince(r.createdAt?.toString())} days
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="text-xs text-white/70 border-white/20 hover:bg-white/10"
+                        disabled={remindMutation.isPending || !r.stripeInvoiceId}
+                        onClick={() => r.stripeInvoiceId && remindMutation.mutate(r.stripeInvoiceId)}
+                        data-testid={`button-send-reminder-${r.id}`}
+                      >
+                        {remindMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : "Send Reminder"}
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <div>
+        <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+          <CheckCircle className="w-5 h-5 text-green-400" />
+          Paid Invoices ({paidInvoices.length})
+        </h2>
+        {paidInvoices.length === 0 ? (
+          <div className="bg-slate-800 border border-white/10 rounded-xl p-8 text-center">
+            <p className="text-white/50">No paid invoices yet</p>
+          </div>
+        ) : (
+          <div className="bg-slate-800 border border-white/10 rounded-xl overflow-hidden">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-700/50">
+                <tr>
+                  <th className="text-left px-4 py-3 text-white/60 font-medium">Agency Email</th>
+                  <th className="text-left px-4 py-3 text-white/60 font-medium">Case Manager</th>
+                  <th className="text-left px-4 py-3 text-white/60 font-medium">Amount</th>
+                  <th className="text-left px-4 py-3 text-white/60 font-medium">Date Paid</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {paidInvoices.map((r) => (
+                  <tr key={r.id} className="hover:bg-slate-700/30 transition-colors" data-testid={`row-paid-invoice-${r.id}`}>
+                    <td className="px-4 py-3 text-white">{r.billingContactEmail || r.agencyEmail}</td>
+                    <td className="px-4 py-3 text-white/70">{r.caseManagerName}</td>
+                    <td className="px-4 py-3 text-white font-medium">${(r.amount || 30).toFixed(2)}</td>
+                    <td className="px-4 py-3 text-green-400">
+                      {r.paidAt ? new Date(r.paidAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 const tabs: { key: TabKey; label: string; icon: typeof Calendar }[] = [
   { key: "calendar", label: "Calendar", icon: CalendarDays },
   { key: "recycling", label: "Recycling", icon: Recycle },
   { key: "referrals", label: "Referrals", icon: Building2 },
   { key: "inventory", label: "Inventory", icon: Boxes },
   { key: "intake", label: "Warehouse", icon: Warehouse },
+  { key: "billing", label: "Billing", icon: Receipt },
 ];
 
 export default function AdminDashboard() {
@@ -1794,6 +1933,7 @@ export default function AdminDashboard() {
           {activeTab === "referrals" && <ReferralsTab />}
           {activeTab === "inventory" && <InventoryTab />}
           {activeTab === "intake" && <WarehouseIntakeTab />}
+          {activeTab === "billing" && <BillingTab />}
         </div>
       </main>
     </div>

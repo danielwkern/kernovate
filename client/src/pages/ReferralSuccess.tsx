@@ -10,6 +10,7 @@ export default function ReferralSuccess() {
   const search = useSearch();
   const params = new URLSearchParams(search);
   const referralId = params.get("referral_id");
+  const portalToken = params.get("portal_token");
 
   const [isLoading, setIsLoading] = useState(true);
   const [isVerified, setIsVerified] = useState(false);
@@ -384,6 +385,33 @@ export default function ReferralSuccess() {
             <li>Add-ons will be billed separately after completion</li>
           </ul>
         </div>
+
+        {referral.fundingSource === "agency_invoice" && portalToken && (
+          <div className="mt-6 text-center">
+            <button
+              onClick={async () => {
+                try {
+                  const portalRes = await fetch(
+                    `/api/billing-portal?referralId=${referral.id}&token=${encodeURIComponent(portalToken)}`
+                  );
+                  const portalData = await portalRes.json();
+                  if (portalData.url) {
+                    window.location.href = portalData.url;
+                  } else {
+                    alert("Could not open billing portal. Please contact support.");
+                  }
+                } catch (err) {
+                  console.error("Error opening billing portal:", err);
+                  alert("Could not open billing portal. Please try again.");
+                }
+              }}
+              className="inline-flex items-center gap-2 text-primary hover:underline font-medium"
+              data-testid="link-view-invoice-history"
+            >
+              View invoice history →
+            </button>
+          </div>
+        )}
 
         <div className="mt-8 text-center space-y-4">
           <p className="text-sm text-muted-foreground">

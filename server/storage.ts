@@ -45,9 +45,13 @@ export interface IStorage {
   createAgencyReferral(referral: FullAgencyReferral): Promise<AgencyReferral>;
   getAgencyReferrals(): Promise<AgencyReferral[]>;
   getAgencyReferralById(id: number): Promise<AgencyReferral | null>;
+  getAgencyReferralByStripeInvoiceId(stripeInvoiceId: string): Promise<AgencyReferral | null>;
+  getAgencyReferralsWithInvoice(): Promise<AgencyReferral[]>;
   updateReferralStatus(id: number, status: string): Promise<AgencyReferral | null>;
   updateReferralPaymentStatus(id: number, paymentStatus: string, stripePaymentIntentId?: string): Promise<AgencyReferral | null>;
   updateReferralStripePaymentIntentId(id: number, stripePaymentIntentId: string): Promise<AgencyReferral | null>;
+  updateReferralInvoice(id: number, stripeInvoiceId: string, invoiceStatus: string): Promise<AgencyReferral | null>;
+  updateReferralInvoicePaid(id: number, paidAt: Date): Promise<AgencyReferral | null>;
 
   // Inventory
   getInventoryItems(): Promise<InventoryItem[]>;
@@ -149,6 +153,18 @@ export class DatabaseStorage implements IStorage {
     return referral || null;
   }
 
+  async getAgencyReferralByStripeInvoiceId(stripeInvoiceId: string): Promise<AgencyReferral | null> {
+    const [referral] = await db.select().from(agencyReferrals).where(eq(agencyReferrals.stripeInvoiceId, stripeInvoiceId));
+    return referral || null;
+  }
+
+  async getAgencyReferralsWithInvoice(): Promise<AgencyReferral[]> {
+    const { isNotNull } = await import("drizzle-orm");
+    return await db.select().from(agencyReferrals)
+      .where(isNotNull(agencyReferrals.stripeInvoiceId))
+      .orderBy(desc(agencyReferrals.createdAt));
+  }
+
   async updateReferralStatus(id: number, status: string): Promise<AgencyReferral | null> {
     const [updated] = await db.update(agencyReferrals).set({ status }).where(eq(agencyReferrals.id, id)).returning();
     return updated || null;
@@ -163,6 +179,16 @@ export class DatabaseStorage implements IStorage {
 
   async updateReferralStripePaymentIntentId(id: number, stripePaymentIntentId: string): Promise<AgencyReferral | null> {
     const [updated] = await db.update(agencyReferrals).set({ stripePaymentIntentId }).where(eq(agencyReferrals.id, id)).returning();
+    return updated || null;
+  }
+
+  async updateReferralInvoice(id: number, stripeInvoiceId: string, invoiceStatus: string): Promise<AgencyReferral | null> {
+    const [updated] = await db.update(agencyReferrals).set({ stripeInvoiceId, invoiceStatus }).where(eq(agencyReferrals.id, id)).returning();
+    return updated || null;
+  }
+
+  async updateReferralInvoicePaid(id: number, paidAt: Date): Promise<AgencyReferral | null> {
+    const [updated] = await db.update(agencyReferrals).set({ invoiceStatus: "paid", paidAt }).where(eq(agencyReferrals.id, id)).returning();
     return updated || null;
   }
 

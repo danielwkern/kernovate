@@ -166,6 +166,13 @@ export const agencyReferrals = pgTable("agency_referrals", {
   stripePaymentIntentId: text("stripe_payment_intent_id"),
   paymentStatus: text("payment_status").default("pending").notNull(),
 
+  // Invoice billing fields
+  stripeInvoiceId: text("stripe_invoice_id"),
+  invoiceStatus: text("invoice_status"),
+  billingContactEmail: text("billing_contact_email"),
+  paidAt: timestamp("paid_at"),
+  portalAccessToken: text("portal_access_token"),
+
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -173,6 +180,15 @@ export const insertAgencyReferralSchema = createInsertSchema(agencyReferrals).om
   id: true,
   createdAt: true,
   confirmationNumber: true,
+});
+
+// Client-facing schema for POST /api/referral — strips server-controlled fields that must not be client-supplied
+export const clientReferralSubmitSchema = insertAgencyReferralSchema.omit({
+  portalAccessToken: true,
+  stripeInvoiceId: true,
+  invoiceStatus: true,
+  paidAt: true,
+  paymentStatus: true,
 });
 
 export const fullAgencyReferralSchema = createInsertSchema(agencyReferrals).omit({

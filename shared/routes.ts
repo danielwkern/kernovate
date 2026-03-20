@@ -3,7 +3,7 @@ export {
   insertContactMessageSchema, contactMessages, 
   insertPickupRequestSchema, fullPickupRequestSchema, pickupRequests,
   insertAgencySchema, agencies,
-  insertAgencyReferralSchema, fullAgencyReferralSchema, agencyReferrals,
+  insertAgencyReferralSchema, clientReferralSubmitSchema, fullAgencyReferralSchema, agencyReferrals,
   insertInventoryItemSchema, inventoryItems,
   insertWarehouseIntakeSchema, warehouseIntakes,
   insertBlockedSlotSchema, blockedSlots,
@@ -12,7 +12,7 @@ export {
 import { 
   insertContactMessageSchema, contactMessages, 
   insertPickupRequestSchema, fullPickupRequestSchema, pickupRequests,
-  insertAgencyReferralSchema, agencyReferrals,
+  insertAgencyReferralSchema, clientReferralSubmitSchema, agencyReferrals,
   insertWarehouseIntakeSchema, warehouseIntakes,
   insertBlockedSlotSchema,
 } from './schema';
@@ -99,7 +99,7 @@ export const api = {
     submit: {
       method: 'POST' as const,
       path: '/api/referral',
-      input: insertAgencyReferralSchema,
+      input: clientReferralSubmitSchema,
     },
     list: {
       method: 'GET' as const,

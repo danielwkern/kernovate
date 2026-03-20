@@ -23,6 +23,7 @@ import Contact from "@/pages/Contact";
 import Lab from "@/pages/Lab";
 import ReferralPortal from "@/pages/ReferralPortal";
 import ReferralSuccess from "@/pages/ReferralSuccess";
+import PayInvoice from "@/pages/PayInvoice";
 import PrivacyPolicy from "@/pages/PrivacyPolicy";
 import NotFound from "@/pages/not-found";
 
@@ -59,6 +60,7 @@ function Router() {
           <Route path="/lab" component={Lab} />
           <Route path="/referral-portal" component={ReferralPortal} />
           <Route path="/referral-success" component={ReferralSuccess} />
+          <Route path="/pay/:invoiceId" component={PayInvoice} />
           <Route path="/privacy" component={PrivacyPolicy} />
           <Route component={NotFound} />
         </Switch>

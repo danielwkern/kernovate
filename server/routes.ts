@@ -514,10 +514,64 @@ export async function registerRoutes(
         paymentStatus = "waiver_pending_review";
       }
 
+      // For agency_invoice: create Stripe invoice first (fail-fast), before persisting referral
+      // This ensures we never have a referral without an invoice
+      let stripeInvoiceIdForReferral: string | undefined;
+      let portalAccessToken: string | undefined;
+      if (input.fundingSource === "agency_invoice") {
+        // billingContactEmail is required for agency_invoice — enforce server-side
+        if (!input.billingContactEmail || !input.billingContactEmail.trim()) {
+          return res.status(400).json({ message: "Billing contact email is required for agency invoices", field: "billingContactEmail" });
+        }
+
+        const { randomBytes } = await import("crypto");
+        portalAccessToken = randomBytes(32).toString("hex");
+
+        const billingEmail = input.billingContactEmail;
+        const stripe = await getUncachableStripeClient();
+
+        const existingCustomers = await stripe.customers.list({ email: billingEmail, limit: 1 });
+        let customer;
+        if (existingCustomers.data.length > 0) {
+          customer = existingCustomers.data[0];
+        } else {
+          customer = await stripe.customers.create({
+            email: billingEmail,
+            name: input.agencyName,
+            metadata: { agencyEmail: input.agencyEmail },
+          });
+        }
+
+        const invoice = await stripe.invoices.create({
+          customer: customer.id,
+          collection_method: "send_invoice",
+          days_until_due: 30,
+          metadata: {
+            agencyEmail: input.agencyEmail,
+            caseManagerName: input.caseManagerName ?? "",
+            fulfillmentType: input.fulfillmentType ?? "",
+          },
+        });
+
+        await stripe.invoiceItems.create({
+          customer: customer.id,
+          invoice: invoice.id,
+          description: "BEDS Referral — Delivery Fee",
+          amount: 3000,
+          currency: "usd",
+        });
+
+        const finalizedInvoice = await stripe.invoices.finalizeInvoice(invoice.id);
+        await stripe.invoices.sendInvoice(finalizedInvoice.id);
+        stripeInvoiceIdForReferral = finalizedInvoice.id;
+      }
+
       const referral = await storage.createAgencyReferral({
         ...input,
         confirmationNumber,
         paymentStatus,
+        ...(portalAccessToken ? { portalAccessToken } : {}),
+        ...(stripeInvoiceIdForReferral ? { stripeInvoiceId: stripeInvoiceIdForReferral, invoiceStatus: "pending" } : {}),
       });
 
       // Auto-save the agency so future look-ups auto-fill their details
@@ -541,7 +595,9 @@ export async function registerRoutes(
         );
       }
 
-      res.status(201).json(referral);
+      // Strip portalAccessToken from API response — stored server-side in DB only
+      const { portalAccessToken: _omit, ...safeReferral } = referral as typeof referral & { portalAccessToken?: string };
+      res.status(201).json(safeReferral);
     } catch (err) {
       if (err instanceof z.ZodError) {
         return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join(".") });
@@ -632,9 +688,16 @@ export async function registerRoutes(
       const id = parseInt(req.params.id);
       const referral = await storage.getAgencyReferralById(id);
       if (!referral) return res.status(404).json({ message: "Referral not found" });
-      if (referral.paymentStatus === "paid") return res.json({ verified: true, referral });
+
+      // Never expose the portalAccessToken in client-facing responses
+      const sanitize = (r: typeof referral) => {
+        const { portalAccessToken: _omit, ...safe } = r;
+        return safe;
+      };
+
+      if (referral.paymentStatus === "paid") return res.json({ verified: true, referral: sanitize(referral) });
       if (referral.paymentStatus === "pending_invoice" || referral.paymentStatus === "waiver_pending_review") {
-        return res.json({ verified: true, referral });
+        return res.json({ verified: true, referral: sanitize(referral) });
       }
       if (!referral.stripePaymentIntentId) return res.json({ verified: false, message: "No payment intent found" });
 
@@ -656,12 +719,134 @@ export async function registerRoutes(
           );
         }
 
-        return res.json({ verified: true, referral: updated });
+        return res.json({ verified: true, referral: updated ? sanitize(updated) : null });
       }
       return res.json({ verified: false, message: "Payment not completed" });
     } catch (error) {
       console.error("Error verifying referral payment:", error);
       res.status(500).json({ message: "Failed to verify payment" });
+    }
+  });
+
+  // ==========================================
+  // INVOICE ENDPOINTS
+  // ==========================================
+
+  // GET /api/invoices — all referrals with a stripeInvoiceId
+  app.get("/api/invoices", isAuthenticated, async (req, res) => {
+    try {
+      const referrals = await storage.getAgencyReferralsWithInvoice();
+      res.json(referrals);
+    } catch (error) {
+      console.error("Error fetching invoices:", error);
+      res.status(500).json({ message: "Failed to fetch invoices" });
+    }
+  });
+
+  // GET /api/invoices/:invoiceId — Stripe invoice details + payment intent client secret
+  app.get("/api/invoices/:invoiceId", async (req, res) => {
+    try {
+      const { invoiceId } = req.params;
+      const stripe = await getUncachableStripeClient();
+      const invoice = await stripe.invoices.retrieve(invoiceId, {
+        expand: ["payment_intent"],
+      }) as Awaited<ReturnType<typeof stripe.invoices.retrieve>> & {
+        payment_intent?: { id: string; client_secret: string | null } | string | null;
+      };
+
+      const pi = invoice.payment_intent;
+      let clientSecret: string | null = pi && typeof pi === "object" && "client_secret" in pi
+        ? pi.client_secret
+        : null;
+
+      // For send_invoice flow the invoice's payment_intent may not have a usable client_secret.
+      // Create a dedicated PaymentIntent with an idempotency key derived from the invoice ID
+      // so that repeated page loads return the SAME intent (preventing duplicate charges).
+      // The webhook handles payment_intent.succeeded → marks referral paid via metadata.
+      if (!clientSecret && invoice.status !== "paid" && invoice.amount_due > 0) {
+        const customerId = typeof invoice.customer === "string"
+          ? invoice.customer
+          : (invoice.customer as { id: string } | null)?.id ?? undefined;
+        const intent = await stripe.paymentIntents.create(
+          {
+            amount: invoice.amount_due,
+            currency: invoice.currency,
+            customer: customerId,
+            metadata: { stripeInvoiceId: invoice.id },
+            automatic_payment_methods: { enabled: true },
+            description: invoice.lines.data[0]?.description || "BEDS Referral — Delivery Fee",
+          },
+          { idempotencyKey: `pi-for-inv-${invoice.id}` }
+        );
+        clientSecret = intent.client_secret;
+      }
+
+      res.json({
+        invoiceId: invoice.id,
+        amount: invoice.amount_due,
+        currency: invoice.currency,
+        status: invoice.status,
+        customerEmail: invoice.customer_email,
+        description: invoice.lines.data[0]?.description || "BEDS Referral — Delivery Fee",
+        hostedInvoiceUrl: invoice.hosted_invoice_url ?? null,
+        clientSecret,
+      });
+    } catch (error) {
+      console.error("Error fetching invoice:", error);
+      res.status(500).json({ message: "Failed to fetch invoice" });
+    }
+  });
+
+  // POST /api/invoices/:invoiceId/remind — resend the invoice
+  app.post("/api/invoices/:invoiceId/remind", isAuthenticated, async (req, res) => {
+    try {
+      const { invoiceId } = req.params;
+      const stripe = await getUncachableStripeClient();
+      await stripe.invoices.sendInvoice(invoiceId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error sending invoice reminder:", error);
+      res.status(500).json({ message: "Failed to send invoice reminder" });
+    }
+  });
+
+  // GET /api/billing-portal?referralId=N&token=T — create Stripe billing portal session
+  // Requires both referralId AND portalAccessToken (256-bit server-generated secret stored in DB).
+  // Only the agency that submitted the referral has the token (returned in creation response).
+  // Token validation prevents IDOR — guessing/bruteforcing 256-bit tokens is computationally infeasible.
+  app.get("/api/billing-portal", async (req, res) => {
+    try {
+      const referralId = parseInt(req.query.referralId as string || "0");
+      const token = (req.query.token as string || "").trim();
+      if (!referralId || !token) {
+        return res.status(400).json({ message: "referralId and token are required" });
+      }
+
+      const referral = await storage.getAgencyReferralById(referralId);
+      if (
+        !referral ||
+        !referral.stripeInvoiceId ||
+        !referral.portalAccessToken ||
+        referral.portalAccessToken !== token
+      ) {
+        return res.status(401).json({ message: "Invalid billing portal credentials" });
+      }
+
+      const billingEmail = referral.billingContactEmail!;
+      const stripe = await getUncachableStripeClient();
+      const customers = await stripe.customers.list({ email: billingEmail, limit: 1 });
+      if (customers.data.length === 0) {
+        return res.status(404).json({ message: "No Stripe billing account found for this referral" });
+      }
+      const customer = customers.data[0];
+      const session = await stripe.billingPortal.sessions.create({
+        customer: customer.id,
+        return_url: `${req.headers.origin || "https://kernovate.org"}/referral-success`,
+      });
+      res.json({ url: session.url });
+    } catch (error) {
+      console.error("Error creating billing portal session:", error);
+      res.status(500).json({ message: "Failed to create billing portal session" });
     }
   });
 

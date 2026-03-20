@@ -103,6 +103,7 @@ interface FormData {
   neededByReason: string;
   fundingSource: "credit_card" | "agency_invoice" | "hardship_waiver";
   waiverReason: string;
+  billingContactEmail: string;
   selectedDate: string;
   selectedTime: string;
 }
@@ -286,6 +287,7 @@ export default function ReferralPortal() {
     neededByReason: "",
     fundingSource: "credit_card",
     waiverReason: "",
+    billingContactEmail: "",
     selectedDate: "",
     selectedTime: "",
   });
@@ -301,6 +303,12 @@ export default function ReferralPortal() {
   const { data: slots = [], isLoading: slotsLoading } = useReferralSlots(formData.fulfillmentType);
   const submitReferral = useSubmitReferral();
   const { lookup } = useAgencyLookup();
+
+  useEffect(() => {
+    if (formData.fundingSource === "agency_invoice" && !formData.billingContactEmail && formData.agencyEmail) {
+      setFormData((prev) => ({ ...prev, billingContactEmail: formData.agencyEmail }));
+    }
+  }, [formData.fundingSource, formData.agencyEmail]);
 
   useEffect(() => {
     async function loadStripePublishableKey() {
@@ -410,6 +418,13 @@ export default function ReferralPortal() {
       if (formData.fundingSource === "hardship_waiver" && !formData.waiverReason.trim()) {
         newErrors.waiverReason = "Please provide a reason for the hardship waiver request";
       }
+      if (formData.fundingSource === "agency_invoice") {
+        if (!formData.billingContactEmail.trim()) {
+          newErrors.billingContactEmail = "Billing contact email is required";
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.billingContactEmail)) {
+          newErrors.billingContactEmail = "Invalid email format";
+        }
+      }
     }
 
     if (step === 4) {
@@ -510,6 +525,7 @@ export default function ReferralPortal() {
     neededByReason: formData.neededByReason || null,
     fundingSource: formData.fundingSource,
     waiverReason: formData.fundingSource === "hardship_waiver" ? formData.waiverReason : null,
+    billingContactEmail: formData.fundingSource === "agency_invoice" ? formData.billingContactEmail : null,
     scheduledDate: formData.selectedDate,
     scheduledTime: formData.selectedTime,
     fulfillmentType: formData.fulfillmentType,
@@ -540,7 +556,8 @@ export default function ReferralPortal() {
       const amount = getAmountForFunding();
       const result = await submitReferral.mutateAsync(buildReferralPayload(amount, paymentStatus));
       const fundingParam = formData.fundingSource === "agency_invoice" ? "&funding_source=agency_invoice" : "&funding_source=hardship_waiver";
-      setLocation(`/referral-success?referral_id=${result.id}${fundingParam}`);
+      const portalParam = result.portalAccessToken ? `&portal_token=${encodeURIComponent(result.portalAccessToken)}` : "";
+      setLocation(`/referral-success?referral_id=${result.id}${fundingParam}${portalParam}`);
     } catch (error) {
       console.error("Error creating referral:", error);
       setErrors({ submit: "Failed to create referral request. Please try again." });
@@ -1240,6 +1257,25 @@ export default function ReferralPortal() {
                             </div>
                           </button>
                         </div>
+
+                        {formData.fundingSource === "agency_invoice" && (
+                          <div className="mt-4">
+                            <Label htmlFor="billingContactEmail">Billing Contact Email *</Label>
+                            <Input
+                              id="billingContactEmail"
+                              type="email"
+                              placeholder="billing@agency.org"
+                              value={formData.billingContactEmail}
+                              onChange={(e) => updateField("billingContactEmail", e.target.value)}
+                              className={errors.billingContactEmail ? "border-destructive" : ""}
+                              data-testid="input-billing-contact-email"
+                            />
+                            <p className="text-xs text-muted-foreground mt-1">Invoice will be sent to this address</p>
+                            {errors.billingContactEmail && (
+                              <p className="text-sm text-destructive mt-1">{errors.billingContactEmail}</p>
+                            )}
+                          </div>
+                        )}
 
                         {formData.fundingSource === "hardship_waiver" && (
                           <div className="mt-4">
