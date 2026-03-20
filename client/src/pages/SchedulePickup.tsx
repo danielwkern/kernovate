@@ -282,10 +282,6 @@ export default function SchedulePickup() {
           setErrors({ geoFence: result.error ?? OUT_OF_SERVICE_AREA_MESSAGE });
           return;
         }
-        if (result.error) {
-          setErrors({ geoFence: result.error });
-          return;
-        }
       }
       if (currentStep === 4 && isDropoff) {
         await submitDropoff();

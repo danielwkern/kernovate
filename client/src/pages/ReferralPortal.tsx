@@ -454,10 +454,6 @@ export default function ReferralPortal() {
           setErrors({ geoFence: result.error ?? OUT_OF_SERVICE_AREA_MESSAGE });
           return;
         }
-        if (result.error) {
-          setErrors({ geoFence: result.error });
-          return;
-        }
       }
       if (currentStep === 4) {
         if (isWarehousePickup) {

@@ -38,7 +38,7 @@ export async function isAddressInServiceArea(
     });
 
     if (!response.ok) {
-      return { inRange: true, error: "Could not verify address location. Please try again." };
+      return { inRange: true };
     }
 
     const results = await response.json();
