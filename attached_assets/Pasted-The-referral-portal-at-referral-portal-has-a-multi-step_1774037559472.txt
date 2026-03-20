@@ -1,0 +1,32 @@
+The referral portal at /referral-portal has a multi-step form: Agency → Client → Needs → Schedule → Payment. On the Payment step, agencies can select "Invoice Agency" but nothing happens on the backend when they do. Fix this and build out full invoice billing.
+1. Backend — Auto-create Stripe invoice on submission
+When a referral is submitted with payment type "Invoice Agency", the server should:
+
+Create or retrieve a Stripe customer using the agency's email (from the Agency step)
+Create a Stripe invoice for that customer with one line item: description "BEDS Referral — Delivery Fee", amount $30.00
+Set the invoice's custom_fields or metadata to include the case manager name and fulfillment type
+Finalize and send the invoice
+Override the invoice's hosted URL so the pay link points to https://kernovate.com/pay/{stripeInvoiceId} using the invoice.custom_fields or payment_settings
+Save the Stripe invoice ID and status to the database alongside the referral record
+
+2. New page — /pay/:invoiceId
+Create a new page at client/src/pages/PayInvoice.tsx and register it in the router. This page should:
+
+Accept an invoiceId URL param
+Call a new backend endpoint GET /api/invoices/:invoiceId which retrieves the Stripe invoice and returns the client secret and amount
+Display the agency name, invoice amount, and line item description
+Render an embedded Stripe Payment Element (not Stripe-hosted) using @stripe/react-stripe-js and @stripe/stripe-js
+On successful payment, show a confirmation message: "Payment received. Thank you."
+Match the kernovate.com visual style (green brand colors, Kernovate logo, clean layout)
+
+3. Stripe webhook
+Add a POST /api/webhooks/stripe endpoint that listens for invoice.paid events and updates the referral record in the database with invoiceStatus: "paid" and paidAt: timestamp
+4. Admin dashboard — Billing tab
+Add a "Billing" tab to the existing admin dashboard at /admin. The tab should:
+
+Show two sections: "Open Invoices" and "Paid Invoices"
+For each invoice show: Agency name/email, Case Manager, Amount, Date Sent, Status, Days Outstanding (for open), Date Paid (for paid)
+Add a "Send Reminder" button on open invoices that calls POST /api/invoices/:invoiceId/remind which triggers stripe.invoices.sendInvoice()
+Pull data from a new backend endpoint GET /api/invoices that queries the database for all referrals with invoice records and returns their Stripe invoice status
+
+Do not change any existing pickup scheduling or card payment flows. Only add the invoice path as a parallel track.

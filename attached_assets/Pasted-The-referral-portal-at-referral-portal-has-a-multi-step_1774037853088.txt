@@ -1,0 +1,35 @@
+The referral portal at /referral-portal has a multi-step form: Agency → Client → Needs → Schedule → Payment. On the Payment step, agencies can select "Invoice Agency" but no backend logic exists for it. Add the following without changing anything about the existing card payment flow or the existing referral confirmation email that gets sent to the case manager.
+1. New field on Payment step
+When "Invoice Agency" is selected on the Payment step, reveal a new input field: "Billing Contact Email" with placeholder "billing@agency.org" and helper text "Invoice will be sent to this address". Pre-fill it with the agency email from Step 1 but make it editable. This field is required when Invoice Agency is selected.
+2. Backend — Auto-create and send Stripe invoice on submission
+When a referral is submitted with payment type "Invoice Agency":
+
+Do NOT change the existing referral confirmation email sent to the case manager — keep that exactly as-is
+Additionally, create or retrieve a Stripe customer using the billing contact email
+Create a Stripe invoice with one line item: description "BEDS Referral — Delivery Fee", amount $3000 (cents), currency "usd"
+Add metadata to the invoice: agencyEmail, caseManagerName, fulfillmentType
+Finalize and send the invoice via Stripe (stripe.invoices.sendInvoice)
+Save the Stripe invoiceId and invoiceStatus "pending" to the referral record in the database
+
+3. New page — /pay/:invoiceId
+Create client/src/pages/PayInvoice.tsx and register it in the router. This page should:
+
+Accept an invoiceId URL param
+Call a new backend endpoint GET /api/invoices/:invoiceId which retrieves the Stripe invoice and returns the payment intent client secret and amount
+Display the Kernovate logo, invoice amount, and line item
+Render an embedded Stripe Payment Element using @stripe/react-stripe-js
+On success show: "Payment received. Thank you."
+Match kernovate.com brand styles (green colors, clean layout)
+
+4. Stripe webhook
+Add POST /api/webhooks/stripe that listens for invoice.paid and updates the referral record with invoiceStatus: "paid" and paidAt: timestamp
+5. Admin dashboard — Billing tab
+Add a "Billing" tab to /admin showing:
+
+Open Invoices: agency email, case manager, amount, date sent, days outstanding, "Send Reminder" button (calls POST /api/invoices/:invoiceId/remind which triggers stripe.invoices.sendInvoice again)
+Paid Invoices: agency email, case manager, amount, date paid
+Pull from a new GET /api/invoices endpoint that queries referrals with invoice records
+
+6. Stripe Customer Portal link
+Add GET /api/billing-portal — a backend endpoint that creates a Stripe billing portal session for a given customer email and returns the redirect URL. On the referral confirmation page, after "Invoice Agency" submission, show a link: "View invoice history →" that hits this endpoint and redirects to the Stripe portal.
+Do not modify any existing pickup scheduling, card payment flows, or case manager confirmation emails.
