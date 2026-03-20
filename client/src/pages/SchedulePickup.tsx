@@ -12,6 +12,7 @@ import { loadStripe } from "@stripe/stripe-js";
 import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { apiRequest } from "@/lib/queryClient";
 import type { PickupRequest } from "@shared/schema";
+import { isAddressInServiceArea, OUT_OF_SERVICE_AREA_MESSAGE } from "@/lib/geo-fence";
 
 const PICKUP_STEPS = [
   { id: 1, label: "Contact", icon: User },
@@ -264,8 +265,28 @@ export default function SchedulePickup() {
   const steps = isDropoff ? DROPOFF_STEPS : PICKUP_STEPS;
   const totalSteps = steps.length;
 
+  const [isCheckingGeoFence, setIsCheckingGeoFence] = useState(false);
+
   const handleNext = async () => {
     if (validateStep(currentStep)) {
+      if (currentStep === 2 && !isDropoff) {
+        setIsCheckingGeoFence(true);
+        const result = await isAddressInServiceArea(
+          formData.address1,
+          formData.city,
+          formData.state,
+          formData.zip
+        );
+        setIsCheckingGeoFence(false);
+        if (!result.inRange) {
+          setErrors({ geoFence: result.error ?? OUT_OF_SERVICE_AREA_MESSAGE });
+          return;
+        }
+        if (result.error) {
+          setErrors({ geoFence: result.error });
+          return;
+        }
+      }
       if (currentStep === 4 && isDropoff) {
         await submitDropoff();
       } else if (currentStep === 4) {
@@ -536,6 +557,11 @@ export default function SchedulePickup() {
                     <h2 className="text-2xl font-bold text-foreground mb-2">{isDropoff ? "Your Information" : "Pickup Address"}</h2>
                     <p className="text-muted-foreground">{isDropoff ? "Where should we contact you?" : "Where should we pick up your items?"}</p>
                   </div>
+                  {errors.geoFence && (
+                    <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg" data-testid="error-geo-fence">
+                      <p className="text-sm text-destructive">{errors.geoFence}</p>
+                    </div>
+                  )}
                   <div className="space-y-4">
                     <div>
                       <Label htmlFor="address1">Street Address *</Label>
@@ -781,10 +807,15 @@ export default function SchedulePickup() {
                   )}
                   <Button 
                     onClick={handleNext} 
-                    disabled={isCreatingPickup}
+                    disabled={isCreatingPickup || isCheckingGeoFence}
                     data-testid="button-next"
                   >
-                    {isCreatingPickup ? (
+                    {isCheckingGeoFence ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Checking service area...
+                      </>
+                    ) : isCreatingPickup ? (
                       <>
                         <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                         {isDropoff ? "Confirming..." : "Preparing Payment..."}

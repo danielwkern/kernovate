@@ -13,6 +13,7 @@ import { loadStripe } from "@stripe/stripe-js";
 import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { apiRequest } from "@/lib/queryClient";
 import type { AgencyReferral } from "@shared/schema";
+import { isAddressInServiceArea, OUT_OF_SERVICE_AREA_MESSAGE } from "@/lib/geo-fence";
 
 const DELIVERY_STEPS_WITH_PAYMENT = [
   { id: 1, label: "Agency", icon: Building2 },
@@ -421,8 +422,28 @@ export default function ReferralPortal() {
     return Object.keys(newErrors).length === 0;
   };
 
+  const [isCheckingGeoFence, setIsCheckingGeoFence] = useState(false);
+
   const handleNext = async () => {
     if (validateStep(currentStep)) {
+      if (currentStep === 2 && !isWarehousePickup) {
+        setIsCheckingGeoFence(true);
+        const result = await isAddressInServiceArea(
+          formData.address1,
+          formData.city,
+          formData.state,
+          formData.zip
+        );
+        setIsCheckingGeoFence(false);
+        if (!result.inRange) {
+          setErrors({ geoFence: result.error ?? OUT_OF_SERVICE_AREA_MESSAGE });
+          return;
+        }
+        if (result.error) {
+          setErrors({ geoFence: result.error });
+          return;
+        }
+      }
       if (currentStep === 4) {
         if (isWarehousePickup) {
           await submitWarehousePickup();
@@ -808,6 +829,11 @@ export default function ReferralPortal() {
                         : "Enter client information, delivery address, and logistics"}
                     </p>
                   </div>
+                  {errors.geoFence && (
+                    <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg" data-testid="error-geo-fence">
+                      <p className="text-sm text-destructive">{errors.geoFence}</p>
+                    </div>
+                  )}
                   <div className="space-y-4">
                     <div>
                       <Label htmlFor="clientName">Client Name *</Label>
@@ -1310,10 +1336,15 @@ export default function ReferralPortal() {
                   )}
                   <Button
                     onClick={handleNext}
-                    disabled={isCreatingReferral}
+                    disabled={isCreatingReferral || isCheckingGeoFence}
                     data-testid="button-next"
                   >
-                    {isCreatingReferral ? (
+                    {isCheckingGeoFence ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Checking service area...
+                      </>
+                    ) : isCreatingReferral ? (
                       <>
                         <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                         {currentStep === 4 && formData.fundingSource === "credit_card" && !isWarehousePickup
