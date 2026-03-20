@@ -709,7 +709,7 @@ export default function ReferralPortal() {
                         <Input
                           id="agencyEmail"
                           type="email"
-                          placeholder="agency@example.com"
+                          placeholder="Email address"
                           value={formData.agencyEmail}
                           onChange={(e) => {
                             updateField("agencyEmail", e.target.value);
@@ -775,7 +775,7 @@ export default function ReferralPortal() {
                           <Input
                             id="agencyPhone"
                             type="tel"
-                            placeholder="(555) 123-4567"
+                            placeholder="Phone number"
                             value={formData.agencyPhone}
                             onChange={(e) => updateField("agencyPhone", e.target.value)}
                             className={errors.agencyPhone ? "border-destructive" : ""}
@@ -789,7 +789,7 @@ export default function ReferralPortal() {
                           <Label htmlFor="agencyAddress">Agency Address</Label>
                           <Input
                             id="agencyAddress"
-                            placeholder="123 Main St, City, State"
+                            placeholder="Street address"
                             value={formData.agencyAddress}
                             onChange={(e) => updateField("agencyAddress", e.target.value)}
                             data-testid="input-agency-address"
@@ -855,7 +855,7 @@ export default function ReferralPortal() {
                       <Input
                         id="clientPhone"
                         type="tel"
-                        placeholder="(555) 987-6543"
+                        placeholder="Phone number"
                         value={formData.clientPhone}
                         onChange={(e) => updateField("clientPhone", e.target.value)}
                         className={errors.clientPhone ? "border-destructive" : ""}
@@ -906,7 +906,7 @@ export default function ReferralPortal() {
                       <Label htmlFor="address1">Delivery Address *</Label>
                       <Input
                         id="address1"
-                        placeholder="123 Main Street"
+                        placeholder="Street address"
                         value={formData.address1}
                         onChange={(e) => updateField("address1", e.target.value)}
                         className={errors.address1 ? "border-destructive" : ""}
@@ -920,7 +920,7 @@ export default function ReferralPortal() {
                       <Label htmlFor="address2">Apt, Suite, Unit (Optional)</Label>
                       <Input
                         id="address2"
-                        placeholder="Apt 4B"
+                        placeholder="Unit / Apt"
                         value={formData.address2}
                         onChange={(e) => updateField("address2", e.target.value)}
                         data-testid="input-address2"
@@ -931,7 +931,7 @@ export default function ReferralPortal() {
                         <Label htmlFor="city">City *</Label>
                         <Input
                           id="city"
-                          placeholder="Bloomington"
+                          placeholder="City"
                           value={formData.city}
                           onChange={(e) => updateField("city", e.target.value)}
                           className={errors.city ? "border-destructive" : ""}
@@ -945,7 +945,7 @@ export default function ReferralPortal() {
                         <Label htmlFor="state">State *</Label>
                         <Input
                           id="state"
-                          placeholder="IL"
+                          placeholder="State"
                           value={formData.state}
                           onChange={(e) => updateField("state", e.target.value)}
                           className={errors.state ? "border-destructive" : ""}
@@ -960,7 +960,7 @@ export default function ReferralPortal() {
                       <Label htmlFor="zip">ZIP Code *</Label>
                       <Input
                         id="zip"
-                        placeholder="61701"
+                        placeholder="ZIP code"
                         value={formData.zip}
                         onChange={(e) => updateField("zip", e.target.value)}
                         className={errors.zip ? "border-destructive" : ""}
@@ -1044,7 +1044,7 @@ export default function ReferralPortal() {
                             <Label htmlFor="accessDetail">Detail / Code</Label>
                             <Input
                               id="accessDetail"
-                              placeholder="e.g. Code is 1234, key under mat"
+                              placeholder="Access instructions"
                               value={formData.accessDetail}
                               onChange={(e) => updateField("accessDetail", e.target.value)}
                               data-testid="input-access-detail"
@@ -1162,7 +1162,7 @@ export default function ReferralPortal() {
                             <Label htmlFor="neededByReason">Reason for Needed-By Date</Label>
                             <Input
                               id="neededByReason"
-                              placeholder="e.g. Lease starts on this date"
+                              placeholder="Date details"
                               value={formData.neededByReason}
                               onChange={(e) => updateField("neededByReason", e.target.value)}
                               data-testid="input-needed-by-reason"

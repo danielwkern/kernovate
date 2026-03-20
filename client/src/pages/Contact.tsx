@@ -126,7 +126,7 @@ export default function Contact() {
                     <FormItem>
                       <FormLabel>Email</FormLabel>
                       <FormControl>
-                        <Input placeholder="email@example.com" type="email" {...field} className="h-12 rounded-xl" />
+                        <Input placeholder="Email address" type="email" {...field} className="h-12 rounded-xl" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

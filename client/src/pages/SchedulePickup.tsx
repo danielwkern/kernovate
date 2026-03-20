@@ -507,7 +507,7 @@ export default function SchedulePickup() {
                       <Label htmlFor="fullName">Full Name *</Label>
                       <Input
                         id="fullName"
-                        placeholder="John Doe"
+                        placeholder="Full name"
                         value={formData.fullName}
                         onChange={(e) => updateField("fullName", e.target.value)}
                         className={errors.fullName ? "border-destructive" : ""}
@@ -522,7 +522,7 @@ export default function SchedulePickup() {
                       <Input
                         id="email"
                         type="email"
-                        placeholder="john@example.com"
+                        placeholder="Email address"
                         value={formData.email}
                         onChange={(e) => updateField("email", e.target.value)}
                         className={errors.email ? "border-destructive" : ""}
@@ -537,7 +537,7 @@ export default function SchedulePickup() {
                       <Input
                         id="phone"
                         type="tel"
-                        placeholder="(555) 123-4567"
+                        placeholder="Phone number"
                         value={formData.phone}
                         onChange={(e) => updateField("phone", e.target.value)}
                         className={errors.phone ? "border-destructive" : ""}
@@ -567,7 +567,7 @@ export default function SchedulePickup() {
                       <Label htmlFor="address1">Street Address *</Label>
                       <Input
                         id="address1"
-                        placeholder="123 Main Street"
+                        placeholder="Street address"
                         value={formData.address1}
                         onChange={(e) => updateField("address1", e.target.value)}
                         className={errors.address1 ? "border-destructive" : ""}
@@ -581,7 +581,7 @@ export default function SchedulePickup() {
                       <Label htmlFor="address2">Apt, Suite, Unit (Optional)</Label>
                       <Input
                         id="address2"
-                        placeholder="Apt 4B"
+                        placeholder="Unit / Apt"
                         value={formData.address2}
                         onChange={(e) => updateField("address2", e.target.value)}
                         data-testid="input-address2"
@@ -592,7 +592,7 @@ export default function SchedulePickup() {
                         <Label htmlFor="city">City *</Label>
                         <Input
                           id="city"
-                          placeholder="Bloomington"
+                          placeholder="City"
                           value={formData.city}
                           onChange={(e) => updateField("city", e.target.value)}
                           className={errors.city ? "border-destructive" : ""}
@@ -606,7 +606,7 @@ export default function SchedulePickup() {
                         <Label htmlFor="state">State *</Label>
                         <Input
                           id="state"
-                          placeholder="IL"
+                          placeholder="State"
                           value={formData.state}
                           onChange={(e) => updateField("state", e.target.value)}
                           className={errors.state ? "border-destructive" : ""}
@@ -621,7 +621,7 @@ export default function SchedulePickup() {
                       <Label htmlFor="zip">ZIP Code *</Label>
                       <Input
                         id="zip"
-                        placeholder="61701"
+                        placeholder="ZIP code"
                         value={formData.zip}
                         onChange={(e) => updateField("zip", e.target.value)}
                         className={errors.zip ? "border-destructive" : ""}
@@ -651,7 +651,7 @@ export default function SchedulePickup() {
                       <Label htmlFor="gateCode">Gate Code (if applicable)</Label>
                       <Input
                         id="gateCode"
-                        placeholder="1234"
+                        placeholder="Access code"
                         value={formData.gateCode}
                         onChange={(e) => updateField("gateCode", e.target.value)}
                         data-testid="input-gate-code"
