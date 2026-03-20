@@ -44,7 +44,7 @@ export async function isAddressInServiceArea(
     const results = await response.json();
 
     if (!results || results.length === 0) {
-      return { inRange: false, error: "Address could not be found. Please double-check the address and try again." };
+      return { inRange: true };
     }
 
     const { lat, lon } = results[0];
@@ -55,9 +55,13 @@ export async function isAddressInServiceArea(
       parseFloat(lon)
     );
 
-    return { inRange: distance <= GEO_FENCE_CONFIG.radiusMiles };
+    if (distance > GEO_FENCE_CONFIG.radiusMiles) {
+      return { inRange: false, error: OUT_OF_SERVICE_AREA_MESSAGE };
+    }
+
+    return { inRange: true };
   } catch {
-    return { inRange: true, error: "Could not verify address location. Please try again." };
+    return { inRange: true };
   }
 }
 
