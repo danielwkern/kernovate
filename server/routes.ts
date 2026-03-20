@@ -514,8 +514,6 @@ export async function registerRoutes(
         paymentStatus = "waiver_pending_review";
       }
 
-      // For agency_invoice: create Stripe invoice first (fail-fast), before persisting referral
-      // This ensures we never have a referral without an invoice
       let stripeInvoiceIdForReferral: string | undefined;
       let portalAccessToken: string | undefined;
       if (input.fundingSource === "agency_invoice") {
@@ -527,43 +525,49 @@ export async function registerRoutes(
         const { randomBytes } = await import("crypto");
         portalAccessToken = randomBytes(32).toString("hex");
 
-        const billingEmail = input.billingContactEmail;
-        const stripe = await getUncachableStripeClient();
+        try {
+          const billingEmail = input.billingContactEmail;
+          const stripe = await getUncachableStripeClient();
 
-        const existingCustomers = await stripe.customers.list({ email: billingEmail, limit: 1 });
-        let customer;
-        if (existingCustomers.data.length > 0) {
-          customer = existingCustomers.data[0];
-        } else {
-          customer = await stripe.customers.create({
-            email: billingEmail,
-            name: input.agencyName,
-            metadata: { agencyEmail: input.agencyEmail },
+          const existingCustomers = await stripe.customers.list({ email: billingEmail, limit: 1 });
+          let customer;
+          if (existingCustomers.data.length > 0) {
+            customer = existingCustomers.data[0];
+          } else {
+            customer = await stripe.customers.create({
+              email: billingEmail,
+              name: input.agencyName,
+              metadata: { agencyEmail: input.agencyEmail },
+            });
+          }
+
+          const invoice = await stripe.invoices.create({
+            customer: customer.id,
+            collection_method: "send_invoice",
+            days_until_due: 30,
+            metadata: {
+              agencyEmail: input.agencyEmail,
+              caseManagerName: input.caseManagerName ?? "",
+              fulfillmentType: input.fulfillmentType ?? "",
+            },
           });
+
+          await stripe.invoiceItems.create({
+            customer: customer.id,
+            invoice: invoice.id,
+            description: "BEDS Referral — Delivery Fee",
+            amount: 3000,
+            currency: "usd",
+          });
+
+          const finalizedInvoice = await stripe.invoices.finalizeInvoice(invoice.id);
+          await stripe.invoices.sendInvoice(finalizedInvoice.id);
+          stripeInvoiceIdForReferral = finalizedInvoice.id;
+        } catch (stripeErr) {
+          // Stripe invoice creation failed (misconfigured key or API error).
+          // Referral is still saved — admin must manually issue the invoice.
+          console.error("[agency_invoice] Stripe invoice creation failed — referral will be saved without invoice ID:", stripeErr);
         }
-
-        const invoice = await stripe.invoices.create({
-          customer: customer.id,
-          collection_method: "send_invoice",
-          days_until_due: 30,
-          metadata: {
-            agencyEmail: input.agencyEmail,
-            caseManagerName: input.caseManagerName ?? "",
-            fulfillmentType: input.fulfillmentType ?? "",
-          },
-        });
-
-        await stripe.invoiceItems.create({
-          customer: customer.id,
-          invoice: invoice.id,
-          description: "BEDS Referral — Delivery Fee",
-          amount: 3000,
-          currency: "usd",
-        });
-
-        const finalizedInvoice = await stripe.invoices.finalizeInvoice(invoice.id);
-        await stripe.invoices.sendInvoice(finalizedInvoice.id);
-        stripeInvoiceIdForReferral = finalizedInvoice.id;
       }
 
       const referral = await storage.createAgencyReferral({
