@@ -2,7 +2,7 @@ import { getUncachableGmailClient } from './gmailClient';
 import type { PickupRequest, AgencyReferral } from '@shared/schema';
 
 function formatDate(dateStr: string): string {
-  const date = new Date(dateStr);
+  const date = new Date(dateStr + "T12:00:00");
   return date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 }
 
@@ -18,7 +18,7 @@ function getItemsList(request: PickupRequest): string[] {
 
 function createPickupConfirmationEmail(pickup: PickupRequest): string {
   const items = getItemsList(pickup);
-  
+
   return `
 <!DOCTYPE html>
 <html>
@@ -39,7 +39,7 @@ function createPickupConfirmationEmail(pickup: PickupRequest): string {
               <p style="color: #D8CFC4; margin: 8px 0 0 0; font-size: 14px;">Mattress Recycling & BEDS Program</p>
             </td>
           </tr>
-          
+
           <!-- Success Badge -->
           <tr>
             <td style="padding: 40px 30px 20px 30px; text-align: center;">
@@ -50,7 +50,7 @@ function createPickupConfirmationEmail(pickup: PickupRequest): string {
               <p style="color: #666666; margin: 0; font-size: 16px;">Your mattress recycling pickup has been confirmed.</p>
             </td>
           </tr>
-          
+
           <!-- Confirmation Number -->
           <tr>
             <td style="padding: 0 30px;">
@@ -60,12 +60,12 @@ function createPickupConfirmationEmail(pickup: PickupRequest): string {
               </div>
             </td>
           </tr>
-          
+
           <!-- Booking Details -->
           <tr>
             <td style="padding: 30px;">
               <h3 style="color: #333333; margin: 0 0 20px 0; font-size: 18px; border-bottom: 2px solid #D8CFC4; padding-bottom: 10px;">Booking Details</h3>
-              
+
               <table width="100%" cellpadding="0" cellspacing="0">
                 <tr>
                   <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee;">
@@ -105,7 +105,7 @@ function createPickupConfirmationEmail(pickup: PickupRequest): string {
               </table>
             </td>
           </tr>
-          
+
           <!-- What's Next -->
           <tr>
             <td style="padding: 0 30px 30px 30px;">
@@ -119,7 +119,7 @@ function createPickupConfirmationEmail(pickup: PickupRequest): string {
               </div>
             </td>
           </tr>
-          
+
           <!-- Footer -->
           <tr>
             <td style="background-color: #f8f9fa; padding: 30px; text-align: center; border-top: 1px solid #eeeeee;">
@@ -347,7 +347,7 @@ function createReferralConfirmationEmail(referral: AgencyReferral): string {
 
 function createRawEmail(to: string, subject: string, htmlContent: string): string {
   const boundary = 'boundary_' + Date.now().toString(16);
-  
+
   const emailLines = [
     'From: Kernovate <info@kernovate.com>',
     `To: ${to}`,
@@ -368,7 +368,7 @@ function createRawEmail(to: string, subject: string, htmlContent: string): strin
     '',
     `--${boundary}--`,
   ];
-  
+
   return Buffer.from(emailLines.join('\r\n'))
     .toString('base64')
     .replace(/\+/g, '-')

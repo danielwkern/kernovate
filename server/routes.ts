@@ -65,12 +65,13 @@ function generateAvailableSlots() {
     // Advance by exactly 24 h — safe across DST because we only care about calendar date
     cursor = new Date(cursor.getTime() + 24 * 60 * 60 * 1000);
     const dow = chicagoDayOfWeek(cursor);
-    if (dow === 0 || dow === 6) continue; // skip Sat/Sun in Chicago time
+    // Available days: Monday (1), Wednesday (3), Friday (5), Saturday (6)
+    if (dow === 0 || dow === 2 || dow === 4) continue; // skip Sun, Tue, Thu
 
     slots.push({
       date: chicagoDateString(cursor), // YYYY-MM-DD in Chicago calendar
       day: DAY_NAMES[dow],
-      slots: ["9:00 AM", "11:00 AM", "1:00 PM", "3:00 PM"],
+      slots: ["9-10 AM", "10-11 AM", "11 AM-12 PM", "12-1 PM", "1-2 PM", "2-3 PM", "3-4 PM", "4-5 PM"],
     });
     daysAdded++;
   }
