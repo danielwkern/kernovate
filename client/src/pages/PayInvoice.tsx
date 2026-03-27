@@ -1,19 +1,37 @@
 import { useState, useEffect } from "react";
-import { useParams, Link } from "wouter";
+import { useParams, Link, useLocation } from "wouter";
 import { loadStripe, Stripe } from "@stripe/stripe-js";
 import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { Loader2, CheckCircle, AlertCircle, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
+interface LineItem {
+  description: string;
+  amount: number;
+  currency: string;
+}
+
 interface InvoiceData {
   invoiceId: string;
+  invoiceNumber: string | null;
+  dueDate: number | null;
   amount: number;
   currency: string;
   status: string;
   customerEmail: string | null;
   description: string;
+  lineItems: LineItem[];
   hostedInvoiceUrl: string | null;
   clientSecret: string | null;
+}
+
+function formatDueDate(timestamp: number | null): string | null {
+  if (!timestamp) return null;
+  return new Date(timestamp * 1000).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
 }
 
 function PaymentForm({ invoice, onSuccess }: { invoice: InvoiceData; onSuccess: () => void }) {
@@ -32,7 +50,7 @@ function PaymentForm({ invoice, onSuccess }: { invoice: InvoiceData; onSuccess: 
       const { error, paymentIntent } = await stripe.confirmPayment({
         elements,
         confirmParams: {
-          return_url: `${window.location.origin}/pay/${invoice.invoiceId}`,
+          return_url: `${window.location.origin}/invoice/${invoice.invoiceId}`,
         },
         redirect: "if_required",
       });
@@ -85,6 +103,25 @@ function PaymentForm({ invoice, onSuccess }: { invoice: InvoiceData; onSuccess: 
     </form>
   );
 }
+
+function PayRedirect() {
+  const params = useParams<{ invoiceId: string }>();
+  const [, navigate] = useLocation();
+
+  useEffect(() => {
+    if (params.invoiceId) {
+      navigate(`/invoice/${params.invoiceId}`, { replace: true });
+    }
+  }, [params.invoiceId, navigate]);
+
+  return (
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <Loader2 className="w-10 h-10 text-green-600 animate-spin" />
+    </div>
+  );
+}
+
+export { PayRedirect };
 
 export default function PayInvoice() {
   const params = useParams<{ invoiceId: string }>();
@@ -181,6 +218,8 @@ export default function PayInvoice() {
     );
   }
 
+  const dueDateStr = formatDueDate(invoice.dueDate);
+
   return (
     <div className="min-h-screen bg-gray-50">
       <header className="bg-white border-b border-gray-200 px-4 py-4">
@@ -193,20 +232,50 @@ export default function PayInvoice() {
 
       <div className="max-w-lg mx-auto px-4 py-10">
         <div className="bg-white border border-gray-200 rounded-2xl shadow-sm p-6 md:p-8 space-y-6">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 mb-1">Invoice Payment</h1>
-            <p className="text-sm text-gray-500">Secure payment via Stripe</p>
+          <div className="flex items-start justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900 mb-1">Invoice Payment</h1>
+              <p className="text-sm text-gray-500">Secure payment via Stripe</p>
+            </div>
+            {invoice.invoiceNumber && (
+              <div className="text-right">
+                <p className="text-xs text-gray-400 uppercase tracking-wide">Invoice</p>
+                <p className="text-sm font-semibold text-gray-700" data-testid="text-invoice-number">{invoice.invoiceNumber}</p>
+              </div>
+            )}
           </div>
 
           <div className="bg-green-50 border border-green-200 rounded-xl p-4 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-gray-600">Line Item</span>
-              <span className="text-sm font-medium text-gray-800">{invoice.description}</span>
-            </div>
-            <div className="flex items-center justify-between border-t border-green-200 pt-2 mt-2">
-              <span className="font-semibold text-gray-800">Amount Due</span>
-              <span className="text-2xl font-bold text-green-700">${(invoice.amount / 100).toFixed(2)}</span>
-            </div>
+            {invoice.lineItems && invoice.lineItems.length > 0 ? (
+              <>
+                <div className="space-y-1">
+                  {invoice.lineItems.map((item, idx) => (
+                    <div key={idx} className="flex items-center justify-between" data-testid={`row-line-item-${idx}`}>
+                      <span className="text-sm text-gray-600">{item.description}</span>
+                      <span className="text-sm font-medium text-gray-800">${(item.amount / 100).toFixed(2)}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex items-center justify-between border-t border-green-200 pt-2 mt-2">
+                  <span className="font-semibold text-gray-800">Amount Due</span>
+                  <span className="text-2xl font-bold text-green-700" data-testid="text-amount-due">${(invoice.amount / 100).toFixed(2)}</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-600">Line Item</span>
+                  <span className="text-sm font-medium text-gray-800">{invoice.description}</span>
+                </div>
+                <div className="flex items-center justify-between border-t border-green-200 pt-2 mt-2">
+                  <span className="font-semibold text-gray-800">Amount Due</span>
+                  <span className="text-2xl font-bold text-green-700" data-testid="text-amount-due">${(invoice.amount / 100).toFixed(2)}</span>
+                </div>
+              </>
+            )}
+            {dueDateStr && (
+              <p className="text-xs text-gray-500 pt-1" data-testid="text-due-date">Due by {dueDateStr}</p>
+            )}
           </div>
 
           {invoice.clientSecret && stripePromise ? (

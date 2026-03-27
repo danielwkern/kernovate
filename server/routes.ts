@@ -788,15 +788,25 @@ export async function registerRoutes(
 
       res.json({
         invoiceId: invoice.id,
+        invoiceNumber: invoice.number ?? null,
+        dueDate: invoice.due_date ?? null,
         amount: invoice.amount_due,
         currency: invoice.currency,
         status: invoice.status,
         customerEmail: invoice.customer_email,
         description: invoice.lines.data[0]?.description || "BEDS Referral — Delivery Fee",
+        lineItems: invoice.lines.data.map((item) => ({
+          description: item.description || "Item",
+          amount: item.amount,
+          currency: item.currency,
+        })),
         hostedInvoiceUrl: invoice.hosted_invoice_url ?? null,
         clientSecret,
       });
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.statusCode === 404 || error?.code === 'resource_missing') {
+        return res.status(404).json({ message: "Invoice not found" });
+      }
       console.error("Error fetching invoice:", error);
       res.status(500).json({ message: "Failed to fetch invoice" });
     }

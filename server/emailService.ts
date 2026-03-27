@@ -178,11 +178,14 @@ function getFundingStatusHtml(referral: AgencyReferral): { label: string; detail
   }
 }
 
-function createReferralConfirmationEmail(referral: AgencyReferral): string {
+function createReferralConfirmationEmail(referral: AgencyReferral, stripeInvoiceId?: string | null): string {
   const items = getReferralManifest(referral);
   const funding = getFundingStatusHtml(referral);
   const isWarehousePickup = referral.fulfillmentType === 'warehouse_pickup';
   const typeLabel = isWarehousePickup ? 'Warehouse Pickup' : 'Delivery';
+  const payBillUrl = (referral.fundingSource === 'agency_invoice' && stripeInvoiceId)
+    ? `https://kernovate.com/invoice/${stripeInvoiceId}`
+    : null;
 
   return `
 <!DOCTYPE html>
@@ -324,6 +327,20 @@ function createReferralConfirmationEmail(referral: AgencyReferral): string {
             </td>
           </tr>
 
+          ${payBillUrl ? `
+          <tr>
+            <td style="padding: 0 30px 30px 30px; text-align: center;">
+              <p style="color: #333333; margin: 0 0 16px 0; font-size: 15px; font-weight: 600;">Ready to pay your invoice?</p>
+              <a href="${payBillUrl}" target="_blank" style="display: inline-block; background-color: #16a34a; color: #ffffff; text-decoration: none; font-size: 16px; font-weight: 700; padding: 14px 36px; border-radius: 8px; letter-spacing: 0.3px;">
+                Pay Bill
+              </a>
+              <p style="color: #999999; margin: 12px 0 0 0; font-size: 12px;">
+                Or copy this link: <a href="${payBillUrl}" style="color: #2F6F4E;">${payBillUrl}</a>
+              </p>
+            </td>
+          </tr>
+          ` : ''}
+
           <tr>
             <td style="background-color: #f8f9fa; padding: 30px; text-align: center; border-top: 1px solid #eeeeee;">
               <p style="color: #666666; margin: 0 0 10px 0; font-size: 14px;">
@@ -379,7 +396,7 @@ function createRawEmail(to: string, subject: string, htmlContent: string): strin
 export async function sendReferralConfirmationEmail(referral: AgencyReferral): Promise<boolean> {
   try {
     const gmail = await getUncachableGmailClient();
-    const htmlContent = createReferralConfirmationEmail(referral);
+    const htmlContent = createReferralConfirmationEmail(referral, referral.stripeInvoiceId);
     const typeLabel = referral.fulfillmentType === 'warehouse_pickup' ? 'Pickup' : 'Delivery';
     const rawEmail = createRawEmail(
       referral.agencyEmail,
