@@ -588,7 +588,7 @@ export async function registerRoutes(
         input.agencyAddress || undefined,
       ).catch(err => console.error("Failed to upsert agency from referral:", err));
 
-      if (input.fundingSource === "agency_invoice" || input.fundingSource === "hardship_waiver") {
+      if (input.fundingSource === "agency_invoice" || input.fundingSource === "hardship_waiver" || input.fulfillmentType === "warehouse_pickup") {
         createReferralCalendarEvent(referral).catch(err =>
           console.error("Failed to create referral calendar event:", err)
         );
@@ -702,6 +702,9 @@ export async function registerRoutes(
 
       if (referral.paymentStatus === "paid") return res.json({ verified: true, referral: sanitize(referral) });
       if (referral.paymentStatus === "pending_invoice" || referral.paymentStatus === "waiver_pending_review") {
+        return res.json({ verified: true, referral: sanitize(referral) });
+      }
+      if (referral.fulfillmentType === "warehouse_pickup") {
         return res.json({ verified: true, referral: sanitize(referral) });
       }
       if (!referral.stripePaymentIntentId) return res.json({ verified: false, message: "No payment intent found" });
