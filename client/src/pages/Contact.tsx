@@ -33,9 +33,9 @@ export default function Contact() {
 
   return (
     <div className="min-h-screen bg-background pb-24">
-      <div className="bg-secondary/30 py-20">
+      <div className="bg-secondary/30 py-10 md:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="font-display font-bold text-4xl md:text-6xl text-primary mb-6">
+          <h1 className="font-display font-bold text-2xl md:text-4xl lg:text-6xl text-primary mb-6">
             Get in Touch
           </h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
@@ -44,8 +44,8 @@ export default function Contact() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid lg:grid-cols-2 gap-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16">
+        <div className="flex flex-col lg:grid lg:grid-cols-2 gap-10 lg:gap-16">
           {/* Contact Info */}
           <div>
             <SectionHeader title="Contact Information" />

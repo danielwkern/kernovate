@@ -9,7 +9,7 @@ export default function Recycling() {
   return (
     <div className="min-h-screen bg-background pb-24">
       {/* Header */}
-      <div className="bg-primary text-white py-20 relative overflow-hidden">
+      <div className="bg-primary text-white py-10 md:py-20 relative overflow-hidden">
         <div className="absolute inset-0 bg-black/40"></div>
         {/* recycling center mattress stack */}
         <div className="absolute inset-0 mix-blend-overlay opacity-20" style={{ backgroundImage: 'url("https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?w=1920&q=80")' }}></div>
@@ -17,7 +17,7 @@ export default function Recycling() {
           <motion.h1 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="font-display font-bold text-4xl md:text-6xl mb-6"
+            className="font-display font-bold text-2xl md:text-4xl lg:text-6xl mb-6"
           >
             Mattress Recycling
           </motion.h1>
@@ -28,7 +28,7 @@ export default function Recycling() {
       </div>
       <ImpactTicker variant="recycling" />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid lg:grid-cols-2 gap-16 items-start">
+        <div className="flex flex-col lg:grid lg:grid-cols-2 gap-16 items-start">
           <div>
             <SectionHeader 
               title="Why Recycle?" 
@@ -58,7 +58,7 @@ export default function Recycling() {
             <h3 className="font-display font-bold text-2xl text-primary mb-8">Who Can Participate?</h3>
             
             <div className="space-y-8">
-              <div className="flex gap-4">
+              <div className="flex flex-col sm:flex-row gap-4">
                 <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center text-primary shadow-sm flex-shrink-0">
                   <Users className="w-6 h-6" />
                 </div>
@@ -68,7 +68,7 @@ export default function Recycling() {
                 </div>
               </div>
 
-              <div className="flex gap-4">
+              <div className="flex flex-col sm:flex-row gap-4">
                 <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center text-primary shadow-sm flex-shrink-0">
                   <Building2 className="w-6 h-6" />
                 </div>
@@ -78,7 +78,7 @@ export default function Recycling() {
                 </div>
               </div>
 
-              <div className="flex gap-4">
+              <div className="flex flex-col sm:flex-row gap-4">
                 <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center text-primary shadow-sm flex-shrink-0">
                   <Warehouse className="w-6 h-6" />
                 </div>

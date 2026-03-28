@@ -8,7 +8,7 @@ export default function Donate() {
 
   return (
     <div className="min-h-screen bg-background pb-24">
-      <div className="bg-primary/5 py-20">
+      <div className="bg-primary/5 py-10 md:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <motion.div
             initial={{ scale: 0.9, opacity: 0 }}
@@ -17,7 +17,7 @@ export default function Donate() {
           >
             <Heart className="w-8 h-8 fill-current" />
           </motion.div>
-          <h1 className="font-display font-bold text-4xl md:text-6xl text-primary mb-6">
+          <h1 className="font-display font-bold text-2xl md:text-4xl lg:text-6xl text-primary mb-6">
             Support Our Mission
           </h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-10">
@@ -84,7 +84,7 @@ export default function Donate() {
 
         <div>
           <h4 className="font-display font-bold text-xl text-primary mb-6 text-center">Your Impact</h4>
-          <div className="grid sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {[
               { amount: "$50", desc: "covers fuel for 10 deliveries", icon: Truck },
               { amount: "$100", desc: "sanitizes 5 mattresses", icon: Leaf },

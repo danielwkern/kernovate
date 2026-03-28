@@ -9,7 +9,7 @@ export default function PrivacyPolicy() {
       className="min-h-screen bg-background"
     >
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <h1 className="font-display text-4xl font-bold text-primary mb-2" data-testid="text-privacy-title">
+        <h1 className="font-display text-2xl md:text-4xl font-bold text-primary mb-2" data-testid="text-privacy-title">
           Privacy Policy
         </h1>
         <p className="text-muted-foreground mb-8">Effective Date: March 11, 2026</p>

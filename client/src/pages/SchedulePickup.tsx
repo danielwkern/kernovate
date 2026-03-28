@@ -712,7 +712,7 @@ export default function SchedulePickup() {
                                 value={formData[item.sizeField]}
                                 onValueChange={(value) => updateField(item.sizeField, value)}
                               >
-                                <SelectTrigger className="w-48" data-testid={`select-${item.id}-size`}>
+                                <SelectTrigger className="w-full sm:w-48" data-testid={`select-${item.id}-size`}>
                                   <SelectValue placeholder="Select size" />
                                 </SelectTrigger>
                                 <SelectContent>

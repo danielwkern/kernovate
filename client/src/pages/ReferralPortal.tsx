@@ -681,7 +681,7 @@ export default function ReferralPortal() {
 
                   <div>
                     <Label className="text-base font-medium mb-3 block">Fulfillment Type</Label>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <button
                         type="button"
                         onClick={() => updateField("fulfillmentType", "delivery")}
