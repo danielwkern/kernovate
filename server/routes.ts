@@ -324,14 +324,29 @@ export async function registerRoutes(
 
       if (input.serviceType === "dropoff") {
         sendPickupConfirmationEmail(request).catch(err =>
-          console.error("Failed to send drop-off confirmation email:", err)
+          console.error(`Email sync failed for ${request.confirmationNumber}:`, err)
         );
-        createPickupCalendarEvent(request).catch(err =>
-          console.error("Failed to create drop-off calendar event:", err)
-        );
-        createPickupTask(request).catch(err =>
-          console.error("Failed to create drop-off task:", err)
-        );
+        try {
+          await createPickupCalendarEvent(request);
+        } catch (err) {
+          console.error(`Calendar sync failed for ${request.confirmationNumber}:`, err);
+        }
+        try {
+          await createPickupTask(request);
+        } catch (err) {
+          console.error(`Task sync failed for ${request.confirmationNumber}:`, err);
+        }
+      } else if (input.serviceType === "pickup") {
+        try {
+          await createPickupCalendarEvent(request);
+        } catch (err) {
+          console.error(`Calendar sync failed for ${request.confirmationNumber}:`, err);
+        }
+        try {
+          await createPickupTask(request);
+        } catch (err) {
+          console.error(`Task sync failed for ${request.confirmationNumber}:`, err);
+        }
       }
 
       res.status(201).json(request);
@@ -437,8 +452,23 @@ export async function registerRoutes(
       const id = parseInt(req.params.id);
       const pickupRequest = await storage.getPickupRequestById(id);
       if (!pickupRequest) return res.status(404).json({ message: "Pickup request not found" });
-      if (pickupRequest.paymentStatus === "paid") return res.json({ verified: true, pickupRequest });
       if (pickupRequest.paymentStatus === "waived") return res.json({ verified: true, pickupRequest });
+
+      if (pickupRequest.paymentStatus === "paid") {
+        const confirmationNumber = pickupRequest.confirmationNumber;
+        try {
+          await createPickupCalendarEvent(pickupRequest);
+        } catch (err) {
+          console.error(`Calendar sync failed for ${confirmationNumber}:`, err);
+        }
+        try {
+          await createPickupTask(pickupRequest);
+        } catch (err) {
+          console.error(`Task sync failed for ${confirmationNumber}:`, err);
+        }
+        return res.json({ verified: true, pickupRequest });
+      }
+
       if (!pickupRequest.stripePaymentIntentId) return res.json({ verified: false, message: "No payment intent found" });
 
       const stripe = await getUncachableStripeClient();
@@ -447,9 +477,20 @@ export async function registerRoutes(
       if (paymentIntent.status === "succeeded") {
         const updated = await storage.updatePickupPaymentStatus(id, "paid", paymentIntent.id);
         if (updated) {
-          sendPickupConfirmationEmail(updated).catch(err => console.error("Failed to send confirmation email:", err));
-          createPickupCalendarEvent(updated).catch(err => console.error("Failed to create calendar event:", err));
-          createPickupTask(updated).catch(err => console.error("Failed to create pickup task:", err));
+          const confirmationNumber = updated.confirmationNumber;
+          sendPickupConfirmationEmail(updated).catch(err =>
+            console.error(`Email sync failed for ${confirmationNumber}:`, err)
+          );
+          try {
+            await createPickupCalendarEvent(updated);
+          } catch (err) {
+            console.error(`Calendar sync failed for ${confirmationNumber}:`, err);
+          }
+          try {
+            await createPickupTask(updated);
+          } catch (err) {
+            console.error(`Task sync failed for ${confirmationNumber}:`, err);
+          }
         }
         return res.json({ verified: true, pickupRequest: updated });
       }

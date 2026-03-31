@@ -97,8 +97,7 @@ Amount: $${pickup.amount}.00
     console.log(`Calendar event created for ${pickup.confirmationNumber}: ${response.data.htmlLink}`);
     return response.data.id || null;
   } catch (error) {
-    console.error('Failed to create calendar event:', error);
-    return null;
+    throw error;
   }
 }
 
@@ -239,8 +238,7 @@ Access Type: ${pickup.accessType}${pickup.gateCode ? `\nGate Code: ${pickup.gate
     console.log(`Google Tasks task created for pickup ${pickup.confirmationNumber}`);
     return response.data.id || null;
   } catch (error) {
-    console.error('Failed to create pickup task:', error);
-    return null;
+    throw error;
   }
 }
 
