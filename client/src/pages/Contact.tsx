@@ -67,7 +67,7 @@ export default function Contact() {
                 </div>
                 <div>
                   <h4 className="font-bold text-lg text-primary">Call Us</h4>
-                  <p className="text-muted-foreground mb-1">Mon-Fri, 9am - 5pm</p>
+                  <p className="text-muted-foreground mb-1">Mon-Sat, 9am - 6pm</p>
                   <a href="tel:+13098461070" className="text-accent font-medium hover:underline">(309) 846-1070</a>
                 </div>
               </div>

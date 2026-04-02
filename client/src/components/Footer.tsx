@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { Facebook, Twitter, Instagram, Mail } from "lucide-react";
+import { Facebook, Twitter, Instagram, Mail, Clock, MapPin } from "lucide-react";
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
@@ -39,8 +39,23 @@ export function Footer() {
             <h3 className="font-display font-bold text-lg mb-4 text-accent">Contact</h3>
             <ul className="space-y-3">
               <li className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-accent" />
+                <Mail className="w-4 h-4 text-accent flex-shrink-0" />
                 <a href="mailto:info@kernovate.org" className="hover:text-accent transition-colors">info@kernovate.org</a>
+              </li>
+              <li className="flex items-start gap-2">
+                <Clock className="w-4 h-4 text-accent flex-shrink-0 mt-0.5" />
+                <span className="text-primary-foreground/80">Mon–Sat, 9:00 AM – 6:00 PM</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <MapPin className="w-4 h-4 text-accent flex-shrink-0 mt-0.5" />
+                <a
+                  href="https://www.google.com/maps/search/?api=1&query=107+Caroline+St,+Bloomington,+IL+61701"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-accent transition-colors text-primary-foreground/80"
+                >
+                  107 Caroline St, Bloomington, IL 61701
+                </a>
               </li>
               <li><Link href="/contact" className="hover:text-accent transition-colors">Contact Form</Link></li>
               <li><Link href="/about" className="hover:text-accent transition-colors">About Us</Link></li>
