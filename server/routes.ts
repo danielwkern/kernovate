@@ -636,9 +636,13 @@ export async function registerRoutes(
         createReferralTask(referral).catch(err =>
           console.error("Failed to create referral prep task:", err)
         );
-        sendReferralConfirmationEmail(referral).catch(err =>
-          console.error("Failed to send referral confirmation email:", err)
-        );
+        sendReferralConfirmationEmail(referral).catch(err => {
+          if (err?.message === 'Gmail not connected') {
+            console.error(`[ACTION REQUIRED] Gmail not connected — confirmation email not sent for ${referral.confirmationNumber}. Reconnect the Google Mail integration in Replit Integrations settings.`);
+          } else {
+            console.error("Failed to send referral confirmation email:", err);
+          }
+        });
       }
 
       // Strip portalAccessToken from API response — stored server-side in DB only
@@ -763,9 +767,13 @@ export async function registerRoutes(
           createReferralTask(updated).catch(err =>
             console.error("Failed to create referral prep task:", err)
           );
-          sendReferralConfirmationEmail(updated).catch(err =>
-            console.error("Failed to send referral confirmation email:", err)
-          );
+          sendReferralConfirmationEmail(updated).catch(err => {
+            if (err?.message === 'Gmail not connected') {
+              console.error(`[ACTION REQUIRED] Gmail not connected — confirmation email not sent for ${updated.confirmationNumber}. Reconnect the Google Mail integration in Replit Integrations settings.`);
+            } else {
+              console.error("Failed to send referral confirmation email:", err);
+            }
+          });
         }
 
         return res.json({ verified: true, referral: updated ? sanitize(updated) : null });

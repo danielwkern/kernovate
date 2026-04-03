@@ -44,6 +44,7 @@ export function useSubmitReferral() {
 export function useReferralRequests() {
   return useQuery<AgencyReferral[]>({
     queryKey: ["/api/referral"],
+    refetchInterval: 30000,
   });
 }
 

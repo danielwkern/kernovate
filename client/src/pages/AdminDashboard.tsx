@@ -1697,6 +1697,7 @@ function BillingTab() {
 
   const { data: invoices = [], isLoading } = useQuery<AgencyReferral[]>({
     queryKey: ["/api/invoices"],
+    refetchInterval: 30000,
   });
 
   const remindMutation = useMutation({
