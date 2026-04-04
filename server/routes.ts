@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import type { Server } from "http";
+import type Stripe from "stripe";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { insertAgencySchema, insertBlockedSlotSchema, type BlockedSlot } from "@shared/schema";
@@ -1146,7 +1147,28 @@ export async function registerRoutes(
   });
 
   // ==========================================
-  // UNIFIED CALENDAR ENDPOINT
+  // FINANCIAL OVERVIEW (admin only)
+  // ==========================================
+  app.get("/api/admin/financial-overview", isAuthenticated, async (req, res) => {
+    try {
+      const stripe = await getUncachableStripeClient();
+      const balance = await stripe.balance.retrieve();
+
+      const getUsdAmount = (funds: Stripe.Balance.Available[] | Stripe.Balance.Pending[]) => {
+        const usdEntry = funds.find((f) => f.currency === "usd");
+        return usdEntry ? usdEntry.amount / 100 : 0;
+      };
+
+      res.json({
+        availableBalance: getUsdAmount(balance.available),
+        pendingBalance: getUsdAmount(balance.pending),
+      });
+    } catch (error) {
+      console.error("Error fetching financial overview:", error);
+      res.status(500).json({ message: "Failed to fetch financial overview" });
+    }
+  });
+
   // ==========================================
   app.get("/api/calendar/unified", isAuthenticated, async (req, res) => {
     try {

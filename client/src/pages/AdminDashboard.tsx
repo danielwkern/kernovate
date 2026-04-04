@@ -59,6 +59,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import type { PickupRequest, AgencyReferral, InventoryItem, BlockedSlot, WarehouseIntake } from "@shared/schema";
 import WarehouseIntakeTab from "@/components/WarehouseIntakeTab";
+import FinancialStats from "@/components/FinancialStats";
 
 interface ImpactStats {
   lifetimeTonnageDiverted: number;
@@ -1929,6 +1930,7 @@ export default function AdminDashboard() {
 
       <main className="flex-1 overflow-y-auto p-4 md:p-6 bg-slate-900">
         <div className="max-w-7xl mx-auto">
+          <FinancialStats />
           {activeTab === "calendar" && <CalendarTab />}
           {activeTab === "recycling" && <RecyclingTab />}
           {activeTab === "referrals" && <ReferralsTab />}
