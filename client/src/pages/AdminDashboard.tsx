@@ -641,7 +641,7 @@ function CalendarTab() {
           slotMaxTime="19:00:00"
           allDaySlot={true}
           nowIndicator={true}
-          weekends={false}
+          weekends={true}
           businessHours={{
             daysOfWeek: [1, 2, 3, 4, 5],
             startTime: "08:00",
