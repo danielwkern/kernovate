@@ -1072,7 +1072,7 @@ export async function registerRoutes(
     try {
       const input = api.warehouseIntake.submit.input.parse(req.body);
 
-      const validSources = ["sleep_number", "tempur_pedic", "mattress_firm", "ashley_furniture", "walk_in", "beds_return", "other"];
+      const validSources = ["sleep_number", "tempur_pedic", "mattress_firm", "ashley_furniture", "walk_in", "beds_return", "wm", "citizens", "other"];
       if (!validSources.includes(input.source)) {
         return res.status(400).json({ message: "Invalid source value" });
       }
@@ -1169,6 +1169,188 @@ export async function registerRoutes(
     }
   });
 
+  // ==========================================
+  // BILLING MANAGER ROUTES
+  // ==========================================
+
+  // GET /api/billing/agencies — all agency referrals grouped by agency name
+  app.get("/api/billing/agencies", isAuthenticated, async (req, res) => {
+    try {
+      const referrals = await storage.getAgencyReferrals();
+      const agencyReferrals = referrals.filter(r => r.fundingSource === "agency_invoice");
+
+      const grouped: Record<string, typeof agencyReferrals> = {};
+      for (const r of agencyReferrals) {
+        const key = r.agencyName;
+        if (!grouped[key]) grouped[key] = [];
+        grouped[key].push(r);
+      }
+
+      const result = Object.entries(grouped).map(([agencyName, items]) => ({
+        agencyName,
+        referrals: items.map(r => ({
+          id: r.id,
+          confirmationNumber: r.confirmationNumber,
+          clientName: r.clientName,
+          itemCount: (r.mattressTwin || 0) + (r.mattressFull || 0) + (r.mattressQueen || 0) + (r.mattressKing || 0)
+            + (r.boxspringTwin || 0) + (r.boxspringFull || 0) + (r.boxspringQueen || 0) + (r.boxspringKing || 0),
+          amount: r.amount,
+          invoiceStatus: r.invoiceStatus || "none",
+          stripeInvoiceId: r.stripeInvoiceId,
+          hostedInvoiceUrl: null as string | null,
+          createdAt: r.createdAt,
+        })),
+      }));
+
+      // Attach hosted invoice URLs from Stripe where we have invoice IDs
+      try {
+        const stripe = await getUncachableStripeClient();
+        for (const group of result) {
+          for (const ref of group.referrals) {
+            if (ref.stripeInvoiceId) {
+              try {
+                const inv = await stripe.invoices.retrieve(ref.stripeInvoiceId);
+                ref.hostedInvoiceUrl = inv.hosted_invoice_url ?? null;
+              } catch (stripeErr) {
+                console.warn(`[billing/agencies] Could not fetch Stripe invoice ${ref.stripeInvoiceId}:`, stripeErr);
+              }
+            }
+          }
+        }
+      } catch (stripeClientErr) {
+        console.warn("[billing/agencies] Could not initialize Stripe client for URL enrichment:", stripeClientErr);
+      }
+
+      res.json(result);
+    } catch (error) {
+      console.error("Error fetching agency billing:", error);
+      res.status(500).json({ message: "Failed to fetch agency billing data" });
+    }
+  });
+
+  // GET /api/billing/vendors/wm — aggregate WM warehouse intakes
+  app.get("/api/billing/vendors/wm", isAuthenticated, async (req, res) => {
+    try {
+      const intakes = await storage.getWarehouseIntakes();
+      const wmIntakes = intakes.filter(i => i.source === "wm");
+
+      const breakdown = { twin: 0, full: 0, queen: 0, king: 0 };
+      for (const intake of wmIntakes) {
+        breakdown.twin += (intake.mattressTwin || 0) + (intake.boxspringTwin || 0);
+        breakdown.full += (intake.mattressFull || 0) + (intake.boxspringFull || 0);
+        breakdown.queen += (intake.mattressQueen || 0) + (intake.boxspringQueen || 0);
+        breakdown.king += (intake.mattressKing || 0) + (intake.boxspringKing || 0);
+      }
+      const totalPieces = breakdown.twin + breakdown.full + breakdown.queen + breakdown.king;
+      const totalAmount = totalPieces * 15 * 100; // cents
+
+      res.json({ breakdown, totalPieces, totalAmount, intakeCount: wmIntakes.length });
+    } catch (error) {
+      console.error("Error fetching WM vendor data:", error);
+      res.status(500).json({ message: "Failed to fetch WM vendor data" });
+    }
+  });
+
+  // POST /api/billing/vendors/wm/invoice — create a Stripe invoice for WM
+  app.post("/api/billing/vendors/wm/invoice", isAuthenticated, async (req, res) => {
+    try {
+      const { billingEmail, billingPeriodStart, billingPeriodEnd } = req.body;
+      if (!billingEmail) {
+        return res.status(400).json({ message: "billingEmail is required" });
+      }
+
+      const intakes = await storage.getWarehouseIntakes();
+      const wmIntakes = intakes.filter(i => {
+        if (i.source !== "wm") return false;
+        if (billingPeriodStart && i.createdAt && i.createdAt < new Date(billingPeriodStart)) return false;
+        if (billingPeriodEnd && i.createdAt && i.createdAt > new Date(billingPeriodEnd + "T23:59:59")) return false;
+        return true;
+      });
+
+      const breakdown = { twin: 0, full: 0, queen: 0, king: 0 };
+      for (const intake of wmIntakes) {
+        breakdown.twin += (intake.mattressTwin || 0) + (intake.boxspringTwin || 0);
+        breakdown.full += (intake.mattressFull || 0) + (intake.boxspringFull || 0);
+        breakdown.queen += (intake.mattressQueen || 0) + (intake.boxspringQueen || 0);
+        breakdown.king += (intake.mattressKing || 0) + (intake.boxspringKing || 0);
+      }
+      const totalPieces = breakdown.twin + breakdown.full + breakdown.queen + breakdown.king;
+      const totalAmount = totalPieces * 15 * 100;
+
+      if (totalPieces === 0) {
+        return res.status(400).json({ message: "No WM intakes found for the specified period" });
+      }
+
+      const stripe = await getUncachableStripeClient();
+      const existingCustomers = await stripe.customers.list({ email: billingEmail, limit: 1 });
+      let customer;
+      if (existingCustomers.data.length > 0) {
+        customer = existingCustomers.data[0];
+      } else {
+        customer = await stripe.customers.create({
+          email: billingEmail,
+          name: "Waste Management",
+          metadata: { vendor: "wm" },
+        });
+      }
+
+      const invoice = await stripe.invoices.create({
+        customer: customer.id,
+        collection_method: "send_invoice",
+        days_until_due: 30,
+        metadata: { vendor: "wm", billingPeriodStart: billingPeriodStart || "", billingPeriodEnd: billingPeriodEnd || "" },
+      });
+
+      const lineItems: { description: string; amount: number }[] = [];
+      if (breakdown.twin > 0) lineItems.push({ description: `Twin pieces (${breakdown.twin} × $15)`, amount: breakdown.twin * 15 * 100 });
+      if (breakdown.full > 0) lineItems.push({ description: `Full pieces (${breakdown.full} × $15)`, amount: breakdown.full * 15 * 100 });
+      if (breakdown.queen > 0) lineItems.push({ description: `Queen pieces (${breakdown.queen} × $15)`, amount: breakdown.queen * 15 * 100 });
+      if (breakdown.king > 0) lineItems.push({ description: `King pieces (${breakdown.king} × $15)`, amount: breakdown.king * 15 * 100 });
+
+      for (const item of lineItems) {
+        await stripe.invoiceItems.create({
+          customer: customer.id,
+          invoice: invoice.id,
+          description: item.description,
+          amount: item.amount,
+          currency: "usd",
+        });
+      }
+
+      const finalizedInvoice = await stripe.invoices.finalizeInvoice(invoice.id);
+      const sentInvoice = await stripe.invoices.sendInvoice(finalizedInvoice.id);
+
+      const vendorInvoice = await storage.createVendorInvoice({
+        vendorName: "wm",
+        stripeInvoiceId: sentInvoice.id,
+        invoiceStatus: "pending",
+        totalAmount,
+        pieceCountBreakdown: breakdown,
+        billingPeriodStart: billingPeriodStart || null,
+        billingPeriodEnd: billingPeriodEnd || null,
+        hostedInvoiceUrl: sentInvoice.hosted_invoice_url ?? null,
+      });
+
+      res.status(201).json(vendorInvoice);
+    } catch (error) {
+      console.error("Error creating WM vendor invoice:", error);
+      res.status(500).json({ message: "Failed to create WM vendor invoice" });
+    }
+  });
+
+  // GET /api/billing/vendors/invoices — list all generated vendor invoices
+  app.get("/api/billing/vendors/invoices", isAuthenticated, async (req, res) => {
+    try {
+      const invoices = await storage.getVendorInvoices();
+      res.json(invoices);
+    } catch (error) {
+      console.error("Error fetching vendor invoices:", error);
+      res.status(500).json({ message: "Failed to fetch vendor invoices" });
+    }
+  });
+
+  // ==========================================
+  // UNIFIED CALENDAR ENDPOINT
   // ==========================================
   app.get("/api/calendar/unified", isAuthenticated, async (req, res) => {
     try {

@@ -1894,6 +1894,12 @@ export default function AdminDashboard() {
               {user.firstName || user.email}
             </span>
           )}
+          <Link href="/admin/billing" data-testid="link-billing-manager">
+            <Button variant="ghost" size="sm" className="text-white/60 hover:text-white text-xs flex items-center gap-1">
+              <Receipt className="w-3.5 h-3.5" />
+              Billing Manager
+            </Button>
+          </Link>
           <a href="/api/logout" data-testid="link-logout">
             <Button variant="ghost" size="sm" className="text-white/60 hover:text-white text-xs">
               Log out

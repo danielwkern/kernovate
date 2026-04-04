@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, integer, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, integer, boolean, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -251,6 +251,30 @@ export const insertWarehouseIntakeSchema = createInsertSchema(warehouseIntakes).
 
 export type WarehouseIntake = typeof warehouseIntakes.$inferSelect;
 export type InsertWarehouseIntake = z.infer<typeof insertWarehouseIntakeSchema>;
+
+// ==========================================
+// VENDOR INVOICES TABLE
+// ==========================================
+export const vendorInvoices = pgTable("vendor_invoices", {
+  id: serial("id").primaryKey(),
+  vendorName: text("vendor_name").notNull(),
+  stripeInvoiceId: text("stripe_invoice_id"),
+  invoiceStatus: text("invoice_status").default("pending").notNull(),
+  totalAmount: integer("total_amount").notNull(),
+  pieceCountBreakdown: jsonb("piece_count_breakdown"),
+  billingPeriodStart: text("billing_period_start"),
+  billingPeriodEnd: text("billing_period_end"),
+  hostedInvoiceUrl: text("hosted_invoice_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertVendorInvoiceSchema = createInsertSchema(vendorInvoices).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type VendorInvoice = typeof vendorInvoices.$inferSelect;
+export type InsertVendorInvoice = z.infer<typeof insertVendorInvoiceSchema>;
 
 // ==========================================
 // BLOCKED SLOTS TABLE

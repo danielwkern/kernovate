@@ -40,6 +40,8 @@ const INTAKE_SOURCES = [
   { value: "ashley_furniture", label: "Ashley Furniture" },
   { value: "walk_in", label: "Walk-in Drop-off" },
   { value: "beds_return", label: "BEDS Return" },
+  { value: "wm", label: "Waste Management (WM)" },
+  { value: "citizens", label: "Citizens" },
   { value: "other", label: "Other" },
 ];
 

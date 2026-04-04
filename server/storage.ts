@@ -8,6 +8,7 @@ import {
   inventoryItems,
   warehouseIntakes,
   blockedSlots,
+  vendorInvoices,
   type InsertContactMessage,
   type ContactMessage,
   type FullPickupRequest,
@@ -21,6 +22,8 @@ import {
   type WarehouseIntake,
   type InsertBlockedSlot,
   type BlockedSlot,
+  type VendorInvoice,
+  type InsertVendorInvoice,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -67,6 +70,11 @@ export interface IStorage {
   getBlockedSlots(): Promise<BlockedSlot[]>;
   createBlockedSlot(slot: InsertBlockedSlot): Promise<BlockedSlot>;
   deleteBlockedSlot(id: number): Promise<boolean>;
+
+  // Vendor invoices
+  createVendorInvoice(invoice: InsertVendorInvoice): Promise<VendorInvoice>;
+  getVendorInvoices(): Promise<VendorInvoice[]>;
+  updateVendorInvoiceStatus(id: number, invoiceStatus: string, hostedInvoiceUrl?: string): Promise<VendorInvoice | null>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -271,6 +279,23 @@ export class DatabaseStorage implements IStorage {
   async deleteBlockedSlot(id: number): Promise<boolean> {
     const result = await db.delete(blockedSlots).where(eq(blockedSlots.id, id)).returning();
     return result.length > 0;
+  }
+
+  // Vendor invoices
+  async createVendorInvoice(invoice: InsertVendorInvoice): Promise<VendorInvoice> {
+    const [newInvoice] = await db.insert(vendorInvoices).values(invoice).returning();
+    return newInvoice;
+  }
+
+  async getVendorInvoices(): Promise<VendorInvoice[]> {
+    return await db.select().from(vendorInvoices).orderBy(desc(vendorInvoices.createdAt));
+  }
+
+  async updateVendorInvoiceStatus(id: number, invoiceStatus: string, hostedInvoiceUrl?: string): Promise<VendorInvoice | null> {
+    const updateData: any = { invoiceStatus };
+    if (hostedInvoiceUrl !== undefined) updateData.hostedInvoiceUrl = hostedInvoiceUrl;
+    const [updated] = await db.update(vendorInvoices).set(updateData).where(eq(vendorInvoices.id, id)).returning();
+    return updated || null;
   }
 }
 
