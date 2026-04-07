@@ -1,0 +1,113 @@
+Here's the full prompt to copy and paste into the Replit agent:
+
+Make the following changes to the Kernovate admin portal. Read all of it before starting.
+
+1. Dynamic Warehouse Sources System (Option B)
+Create a warehouse_sources table in shared/schema.ts with these fields:
+
+id (serial, primary key)
+name (text, unique) — internal key e.g. "wm"
+label (text) — display name e.g. "Waste Management"
+billable (boolean, default false) — whether this source appears in B2B billing
+billingRate (integer, default 0) — dollar amount per piece for invoicing
+active (boolean, default true) — controls whether it appears in the warehouse source dropdown
+createdAt (timestamp, defaultNow)
+
+Add corresponding insert schema, type exports, and CRUD methods to server/storage.ts:
+
+getWarehouseSources() — return all active sources
+getAllWarehouseSources() — return all sources including inactive (for admin management)
+createWarehouseSource(data)
+updateWarehouseSource(id, data)
+
+Add these API endpoints to server/routes.ts:
+
+GET /api/warehouse/sources — returns all active sources (used by the dropdown)
+GET /api/admin/warehouse/sources — returns all sources including inactive (admin management UI)
+POST /api/admin/warehouse/sources — create a new source
+PATCH /api/admin/warehouse/sources/:id — update a source (toggle active, billable, change rate)
+
+Seed the database with these initial sources on first run if the table is empty:
+
+{ name: "wm", label: "Waste Management", billable: true, billingRate: 15, active: true }
+{ name: "citizens", label: "Citizens Community", billable: false, billingRate: 0, active: true }
+{ name: "sleep_number", label: "Sleep Number", billable: false, billingRate: 0, active: true }
+{ name: "kernovate", label: "Kernovate (Internal)", billable: false, billingRate: 0, active: true }
+
+Update server/routes.ts warehouse intake validation to accept any source name that exists in the warehouse_sources table instead of a hardcoded list.
+Update client/src/components/WarehouseIntakeTab.tsx to populate the Source dropdown by fetching from GET /api/warehouse/sources instead of using a hardcoded list.
+
+2. Source Management UI in the Warehouse Tab
+In client/src/pages/AdminDashboard.tsx, at the bottom of the merged Warehouse tab (see change #5 below), add a collapsible "Manage Sources" section. It should show a table of all sources (from GET /api/admin/warehouse/sources) with these columns:
+
+Label
+Name (internal key)
+Billable (toggle)
+Rate ($/piece, editable when billable is true)
+Active (toggle)
+
+Include an "Add Source" button that opens a small inline form with fields for Label, Name, Billable toggle, Rate, and Active toggle. On submit it calls POST /api/admin/warehouse/sources. Toggles call PATCH /api/admin/warehouse/sources/:id. Use the existing dark slate admin theme styling.
+
+3. Remove the Billing Manager header link
+In client/src/pages/AdminDashboard.tsx, in the <header> section, remove this block entirely:
+tsx<Link href="/admin/billing" data-testid="link-billing-manager">
+  <Button variant="ghost" size="sm" className="text-white/60 hover:text-white text-xs flex items-center gap-1">
+    <Receipt className="w-3.5 h-3.5" />
+    Billing Manager
+  </Button>
+</Link>
+
+4. Replace the Billing tab with BillingManager
+In AdminDashboard.tsx the "billing" tab currently renders <BillingTab />. Replace it so it renders the full BillingManager page content inline. Import BillingManager from @/pages/BillingManager and add an embedded?: boolean prop to BillingManager.tsx. When embedded={true}, skip any outer page chrome (no separate header or auth wrapper) and render just the tab content directly. Render it as:
+tsx{activeTab === "billing" && <BillingManager embedded />}
+Delete the BillingTab function from AdminDashboard.tsx.
+
+5. Merge Inventory and Warehouse tabs into one
+In AdminDashboard.tsx:
+
+Remove "inventory" from the TabKey type
+Rename "intake" to "warehouse" in the TabKey type
+In the tabs array, remove the inventory entry entirely and rename the intake entry to { key: "warehouse", label: "Warehouse", icon: Warehouse }
+Replace:
+
+tsx{activeTab === "inventory" && <InventoryTab />}
+{activeTab === "intake" && <WarehouseIntakeTab />}
+with:
+tsx{activeTab === "warehouse" && (
+  <div className="space-y-8">
+    <WarehouseIntakeTab />
+    <InventoryTab />
+  </div>
+)}
+The nav bar should now have 5 tabs: Calendar, Recycling, Referrals, Warehouse, Billing.
+
+6. Add BOL field to vendorInvoices schema
+In shared/schema.ts, add a bol text field to the vendorInvoices table:
+tsbol: text("bol"),
+Run the migration so the column exists in the database.
+
+7. Simplify the WM invoice generation form in BillingManager
+In client/src/pages/BillingManager.tsx, in the "Generate WM Invoice" form under the B2B Vendor Invoicing tab:
+
+Keep the Twin/Full/Queen/King piece count summary tiles exactly as-is — they are read-only display tiles that aggregate from warehouse logs, do not remove or change them
+Replace the two date fields (Period Start and Period End) with a single field labeled "Invoice Date" — on submit, send this value as both billingPeriodStart and billingPeriodEnd
+Add an optional text input labeled "BOL #" that maps to the new bol field on the vendor invoice record
+Keep the Billing Email field and "Generate & Send Invoice" button unchanged
+Update POST /api/billing/vendors/wm/invoice in server/routes.ts to accept and store the bol field and the single invoiceDate parameter
+
+
+8. Make B2B Vendor Invoicing dynamic based on billable sources
+In client/src/pages/BillingManager.tsx, the B2B Vendor Invoicing tab currently has a hardcoded WM section. Replace it with a dynamic system:
+
+Fetch all sources where billable = true from GET /api/admin/warehouse/sources
+For each billable source, render a vendor panel showing:
+
+Source label and name
+Aggregated piece count tiles (Twin, Full, Queen, King) pulled from warehouse logs for that source
+Total pieces and calculated balance at that source's billingRate per piece
+Invoice Date field, BOL # field, Billing Email field, and Generate & Send Invoice button
+
+
+In server/routes.ts, make GET /api/billing/vendors/wm dynamic: accept a source parameter so it works for any billable vendor, not just WM. Add a generic POST /api/billing/vendors/:source/invoice endpoint that creates a Stripe invoice for any billable source using their configured billingRate
+
+This means when you add a new source and mark it billable with a rate, it automatically gets its own invoice panel in B2B Vendor Invoicing with no additional code changes needed.

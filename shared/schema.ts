@@ -1,43 +1,4 @@
-import { pgTable, text, serial, timestamp, integer, boolean, jsonb } from "drizzle-orm/pg-core";
-import { createInsertSchema } from "drizzle-zod";
-import { z } from "zod";
-
-export * from "./models/auth";
-
-export const contactMessages = pgTable("contact_messages", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull(),
-  email: text("email").notNull(),
-  message: text("message").notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-export const insertContactMessageSchema = createInsertSchema(contactMessages).omit({ 
-  id: true, 
-  createdAt: true 
-});
-
-export type ContactMessage = typeof contactMessages.$inferSelect;
-export type InsertContactMessage = z.infer<typeof insertContactMessageSchema>;
-
-export type MetricsResponse = Record<string, string>;
-
-// Pickup requests for mattress recycling scheduling
-export const pickupRequests = pgTable("pickup_requests", {
-  id: serial("id").primaryKey(),
-  confirmationNumber: text("confirmation_number").notNull().unique(),
-  fullName: text("full_name").notNull(),
-  email: text("email").notNull(),
-  phone: text("phone").notNull(),
-  address1: text("address1").notNull(),
-  address2: text("address2"),
-  city: text("city").notNull(),
-  state: text("state").notNull(),
-  zip: text("zip").notNull(),
-  instructions: text("instructions"),
-  accessType: text("access_type").default("ground"),
-  gateCode: text("gate_code"),
-  hasMattress: boolean("has_mattress").default(false),
+ress: boolean("has_mattress").default(false),
   hasBoxSpring: boolean("has_box_spring").default(false),
   hasBedFrame: boolean("has_bed_frame").default(false),
   hasMattressTopper: boolean("has_mattress_topper").default(false),

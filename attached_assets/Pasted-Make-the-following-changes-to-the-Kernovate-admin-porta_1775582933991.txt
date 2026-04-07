@@ -1,0 +1,36 @@
+Make the following changes to the Kernovate admin portal. I'm providing exact component names and file references.
+1. Remove the Billing Manager header link
+In client/src/pages/AdminDashboard.tsx, in the <header> section, remove this block entirely:
+
+
+tsx
+
+<Link href="/admin/billing" data-testid="link-billing-manager">  <Button variant="ghost" size="sm" className="text-white/60 hover:text-white text-xs flex items-center gap-1">    <Receipt className="w-3.5 h-3.5" />    Billing Manager  </Button></Link>
+2. Replace the Billing tab content with BillingManager
+In AdminDashboard.tsx, the TabKey type currently includes "billing" which renders <BillingTab />. Change it so the billing tab renders the full BillingManager page content inline instead of the old BillingTab component. Import BillingManager from @/pages/BillingManager and render it at {activeTab === "billing" && <BillingManager embedded />}. Add an embedded?: boolean prop to BillingManager.tsx — when embedded={true}, skip the outer page chrome (no separate header/auth wrapper) and render just the tab content directly. The BillingTab function in AdminDashboard.tsx can be deleted.
+3. Merge Inventory and Warehouse tabs into one
+In AdminDashboard.tsx:
+
+Change the TabKey type: remove "inventory" and rename "intake" to "warehouse"
+In the tabs array, remove the inventory entry and rename the intake entry label to "Warehouse" (keep the Warehouse icon)
+In the main render, replace:
+
+
+tsx
+
+  {activeTab === "inventory" && <InventoryTab />}  {activeTab === "intake" && <WarehouseIntakeTab />}
+with:
+
+
+tsx
+
+  {activeTab === "warehouse" && (    <div className="space-y-8">      <WarehouseIntakeTab />      <InventoryTab />    </div>  )}
+4. Add bol field to vendorInvoices schema
+In shared/schema.ts, add a bol text field to the vendorInvoices table:
+
+
+ts
+
+bol: text("bol"),
+Run the migration so the column exists in the database.
+5.In the "Generate WM Invoice" form, keep the Twin/Full/Queen/King piece count summary tiles as-is (they are read-only and pull from warehouse logs). Only make these changes to the form inputs: replace the two date fields (Period Start / Period End) with a single "Invoice Date" field, and add an optional "BOL #" text input. Keep Billing Email and the Generate button unchanged.
