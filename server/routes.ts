@@ -1165,6 +1165,19 @@ export async function registerRoutes(
     }
   });
 
+  // DELETE /api/admin/warehouse/sources/:id — delete source
+  app.delete("/api/admin/warehouse/sources/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteWarehouseSource(id);
+      if (!deleted) return res.status(404).json({ message: "Source not found" });
+      res.json({ success: true });
+    } catch (err) {
+      console.error("Error deleting warehouse source:", err);
+      res.status(500).json({ message: "Failed to delete warehouse source" });
+    }
+  });
+
   // ==========================================
   // WAREHOUSE INTAKE ENDPOINTS
   // ==========================================

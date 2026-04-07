@@ -325,6 +325,11 @@ export class DatabaseStorage implements IStorage {
     const [updated] = await db.update(warehouseSources).set(updates).where(eq(warehouseSources.id, id)).returning();
     return updated || null;
   }
+
+  async deleteWarehouseSource(id: number): Promise<boolean> {
+    const result = await db.delete(warehouseSources).where(eq(warehouseSources.id, id)).returning();
+    return result.length > 0;
+  }
 }
 
 export const storage = new DatabaseStorage();

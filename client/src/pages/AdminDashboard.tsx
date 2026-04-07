@@ -1707,6 +1707,7 @@ function ManageSourcesSection() {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
   const [addLabel, setAddLabel] = useState("");
   const [addName, setAddName] = useState("");
   const [addBillable, setAddBillable] = useState(false);
@@ -1756,6 +1757,22 @@ function ManageSourcesSection() {
     },
     onError: () => toast({ title: "Error", description: "Failed to create source", variant: "destructive" }),
   });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await apiRequest("DELETE", `/api/admin/warehouse/sources/${id}`);
+      if (!res.ok) throw new Error("Failed to delete source");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/warehouse/sources"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/warehouse/sources"] });
+      toast({ title: "Source deleted" });
+      setDeleteConfirmId(null);
+    },
+    onError: () => toast({ title: "Error", description: "Failed to delete source", variant: "destructive" }),
+  });
+
+  const deleteTarget = sources.find(s => s.id === deleteConfirmId);
 
   return (
     <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
@@ -1849,15 +1866,26 @@ function ManageSourcesSection() {
                           </td>
                           <td className="py-2 px-2 text-slate-600">${src.billingRate.toFixed ? src.billingRate.toFixed(2) : src.billingRate}/piece</td>
                           <td className="py-2 px-2">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-7 text-xs text-slate-400 hover:text-slate-700"
-                              onClick={() => setEditId(src.id)}
-                              data-testid={`button-edit-source-${src.id}`}
-                            >
-                              Edit
-                            </Button>
+                            <div className="flex items-center gap-1">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-7 text-xs text-slate-400 hover:text-slate-700"
+                                onClick={() => setEditId(src.id)}
+                                data-testid={`button-edit-source-${src.id}`}
+                              >
+                                Edit
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-7 w-7 p-0 text-red-400 hover:text-red-600 hover:bg-red-50"
+                                onClick={() => setDeleteConfirmId(src.id)}
+                                data-testid={`button-delete-source-${src.id}`}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </Button>
+                            </div>
                           </td>
                         </>
                       )}
@@ -1865,6 +1893,41 @@ function ManageSourcesSection() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+
+          {/* Delete confirmation dialog */}
+          {deleteConfirmId !== null && deleteTarget && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" data-testid="dialog-delete-source">
+              <div className="bg-white rounded-xl shadow-xl border border-slate-200 p-6 max-w-sm w-full mx-4">
+                <h3 className="font-semibold text-slate-800 text-base mb-2">Delete "{deleteTarget.label}"?</h3>
+                {deleteTarget.billable && (
+                  <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-3 py-2 mb-3">
+                    This source has active billing — deleting it will remove it from B2B invoicing.
+                  </p>
+                )}
+                <p className="text-sm text-slate-500 mb-4">This cannot be undone.</p>
+                <div className="flex gap-2 justify-end">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-slate-600"
+                    onClick={() => setDeleteConfirmId(null)}
+                    data-testid="button-cancel-delete-source"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => deleteMutation.mutate(deleteConfirmId)}
+                    disabled={deleteMutation.isPending}
+                    data-testid="button-confirm-delete-source"
+                  >
+                    {deleteMutation.isPending ? "Deleting…" : "Delete"}
+                  </Button>
+                </div>
+              </div>
             </div>
           )}
 
