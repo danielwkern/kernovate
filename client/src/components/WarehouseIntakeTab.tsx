@@ -33,20 +33,11 @@ const TYPES: { label: string; value: ItemType; short: string }[] = [
   { label: "Box Spring", value: "boxspring", short: "Box" },
 ];
 
-const INTAKE_SOURCES = [
-  { value: "sleep_number", label: "Sleep Number" },
-  { value: "tempur_pedic", label: "Tempur-Pedic" },
-  { value: "mattress_firm", label: "Mattress Firm" },
-  { value: "ashley_furniture", label: "Ashley Furniture" },
-  { value: "walk_in", label: "Walk-in Drop-off" },
-  { value: "beds_return", label: "BEDS Return" },
-  { value: "wm", label: "Waste Management (WM)" },
-  { value: "citizens", label: "Citizens" },
-  { value: "other", label: "Other" },
-];
+type WarehouseSource = { id: number; name: string; label: string; active: boolean; billable: boolean; billingRate: number };
 
-function getSourceLabel(val: string) {
-  return INTAKE_SOURCES.find(s => s.value === val)?.label ?? val;
+function getSourceLabel(val: string, sources: WarehouseSource[]) {
+  const found = sources.find(s => s.name === val);
+  return found?.label ?? val;
 }
 
 // ─── Unique ID generator ──────────────────────────────────────────────────────
@@ -170,6 +161,11 @@ function BarcodeLabel({ item }: { item: SessionItem }) {
 
 export default function WarehouseIntakeTab() {
   const { toast } = useToast();
+
+  // Fetch sources from API
+  const { data: warehouseSources = [] } = useQuery<WarehouseSource[]>({
+    queryKey: ["/api/warehouse/sources"],
+  });
 
   // session state
   const [source, setSource] = useState("");
@@ -436,7 +432,7 @@ export default function WarehouseIntakeTab() {
   const sourceBreakdown = useMemo(() => {
     const map: Record<string, { count: number; weight: number }> = {};
     for (const intake of intakes) {
-      const key = intake.source === "other" ? (intake.customSource || "Other") : getSourceLabel(intake.source);
+      const key = intake.source === "other" ? (intake.customSource || "Other") : getSourceLabel(intake.source, warehouseSources);
       if (!map[key]) map[key] = { count: 0, weight: 0 };
       map[key].count += intake.mattressTwin + intake.mattressFull + intake.mattressQueen + intake.mattressKing
         + intake.boxspringTwin + intake.boxspringFull + intake.boxspringQueen + intake.boxspringKing;
@@ -630,9 +626,10 @@ export default function WarehouseIntakeTab() {
                   <SelectValue placeholder="Select source..." />
                 </SelectTrigger>
                 <SelectContent>
-                  {INTAKE_SOURCES.map(s => (
-                    <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                  {warehouseSources.map(s => (
+                    <SelectItem key={s.name} value={s.name}>{s.label}</SelectItem>
                   ))}
+                  <SelectItem value="other">Other</SelectItem>
                 </SelectContent>
               </Select>
               {sourceError && <p className="text-xs text-red-500">Source is required</p>}
@@ -794,7 +791,7 @@ export default function WarehouseIntakeTab() {
               {intakes.map((intake) => {
                 const items = intake.mattressTwin + intake.mattressFull + intake.mattressQueen + intake.mattressKing
                   + intake.boxspringTwin + intake.boxspringFull + intake.boxspringQueen + intake.boxspringKing;
-                const displaySource = intake.source === "other" ? (intake.customSource || "Other") : getSourceLabel(intake.source);
+                const displaySource = intake.source === "other" ? (intake.customSource || "Other") : getSourceLabel(intake.source, warehouseSources);
                 return (
                   <tr key={intake.id} className="hover:bg-slate-50 transition-colors" data-testid={`row-intake-${intake.intakeNumber}`}>
                     <td className="px-4 py-3">

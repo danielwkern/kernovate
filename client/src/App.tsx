@@ -64,7 +64,7 @@ function Router() {
           <Route path="/invoice/:invoiceId" component={PayInvoice} />
           <Route path="/pay/:invoiceId" component={PayRedirect} />
           <Route path="/privacy" component={PrivacyPolicy} />
-          <Route path="/admin/billing" component={BillingManager} />
+          <Route path="/admin/billing" component={() => <BillingManager />} />
           <Route component={NotFound} />
         </Switch>
       </motion.div>

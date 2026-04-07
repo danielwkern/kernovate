@@ -60,6 +60,7 @@ import { Label } from "@/components/ui/label";
 import type { PickupRequest, AgencyReferral, InventoryItem, BlockedSlot, WarehouseIntake } from "@shared/schema";
 import WarehouseIntakeTab from "@/components/WarehouseIntakeTab";
 import FinancialStats from "@/components/FinancialStats";
+import BillingManager from "@/pages/BillingManager";
 
 interface ImpactStats {
   lifetimeTonnageDiverted: number;
@@ -72,7 +73,7 @@ interface ImpactStats {
   totalIntakes: number;
 }
 
-type TabKey = "calendar" | "recycling" | "referrals" | "inventory" | "intake" | "billing";
+type TabKey = "calendar" | "recycling" | "referrals" | "warehouse" | "billing";
 
 interface CalendarEvent {
   id: string;
@@ -1693,141 +1694,249 @@ function ImpactStatsBar() {
 }
 
 
-function BillingTab() {
-  const { toast } = useToast();
+interface WarehouseSourceRow {
+  id: number;
+  name: string;
+  label: string;
+  active: boolean;
+  billable: boolean;
+  billingRate: number;
+}
 
-  const { data: invoices = [], isLoading } = useQuery<AgencyReferral[]>({
-    queryKey: ["/api/invoices"],
-    refetchInterval: 30000,
+function ManageSourcesSection() {
+  const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+  const [editId, setEditId] = useState<number | null>(null);
+  const [addLabel, setAddLabel] = useState("");
+  const [addName, setAddName] = useState("");
+  const [addBillable, setAddBillable] = useState(false);
+  const [addActive, setAddActive] = useState(true);
+  const [addRate, setAddRate] = useState("15");
+
+  const { data: sources = [], isLoading } = useQuery<WarehouseSourceRow[]>({
+    queryKey: ["/api/admin/warehouse/sources"],
   });
 
-  const remindMutation = useMutation({
-    mutationFn: async (invoiceId: string) => {
-      const response = await apiRequest("POST", `/api/invoices/${invoiceId}/remind`);
-      return response.json();
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: number; data: Partial<WarehouseSourceRow> }) => {
+      const res = await apiRequest("PATCH", `/api/admin/warehouse/sources/${id}`, data);
+      if (!res.ok) throw new Error("Failed to update source");
+      return res.json();
     },
     onSuccess: () => {
-      toast({ title: "Reminder sent", description: "Invoice reminder has been sent." });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/warehouse/sources"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/warehouse/sources"] });
+      toast({ title: "Source updated" });
+      setEditId(null);
     },
-    onError: () => {
-      toast({ title: "Error", description: "Failed to send reminder.", variant: "destructive" });
-    },
+    onError: () => toast({ title: "Error", description: "Failed to update source", variant: "destructive" }),
   });
 
-  const openInvoices = invoices.filter((r) => r.invoiceStatus !== "paid");
-  const paidInvoices = invoices.filter((r) => r.invoiceStatus === "paid");
-
-  const daysSince = (dateStr: string | null | undefined): number => {
-    if (!dateStr) return 0;
-    const sent = new Date(dateStr);
-    const now = new Date();
-    return Math.floor((now.getTime() - sent.getTime()) / (1000 * 60 * 60 * 24));
-  };
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 text-white animate-spin" />
-      </div>
-    );
-  }
+  const createMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/admin/warehouse/sources", {
+        label: addLabel.trim(),
+        name: addName.trim() || addLabel.trim().toLowerCase().replace(/\s+/g, "_"),
+        billable: addBillable,
+        active: addActive,
+        billingRate: parseInt(addRate) || 15,
+      });
+      if (!res.ok) throw new Error("Failed to create source");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/warehouse/sources"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/warehouse/sources"] });
+      toast({ title: "Source created" });
+      setAddLabel("");
+      setAddName("");
+      setAddBillable(false);
+      setAddActive(true);
+      setAddRate("15");
+    },
+    onError: () => toast({ title: "Error", description: "Failed to create source", variant: "destructive" }),
+  });
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
-          <Receipt className="w-5 h-5 text-[#FF6B35]" />
-          Open Invoices ({openInvoices.length})
-        </h2>
-        {openInvoices.length === 0 ? (
-          <div className="bg-slate-800 border border-white/10 rounded-xl p-8 text-center">
-            <p className="text-white/50">No open invoices</p>
-          </div>
-        ) : (
-          <div className="bg-slate-800 border border-white/10 rounded-xl overflow-hidden">
-            <table className="w-full text-sm">
-              <thead className="bg-slate-700/50">
-                <tr>
-                  <th className="text-left px-4 py-3 text-white/60 font-medium">Agency Email</th>
-                  <th className="text-left px-4 py-3 text-white/60 font-medium">Case Manager</th>
-                  <th className="text-left px-4 py-3 text-white/60 font-medium">Amount</th>
-                  <th className="text-left px-4 py-3 text-white/60 font-medium">Date Sent</th>
-                  <th className="text-left px-4 py-3 text-white/60 font-medium">Days Outstanding</th>
-                  <th className="text-left px-4 py-3 text-white/60 font-medium"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {openInvoices.map((r) => (
-                  <tr key={r.id} className="hover:bg-slate-700/30 transition-colors" data-testid={`row-invoice-${r.id}`}>
-                    <td className="px-4 py-3 text-white" data-testid={`text-billing-email-${r.id}`}>
-                      {r.billingContactEmail || r.agencyEmail}
-                    </td>
-                    <td className="px-4 py-3 text-white/70">{r.caseManagerName}</td>
-                    <td className="px-4 py-3 text-white font-medium">${(r.amount || 30).toFixed(2)}</td>
-                    <td className="px-4 py-3 text-white/70">
-                      {r.createdAt ? new Date(r.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—"}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${daysSince(r.createdAt?.toString()) > 14 ? "bg-red-900/50 text-red-300" : "bg-slate-700 text-white/70"}`}>
-                        {daysSince(r.createdAt?.toString())} days
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="text-xs text-white/70 border-white/20 hover:bg-white/10"
-                        disabled={remindMutation.isPending || !r.stripeInvoiceId}
-                        onClick={() => r.stripeInvoiceId && remindMutation.mutate(r.stripeInvoiceId)}
-                        data-testid={`button-send-reminder-${r.id}`}
-                      >
-                        {remindMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : "Send Reminder"}
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+    <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+      <button
+        className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-slate-50 transition-colors"
+        onClick={() => setOpen(!open)}
+        data-testid="button-toggle-manage-sources"
+      >
+        <div className="flex items-center gap-2">
+          <ClipboardList className="w-4 h-4 text-slate-400" />
+          <span className="font-semibold text-slate-800 text-sm">Manage Sources</span>
+          {sources.length > 0 && (
+            <span className="text-xs text-slate-400 ml-1">({sources.length} sources)</span>
+          )}
+        </div>
+        <ChevronRight className={`w-4 h-4 text-slate-400 transition-transform ${open ? "rotate-90" : ""}`} />
+      </button>
 
-      <div>
-        <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
-          <CheckCircle className="w-5 h-5 text-green-400" />
-          Paid Invoices ({paidInvoices.length})
-        </h2>
-        {paidInvoices.length === 0 ? (
-          <div className="bg-slate-800 border border-white/10 rounded-xl p-8 text-center">
-            <p className="text-white/50">No paid invoices yet</p>
-          </div>
-        ) : (
-          <div className="bg-slate-800 border border-white/10 rounded-xl overflow-hidden">
-            <table className="w-full text-sm">
-              <thead className="bg-slate-700/50">
-                <tr>
-                  <th className="text-left px-4 py-3 text-white/60 font-medium">Agency Email</th>
-                  <th className="text-left px-4 py-3 text-white/60 font-medium">Case Manager</th>
-                  <th className="text-left px-4 py-3 text-white/60 font-medium">Amount</th>
-                  <th className="text-left px-4 py-3 text-white/60 font-medium">Date Paid</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {paidInvoices.map((r) => (
-                  <tr key={r.id} className="hover:bg-slate-700/30 transition-colors" data-testid={`row-paid-invoice-${r.id}`}>
-                    <td className="px-4 py-3 text-white">{r.billingContactEmail || r.agencyEmail}</td>
-                    <td className="px-4 py-3 text-white/70">{r.caseManagerName}</td>
-                    <td className="px-4 py-3 text-white font-medium">${(r.amount || 30).toFixed(2)}</td>
-                    <td className="px-4 py-3 text-green-400">
-                      {r.paidAt ? new Date(r.paidAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—"}
-                    </td>
+      {open && (
+        <div className="border-t border-slate-100 px-4 py-4 space-y-4">
+          {isLoading ? (
+            <div className="flex justify-center py-4">
+              <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-slate-100">
+                    <th className="text-left py-2 px-2 text-xs text-slate-500 font-medium uppercase tracking-wide">Name</th>
+                    <th className="text-left py-2 px-2 text-xs text-slate-500 font-medium uppercase tracking-wide">Slug</th>
+                    <th className="text-left py-2 px-2 text-xs text-slate-500 font-medium uppercase tracking-wide">Active</th>
+                    <th className="text-left py-2 px-2 text-xs text-slate-500 font-medium uppercase tracking-wide">Billable</th>
+                    <th className="text-left py-2 px-2 text-xs text-slate-500 font-medium uppercase tracking-wide">Rate (¢)</th>
+                    <th className="py-2 px-2"></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {sources.map(src => (
+                    <tr key={src.id} className="hover:bg-slate-50" data-testid={`row-source-${src.id}`}>
+                      {editId === src.id ? (
+                        <>
+                          <td className="py-2 px-2 text-slate-800 font-medium">{src.label}</td>
+                          <td className="py-2 px-2 text-slate-500 font-mono text-xs">{src.name}</td>
+                          <td className="py-2 px-2">
+                            <input
+                              type="checkbox"
+                              defaultChecked={src.active}
+                              id={`src-active-${src.id}`}
+                              onChange={e => updateMutation.mutate({ id: src.id, data: { active: e.target.checked } })}
+                              className="cursor-pointer"
+                              data-testid={`checkbox-source-active-${src.id}`}
+                            />
+                          </td>
+                          <td className="py-2 px-2">
+                            <input
+                              type="checkbox"
+                              defaultChecked={src.billable}
+                              id={`src-billable-${src.id}`}
+                              onChange={e => updateMutation.mutate({ id: src.id, data: { billable: e.target.checked } })}
+                              className="cursor-pointer"
+                              data-testid={`checkbox-source-billable-${src.id}`}
+                            />
+                          </td>
+                          <td className="py-2 px-2">
+                            <Input
+                              type="number"
+                              defaultValue={src.billingRate}
+                              className="w-20 h-7 text-xs"
+                              onBlur={e => updateMutation.mutate({ id: src.id, data: { billingRate: parseInt(e.target.value) } })}
+                              data-testid={`input-source-rate-${src.id}`}
+                            />
+                          </td>
+                          <td className="py-2 px-2">
+                            <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setEditId(null)}>Done</Button>
+                          </td>
+                        </>
+                      ) : (
+                        <>
+                          <td className="py-2 px-2 text-slate-800 font-medium">{src.label}</td>
+                          <td className="py-2 px-2 text-slate-500 font-mono text-xs">{src.name}</td>
+                          <td className="py-2 px-2">
+                            <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${src.active ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-500"}`}>
+                              {src.active ? "Yes" : "No"}
+                            </span>
+                          </td>
+                          <td className="py-2 px-2">
+                            <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${src.billable ? "bg-blue-100 text-blue-700" : "bg-slate-100 text-slate-500"}`}>
+                              {src.billable ? "Yes" : "No"}
+                            </span>
+                          </td>
+                          <td className="py-2 px-2 text-slate-600">${src.billingRate.toFixed ? src.billingRate.toFixed(2) : src.billingRate}/piece</td>
+                          <td className="py-2 px-2">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 text-xs text-slate-400 hover:text-slate-700"
+                              onClick={() => setEditId(src.id)}
+                              data-testid={`button-edit-source-${src.id}`}
+                            >
+                              Edit
+                            </Button>
+                          </td>
+                        </>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Add New Source */}
+          <div className="border-t border-slate-100 pt-3">
+            <p className="text-xs font-medium text-slate-600 mb-2">Add New Source</p>
+            <div className="flex flex-wrap gap-2 items-end">
+              <div className="space-y-1">
+                <Label className="text-xs text-slate-500">Label (display)</Label>
+                <Input
+                  value={addLabel}
+                  onChange={e => setAddLabel(e.target.value)}
+                  placeholder="e.g. Waste Management"
+                  className="h-8 text-sm w-44"
+                  data-testid="input-new-source-label"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs text-slate-500">Name (internal key)</Label>
+                <Input
+                  value={addName}
+                  onChange={e => setAddName(e.target.value)}
+                  placeholder="auto-generated"
+                  className="h-8 text-sm w-32"
+                  data-testid="input-new-source-name"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs text-slate-500">Rate ($/piece)</Label>
+                <Input
+                  type="number"
+                  value={addRate}
+                  onChange={e => setAddRate(e.target.value)}
+                  className="h-8 text-sm w-20"
+                  data-testid="input-new-source-rate"
+                />
+              </div>
+              <div className="flex items-center gap-1.5 pb-1">
+                <input
+                  type="checkbox"
+                  id="new-source-billable"
+                  checked={addBillable}
+                  onChange={e => setAddBillable(e.target.checked)}
+                  className="cursor-pointer"
+                  data-testid="checkbox-new-source-billable"
+                />
+                <Label htmlFor="new-source-billable" className="text-xs text-slate-500 cursor-pointer">Billable</Label>
+              </div>
+              <div className="flex items-center gap-1.5 pb-1">
+                <input
+                  type="checkbox"
+                  id="new-source-active"
+                  checked={addActive}
+                  onChange={e => setAddActive(e.target.checked)}
+                  className="cursor-pointer"
+                  data-testid="checkbox-new-source-active"
+                />
+                <Label htmlFor="new-source-active" className="text-xs text-slate-500 cursor-pointer">Active</Label>
+              </div>
+              <Button
+                size="sm"
+                className="h-8 bg-[#1B2A4A] text-white hover:bg-[#1B2A4A]/90 text-xs"
+                disabled={!addLabel.trim() || createMutation.isPending}
+                onClick={() => createMutation.mutate()}
+                data-testid="button-add-source"
+              >
+                {createMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <><Plus className="w-3 h-3 mr-1" />Add</>}
+              </Button>
+            </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1836,8 +1945,7 @@ const tabs: { key: TabKey; label: string; icon: typeof Calendar }[] = [
   { key: "calendar", label: "Calendar", icon: CalendarDays },
   { key: "recycling", label: "Recycling", icon: Recycle },
   { key: "referrals", label: "Referrals", icon: Building2 },
-  { key: "inventory", label: "Inventory", icon: Boxes },
-  { key: "intake", label: "Warehouse", icon: Warehouse },
+  { key: "warehouse", label: "Warehouse", icon: Warehouse },
   { key: "billing", label: "Billing", icon: Receipt },
 ];
 
@@ -1894,12 +2002,6 @@ export default function AdminDashboard() {
               {user.firstName || user.email}
             </span>
           )}
-          <Link href="/admin/billing" data-testid="link-billing-manager">
-            <Button variant="ghost" size="sm" className="text-white/60 hover:text-white text-xs flex items-center gap-1">
-              <Receipt className="w-3.5 h-3.5" />
-              Billing Manager
-            </Button>
-          </Link>
           <a href="/api/logout" data-testid="link-logout">
             <Button variant="ghost" size="sm" className="text-white/60 hover:text-white text-xs">
               Log out
@@ -1934,17 +2036,27 @@ export default function AdminDashboard() {
 
       <ImpactStatsBar />
 
-      <main className="flex-1 overflow-y-auto p-4 md:p-6 bg-slate-900">
-        <div className="max-w-7xl mx-auto">
-          <FinancialStats />
-          {activeTab === "calendar" && <CalendarTab />}
-          {activeTab === "recycling" && <RecyclingTab />}
-          {activeTab === "referrals" && <ReferralsTab />}
-          {activeTab === "inventory" && <InventoryTab />}
-          {activeTab === "intake" && <WarehouseIntakeTab />}
-          {activeTab === "billing" && <BillingTab />}
+      {activeTab === "billing" ? (
+        <div className="flex-1 overflow-hidden flex flex-col">
+          <BillingManager embedded />
         </div>
-      </main>
+      ) : (
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 bg-slate-900">
+          <div className="max-w-7xl mx-auto">
+            <FinancialStats />
+            {activeTab === "calendar" && <CalendarTab />}
+            {activeTab === "recycling" && <RecyclingTab />}
+            {activeTab === "referrals" && <ReferralsTab />}
+            {activeTab === "warehouse" && (
+              <div className="space-y-8">
+                <WarehouseIntakeTab />
+                <InventoryTab />
+                <ManageSourcesSection />
+              </div>
+            )}
+          </div>
+        </main>
+      )}
     </div>
   );
 }

@@ -37,11 +37,12 @@ interface AgencyGroup {
   referrals: AgencyReferralRow[];
 }
 
-interface WMSummary {
+interface SourceSummary {
   breakdown: { twin: number; full: number; queen: number; king: number };
   totalPieces: number;
   totalAmount: number;
   intakeCount: number;
+  ratePerPiece: number;
 }
 
 interface VendorInvoice {
@@ -54,7 +55,17 @@ interface VendorInvoice {
   billingPeriodStart: string | null;
   billingPeriodEnd: string | null;
   hostedInvoiceUrl: string | null;
+  bol: string | null;
   createdAt: string | null;
+}
+
+interface WarehouseSource {
+  id: number;
+  name: string;
+  label: string;
+  active: boolean;
+  billable: boolean;
+  billingRate: number;
 }
 
 function invoiceStatusBadge(status: string) {
@@ -202,26 +213,33 @@ function AgencyInvoicingSection() {
   );
 }
 
-function WMVendorSection() {
+function VendorSourceSection({ source }: { source: WarehouseSource }) {
   const { toast } = useToast();
   const [billingEmail, setBillingEmail] = useState("");
-  const [billingPeriodStart, setBillingPeriodStart] = useState("");
-  const [billingPeriodEnd, setBillingPeriodEnd] = useState("");
+  const [invoiceDate, setInvoiceDate] = useState("");
+  const [bol, setBol] = useState("");
 
-  const { data: wmData, isLoading: wmLoading } = useQuery<WMSummary>({
-    queryKey: ["/api/billing/vendors/wm"],
+  const { data: sourceData, isLoading: dataLoading } = useQuery<SourceSummary>({
+    queryKey: ["/api/billing/vendors/wm", source.name],
+    queryFn: async () => {
+      const res = await fetch(`/api/billing/vendors/wm?source=${source.name}`, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch");
+      return res.json();
+    },
   });
 
   const { data: vendorInvoices = [], isLoading: invoicesLoading } = useQuery<VendorInvoice[]>({
     queryKey: ["/api/billing/vendors/invoices"],
   });
 
+  const sourceInvoices = vendorInvoices.filter(inv => inv.vendorName === source.name);
+
   const generateInvoiceMutation = useMutation({
     mutationFn: async () => {
-      const res = await apiRequest("POST", "/api/billing/vendors/wm/invoice", {
+      const res = await apiRequest("POST", `/api/billing/vendors/${source.name}/invoice`, {
         billingEmail,
-        billingPeriodStart: billingPeriodStart || undefined,
-        billingPeriodEnd: billingPeriodEnd || undefined,
+        invoiceDate: invoiceDate || undefined,
+        bol: bol || undefined,
       });
       if (!res.ok) {
         const err = await res.json();
@@ -230,12 +248,12 @@ function WMVendorSection() {
       return res.json();
     },
     onSuccess: () => {
-      toast({ title: "Invoice generated", description: "WM vendor invoice has been created and sent." });
+      toast({ title: "Invoice generated", description: `${source.label} vendor invoice has been created and sent.` });
       queryClient.invalidateQueries({ queryKey: ["/api/billing/vendors/invoices"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/billing/vendors/wm"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/billing/vendors/wm", source.name] });
       setBillingEmail("");
-      setBillingPeriodStart("");
-      setBillingPeriodEnd("");
+      setInvoiceDate("");
+      setBol("");
     },
     onError: (err: Error) => {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -245,32 +263,34 @@ function WMVendorSection() {
   const handleGenerate = (e: React.FormEvent) => {
     e.preventDefault();
     if (!billingEmail.trim()) {
-      toast({ title: "Email required", description: "Please enter a billing email for WM.", variant: "destructive" });
+      toast({ title: "Email required", description: `Please enter a billing email for ${source.label}.`, variant: "destructive" });
       return;
     }
     generateInvoiceMutation.mutate();
   };
 
+  const rateDisplay = sourceData ? `$${(sourceData.ratePerPiece / 100).toFixed(2)}` : `$${source.billingRate.toFixed(2)}`;
+
   return (
     <div className="space-y-6">
-      {/* WM Aggregation Panel */}
+      {/* Source Aggregation Panel */}
       <div className="bg-slate-800 border border-white/10 rounded-xl overflow-hidden">
         <div className="bg-slate-700/50 px-5 py-3 flex items-center gap-2">
           <Truck className="w-4 h-4 text-[#FF6B35]" />
-          <span className="font-semibold text-white">Waste Management (WM)</span>
+          <span className="font-semibold text-white">{source.label}</span>
           <span className="text-white/40 text-sm">— Drop-off aggregation</span>
         </div>
-        {wmLoading ? (
+        {dataLoading ? (
           <div className="flex items-center justify-center py-10">
             <Loader2 className="w-6 h-6 text-white animate-spin" />
           </div>
-        ) : wmData ? (
+        ) : sourceData ? (
           <div className="p-5 space-y-4">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               {(["twin", "full", "queen", "king"] as const).map((size) => (
                 <div key={size} className="bg-slate-700/40 rounded-lg p-3 text-center">
                   <p className="text-white/50 text-xs uppercase tracking-wide mb-1">{size}</p>
-                  <p className="text-2xl font-bold text-white" data-testid={`text-wm-${size}`}>{wmData.breakdown[size]}</p>
+                  <p className="text-2xl font-bold text-white" data-testid={`text-${source.name}-${size}`}>{sourceData.breakdown[size]}</p>
                   <p className="text-white/40 text-xs">pieces</p>
                 </div>
               ))}
@@ -278,20 +298,20 @@ function WMVendorSection() {
             <div className="flex items-center justify-between bg-slate-700/30 rounded-lg px-4 py-3">
               <div className="space-y-0.5">
                 <p className="text-white/60 text-sm">Total Pieces</p>
-                <p className="text-xl font-bold text-white" data-testid="text-wm-total-pieces">{wmData.totalPieces}</p>
+                <p className="text-xl font-bold text-white" data-testid={`text-${source.name}-total-pieces`}>{sourceData.totalPieces}</p>
               </div>
               <div className="text-right space-y-0.5">
                 <p className="text-white/60 text-sm">Balance Due</p>
-                <p className="text-2xl font-bold text-green-400" data-testid="text-wm-total-amount">
-                  ${(wmData.totalAmount / 100).toFixed(2)}
+                <p className="text-2xl font-bold text-green-400" data-testid={`text-${source.name}-total-amount`}>
+                  ${(sourceData.totalAmount / 100).toFixed(2)}
                 </p>
-                <p className="text-white/40 text-xs">at $15/piece</p>
+                <p className="text-white/40 text-xs">at {rateDisplay}/piece</p>
               </div>
             </div>
-            <p className="text-white/40 text-xs">{wmData.intakeCount} drop-off log{wmData.intakeCount !== 1 ? "s" : ""} from WM</p>
+            <p className="text-white/40 text-xs">{sourceData.intakeCount} drop-off log{sourceData.intakeCount !== 1 ? "s" : ""} from {source.label}</p>
           </div>
         ) : (
-          <div className="p-5 text-white/50 text-sm">No WM data available.</div>
+          <div className="p-5 text-white/50 text-sm">No data available.</div>
         )}
       </div>
 
@@ -299,47 +319,46 @@ function WMVendorSection() {
       <div className="bg-slate-800 border border-white/10 rounded-xl p-5">
         <h3 className="text-white font-semibold mb-4 flex items-center gap-2">
           <FileText className="w-4 h-4 text-[#FF6B35]" />
-          Generate WM Invoice
+          Generate {source.label} Invoice
         </h3>
-        <form onSubmit={handleGenerate} className="space-y-4" data-testid="form-generate-wm-invoice">
+        <form onSubmit={handleGenerate} className="space-y-4" data-testid={`form-generate-${source.name}-invoice`}>
           <div className="space-y-1.5">
             <Label className="text-white/70 text-sm">Billing Email *</Label>
             <Input
               type="email"
               value={billingEmail}
               onChange={e => setBillingEmail(e.target.value)}
-              placeholder="billing@wastemanagement.com"
+              placeholder="billing@vendor.com"
               className="bg-slate-700 border-white/10 text-white placeholder:text-white/30"
-              data-testid="input-wm-billing-email"
+              data-testid={`input-${source.name}-billing-email`}
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label className="text-white/70 text-sm">Period Start (optional)</Label>
-              <Input
-                type="date"
-                value={billingPeriodStart}
-                onChange={e => setBillingPeriodStart(e.target.value)}
-                className="bg-slate-700 border-white/10 text-white"
-                data-testid="input-wm-period-start"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-white/70 text-sm">Period End (optional)</Label>
-              <Input
-                type="date"
-                value={billingPeriodEnd}
-                onChange={e => setBillingPeriodEnd(e.target.value)}
-                className="bg-slate-700 border-white/10 text-white"
-                data-testid="input-wm-period-end"
-              />
-            </div>
+          <div className="space-y-1.5">
+            <Label className="text-white/70 text-sm">Invoice Date (optional)</Label>
+            <Input
+              type="date"
+              value={invoiceDate}
+              onChange={e => setInvoiceDate(e.target.value)}
+              className="bg-slate-700 border-white/10 text-white"
+              data-testid={`input-${source.name}-invoice-date`}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-white/70 text-sm">BOL # (optional)</Label>
+            <Input
+              type="text"
+              value={bol}
+              onChange={e => setBol(e.target.value)}
+              placeholder="Bill of Lading number"
+              className="bg-slate-700 border-white/10 text-white placeholder:text-white/30"
+              data-testid={`input-${source.name}-bol`}
+            />
           </div>
           <Button
             type="submit"
-            disabled={generateInvoiceMutation.isPending || !wmData || wmData.totalPieces === 0}
+            disabled={generateInvoiceMutation.isPending || !sourceData || sourceData.totalPieces === 0}
             className="bg-[#FF6B35] hover:bg-[#e55a26] text-white font-semibold"
-            data-testid="button-generate-wm-invoice"
+            data-testid={`button-generate-${source.name}-invoice`}
           >
             {generateInvoiceMutation.isPending ? (
               <>
@@ -356,27 +375,19 @@ function WMVendorSection() {
         </form>
       </div>
 
-      {/* Past Vendor Invoices */}
-      <div className="bg-slate-800 border border-white/10 rounded-xl overflow-hidden">
-        <div className="bg-slate-700/50 px-5 py-3 flex items-center gap-2">
-          <DollarSign className="w-4 h-4 text-[#FF6B35]" />
-          <span className="font-semibold text-white">Generated Vendor Invoices</span>
-        </div>
-        {invoicesLoading ? (
-          <div className="flex items-center justify-center py-10">
-            <Loader2 className="w-6 h-6 text-white animate-spin" />
+      {/* Past Vendor Invoices for this source */}
+      {sourceInvoices.length > 0 && (
+        <div className="bg-slate-800 border border-white/10 rounded-xl overflow-hidden">
+          <div className="bg-slate-700/50 px-5 py-3 flex items-center gap-2">
+            <DollarSign className="w-4 h-4 text-[#FF6B35]" />
+            <span className="font-semibold text-white">Generated Invoices — {source.label}</span>
           </div>
-        ) : vendorInvoices.length === 0 ? (
-          <div className="p-8 text-center">
-            <p className="text-white/40 text-sm" data-testid="text-no-vendor-invoices">No vendor invoices generated yet.</p>
-          </div>
-        ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="border-b border-white/5">
                 <tr>
-                  <th className="text-left px-5 py-2.5 text-white/50 font-medium">Vendor</th>
-                  <th className="text-left px-5 py-2.5 text-white/50 font-medium">Period</th>
+                  <th className="text-left px-5 py-2.5 text-white/50 font-medium">Date</th>
+                  <th className="text-left px-5 py-2.5 text-white/50 font-medium">BOL #</th>
                   <th className="text-left px-5 py-2.5 text-white/50 font-medium">Pieces</th>
                   <th className="text-left px-5 py-2.5 text-white/50 font-medium">Amount</th>
                   <th className="text-left px-5 py-2.5 text-white/50 font-medium">Status</th>
@@ -384,7 +395,7 @@ function WMVendorSection() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
-                {vendorInvoices.map((inv) => {
+                {sourceInvoices.map((inv) => {
                   const pieces = inv.pieceCountBreakdown
                     ? inv.pieceCountBreakdown.twin + inv.pieceCountBreakdown.full + inv.pieceCountBreakdown.queen + inv.pieceCountBreakdown.king
                     : "—";
@@ -394,12 +405,8 @@ function WMVendorSection() {
                       className="hover:bg-slate-700/30 transition-colors"
                       data-testid={`row-vendor-invoice-${inv.id}`}
                     >
-                      <td className="px-5 py-3 text-white font-medium uppercase">{inv.vendorName}</td>
-                      <td className="px-5 py-3 text-white/60 text-xs">
-                        {inv.billingPeriodStart && inv.billingPeriodEnd
-                          ? `${inv.billingPeriodStart} – ${inv.billingPeriodEnd}`
-                          : inv.billingPeriodStart || inv.billingPeriodEnd || "All time"}
-                      </td>
+                      <td className="px-5 py-3 text-white/60 text-xs">{inv.billingPeriodStart || "All time"}</td>
+                      <td className="px-5 py-3 text-white/60 text-xs">{inv.bol || "—"}</td>
                       <td className="px-5 py-3 text-white/70">{pieces}</td>
                       <td className="px-5 py-3 text-white font-medium">${(inv.totalAmount / 100).toFixed(2)}</td>
                       <td className="px-5 py-3">{invoiceStatusBadge(inv.invoiceStatus)}</td>
@@ -430,32 +437,225 @@ function WMVendorSection() {
               </tbody>
             </table>
           </div>
-        )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function VendorInvoicingSection() {
+  const { data: sources = [], isLoading } = useQuery<WarehouseSource[]>({
+    queryKey: ["/api/admin/warehouse/sources"],
+  });
+
+  const billableSources = sources.filter(s => s.billable);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-16">
+        <Loader2 className="w-8 h-8 text-white animate-spin" />
       </div>
+    );
+  }
+
+  if (billableSources.length === 0) {
+    return (
+      <div className="bg-slate-800 border border-white/10 rounded-xl p-8 text-center">
+        <p className="text-white/50" data-testid="text-no-billable-sources">No billable sources configured. Add a billable source in the Warehouse tab to enable vendor invoicing.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-10">
+      {billableSources.map(source => (
+        <div key={source.id}>
+          <VendorSourceSection source={source} />
+        </div>
+      ))}
+
+      {/* All Generated Vendor Invoices */}
+      <AllVendorInvoicesTable />
+    </div>
+  );
+}
+
+function AllVendorInvoicesTable() {
+  const { data: vendorInvoices = [], isLoading } = useQuery<VendorInvoice[]>({
+    queryKey: ["/api/billing/vendors/invoices"],
+  });
+
+  return (
+    <div className="bg-slate-800 border border-white/10 rounded-xl overflow-hidden">
+      <div className="bg-slate-700/50 px-5 py-3 flex items-center gap-2">
+        <DollarSign className="w-4 h-4 text-[#FF6B35]" />
+        <span className="font-semibold text-white">All Generated Vendor Invoices</span>
+      </div>
+      {isLoading ? (
+        <div className="flex items-center justify-center py-10">
+          <Loader2 className="w-6 h-6 text-white animate-spin" />
+        </div>
+      ) : vendorInvoices.length === 0 ? (
+        <div className="p-8 text-center">
+          <p className="text-white/40 text-sm" data-testid="text-no-vendor-invoices">No vendor invoices generated yet.</p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="border-b border-white/5">
+              <tr>
+                <th className="text-left px-5 py-2.5 text-white/50 font-medium">Vendor</th>
+                <th className="text-left px-5 py-2.5 text-white/50 font-medium">Date</th>
+                <th className="text-left px-5 py-2.5 text-white/50 font-medium">BOL #</th>
+                <th className="text-left px-5 py-2.5 text-white/50 font-medium">Pieces</th>
+                <th className="text-left px-5 py-2.5 text-white/50 font-medium">Amount</th>
+                <th className="text-left px-5 py-2.5 text-white/50 font-medium">Status</th>
+                <th className="text-left px-5 py-2.5 text-white/50 font-medium">Pay Link</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5">
+              {vendorInvoices.map((inv) => {
+                const pieces = inv.pieceCountBreakdown
+                  ? inv.pieceCountBreakdown.twin + inv.pieceCountBreakdown.full + inv.pieceCountBreakdown.queen + inv.pieceCountBreakdown.king
+                  : "—";
+                return (
+                  <tr
+                    key={inv.id}
+                    className="hover:bg-slate-700/30 transition-colors"
+                    data-testid={`row-vendor-invoice-${inv.id}`}
+                  >
+                    <td className="px-5 py-3 text-white font-medium uppercase">{inv.vendorName}</td>
+                    <td className="px-5 py-3 text-white/60 text-xs">{inv.billingPeriodStart || "All time"}</td>
+                    <td className="px-5 py-3 text-white/60 text-xs">{inv.bol || "—"}</td>
+                    <td className="px-5 py-3 text-white/70">{pieces}</td>
+                    <td className="px-5 py-3 text-white font-medium">${(inv.totalAmount / 100).toFixed(2)}</td>
+                    <td className="px-5 py-3">{invoiceStatusBadge(inv.invoiceStatus)}</td>
+                    <td className="px-5 py-3">
+                      {inv.hostedInvoiceUrl ? (
+                        <a
+                          href={inv.hostedInvoiceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          data-testid={`link-vendor-invoice-${inv.id}`}
+                        >
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="border-white/20 text-white/70 hover:text-white text-xs h-7 px-3 flex items-center gap-1"
+                          >
+                            <ExternalLink className="w-3 h-3" />
+                            Open
+                          </Button>
+                        </a>
+                      ) : (
+                        <span className="text-white/30 text-xs">—</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }
 
 type BillingTab = "agencies" | "vendors";
 
-export default function BillingManager() {
+interface BillingManagerProps {
+  embedded?: boolean;
+}
+
+export default function BillingManager({ embedded = false }: BillingManagerProps) {
   const [activeTab, setActiveTab] = useState<BillingTab>("agencies");
   const { isLoading: authLoading, isAuthenticated: isAuthed } = useAuth();
-  const { toast } = useToast();
 
-  if (authLoading) {
-    return (
-      <div className="fixed inset-0 z-[100] bg-slate-900 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-white animate-spin" />
-      </div>
-    );
+  if (!embedded) {
+    if (authLoading) {
+      return (
+        <div className="fixed inset-0 z-[100] bg-slate-900 flex items-center justify-center">
+          <Loader2 className="w-8 h-8 text-white animate-spin" />
+        </div>
+      );
+    }
+
+    if (!isAuthed) {
+      if (typeof window !== "undefined") {
+        window.location.href = "/api/login";
+      }
+      return null;
+    }
   }
 
-  if (!isAuthed) {
-    if (typeof window !== "undefined") {
-      window.location.href = "/api/login";
-    }
-    return null;
+  const tabNav = (
+    <nav className={`${embedded ? "bg-slate-800/50 border-b border-white/5" : "bg-[#1B2A4A] border-b border-white/10"} px-2 shrink-0`} data-testid="nav-billing-tabs">
+      <div className="flex gap-1">
+        <button
+          onClick={() => setActiveTab("agencies")}
+          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition-colors rounded-t-md ${
+            activeTab === "agencies"
+              ? "bg-slate-900 text-[#FF6B35] border-b-2 border-[#FF6B35]"
+              : "text-white/60 hover:text-white/90"
+          }`}
+          data-testid="tab-agencies"
+        >
+          <Building2 className="w-4 h-4" />
+          <span>Agency Invoicing</span>
+        </button>
+        <button
+          onClick={() => setActiveTab("vendors")}
+          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition-colors rounded-t-md ${
+            activeTab === "vendors"
+              ? "bg-slate-900 text-[#FF6B35] border-b-2 border-[#FF6B35]"
+              : "text-white/60 hover:text-white/90"
+          }`}
+          data-testid="tab-vendors"
+        >
+          <Truck className="w-4 h-4" />
+          <span>B2B Vendor Invoicing</span>
+        </button>
+      </div>
+    </nav>
+  );
+
+  const content = (
+    <div className="space-y-4">
+      {activeTab === "agencies" && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Building2 className="w-5 h-5 text-[#FF6B35]" />
+            <h2 className="text-xl font-bold text-white">Agency Invoicing</h2>
+          </div>
+          <p className="text-white/50 text-sm mb-4">All agency referrals with invoice funding, grouped by agency.</p>
+          <AgencyInvoicingSection />
+        </div>
+      )}
+      {activeTab === "vendors" && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Truck className="w-5 h-5 text-[#FF6B35]" />
+            <h2 className="text-xl font-bold text-white">B2B Vendor Invoicing</h2>
+          </div>
+          <p className="text-white/50 text-sm mb-4">Aggregate warehouse drop-offs and generate invoices by billable source.</p>
+          <VendorInvoicingSection />
+        </div>
+      )}
+    </div>
+  );
+
+  if (embedded) {
+    return (
+      <div className="flex flex-col min-h-0">
+        {tabNav}
+        <div className="flex-1 overflow-y-auto p-4 md:p-6">
+          <div className="max-w-6xl mx-auto">
+            {content}
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -483,59 +683,12 @@ export default function BillingManager() {
         </Link>
       </header>
 
-      {/* Tab nav */}
-      <nav className="bg-[#1B2A4A] border-b border-white/10 px-2 shrink-0" data-testid="nav-billing-tabs">
-        <div className="flex gap-1">
-          <button
-            onClick={() => setActiveTab("agencies")}
-            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition-colors rounded-t-md ${
-              activeTab === "agencies"
-                ? "bg-slate-900 text-[#FF6B35] border-b-2 border-[#FF6B35]"
-                : "text-white/60 hover:text-white/90"
-            }`}
-            data-testid="tab-agencies"
-          >
-            <Building2 className="w-4 h-4" />
-            <span>Agency Invoicing</span>
-          </button>
-          <button
-            onClick={() => setActiveTab("vendors")}
-            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition-colors rounded-t-md ${
-              activeTab === "vendors"
-                ? "bg-slate-900 text-[#FF6B35] border-b-2 border-[#FF6B35]"
-                : "text-white/60 hover:text-white/90"
-            }`}
-            data-testid="tab-vendors"
-          >
-            <Truck className="w-4 h-4" />
-            <span>B2B Vendor Invoicing</span>
-          </button>
-        </div>
-      </nav>
+      {tabNav}
 
       {/* Content */}
       <main className="flex-1 overflow-y-auto p-4 md:p-6 bg-slate-900">
         <div className="max-w-6xl mx-auto">
-          {activeTab === "agencies" && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 mb-2">
-                <Building2 className="w-5 h-5 text-[#FF6B35]" />
-                <h2 className="text-xl font-bold text-white">Agency Invoicing</h2>
-              </div>
-              <p className="text-white/50 text-sm mb-4">All agency referrals with invoice funding, grouped by agency.</p>
-              <AgencyInvoicingSection />
-            </div>
-          )}
-          {activeTab === "vendors" && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 mb-2">
-                <Truck className="w-5 h-5 text-[#FF6B35]" />
-                <h2 className="text-xl font-bold text-white">B2B Vendor Invoicing</h2>
-              </div>
-              <p className="text-white/50 text-sm mb-4">Aggregate WM warehouse drop-offs and generate invoices at $15/piece.</p>
-              <WMVendorSection />
-            </div>
-          )}
+          {content}
         </div>
       </main>
     </div>

@@ -9,6 +9,7 @@ import {
   warehouseIntakes,
   blockedSlots,
   vendorInvoices,
+  warehouseSources,
   type InsertContactMessage,
   type ContactMessage,
   type FullPickupRequest,
@@ -24,6 +25,8 @@ import {
   type BlockedSlot,
   type VendorInvoice,
   type InsertVendorInvoice,
+  type WarehouseSource,
+  type InsertWarehouseSource,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -75,6 +78,12 @@ export interface IStorage {
   createVendorInvoice(invoice: InsertVendorInvoice): Promise<VendorInvoice>;
   getVendorInvoices(): Promise<VendorInvoice[]>;
   updateVendorInvoiceStatus(id: number, invoiceStatus: string, hostedInvoiceUrl?: string): Promise<VendorInvoice | null>;
+
+  // Warehouse sources
+  getWarehouseSources(): Promise<WarehouseSource[]>;
+  getAllWarehouseSources(): Promise<WarehouseSource[]>;
+  createWarehouseSource(source: InsertWarehouseSource): Promise<WarehouseSource>;
+  updateWarehouseSource(id: number, updates: Partial<InsertWarehouseSource>): Promise<WarehouseSource | null>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -295,6 +304,25 @@ export class DatabaseStorage implements IStorage {
     const updateData: any = { invoiceStatus };
     if (hostedInvoiceUrl !== undefined) updateData.hostedInvoiceUrl = hostedInvoiceUrl;
     const [updated] = await db.update(vendorInvoices).set(updateData).where(eq(vendorInvoices.id, id)).returning();
+    return updated || null;
+  }
+
+  // Warehouse sources
+  async getWarehouseSources(): Promise<WarehouseSource[]> {
+    return await db.select().from(warehouseSources).where(eq(warehouseSources.active, true)).orderBy(warehouseSources.name);
+  }
+
+  async getAllWarehouseSources(): Promise<WarehouseSource[]> {
+    return await db.select().from(warehouseSources).orderBy(warehouseSources.name);
+  }
+
+  async createWarehouseSource(source: InsertWarehouseSource): Promise<WarehouseSource> {
+    const [newSource] = await db.insert(warehouseSources).values(source).returning();
+    return newSource;
+  }
+
+  async updateWarehouseSource(id: number, updates: Partial<InsertWarehouseSource>): Promise<WarehouseSource | null> {
+    const [updated] = await db.update(warehouseSources).set(updates).where(eq(warehouseSources.id, id)).returning();
     return updated || null;
   }
 }
