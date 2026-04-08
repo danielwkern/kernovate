@@ -162,9 +162,12 @@ function BarcodeLabel({ item }: { item: SessionItem }) {
 export default function WarehouseIntakeTab() {
   const { toast } = useToast();
 
-  // Fetch sources from API
+  // Fetch sources from API — always refetch on mount so newly added sources appear immediately
   const { data: warehouseSources = [] } = useQuery<WarehouseSource[]>({
     queryKey: ["/api/warehouse/sources"],
+    staleTime: 0,
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
   });
 
   // session state
