@@ -1071,29 +1071,31 @@ export async function registerRoutes(
 
   // Seed initial sources if empty
   async function seedWarehouseSources() {
-    const existing = await storage.getAllWarehouseSources();
-    if (existing.length === 0) {
-      const seeds = [
+    try {
+      const required = [
         { label: "Waste Management (WM)", name: "wm", active: true, billable: true, billingRate: 15 },
         { label: "Citizens Community", name: "citizens", active: true, billable: false, billingRate: 0 },
         { label: "Sleep Number", name: "sleep_number", active: true, billable: false, billingRate: 0 },
         { label: "Kernovate (Internal)", name: "kernovate", active: true, billable: false, billingRate: 0 },
       ];
-      for (const seed of seeds) {
-        await storage.createWarehouseSource(seed);
+      const existing = await storage.getAllWarehouseSources();
+      const existingNames = new Set(existing.map(s => s.name));
+      const missing = required.filter(s => !existingNames.has(s.name));
+      if (missing.length > 0) {
+        console.log(`[seed] Inserting ${missing.length} missing warehouse source(s)...`);
+        for (const seed of missing) {
+          await storage.createWarehouseSource(seed);
+        }
+        console.log("[seed] Warehouse sources seeded successfully.");
+      } else {
+        console.log(`[seed] All ${required.length} warehouse sources present, skipping seed.`);
       }
+    } catch (err) {
+      console.error("[seed] Failed to seed warehouse sources:", err);
     }
   }
 
-  // Seed on first request
-  let seeded = false;
-  app.use(async (req, res, next) => {
-    if (!seeded && req.path.startsWith("/api/warehouse")) {
-      seeded = true;
-      seedWarehouseSources().catch(err => console.error("Seed error:", err));
-    }
-    next();
-  });
+  await seedWarehouseSources();
 
   // GET /api/warehouse/sources — active sources (for intake form)
   app.get("/api/warehouse/sources", isAuthenticated, async (req, res) => {
