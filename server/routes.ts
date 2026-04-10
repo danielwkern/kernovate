@@ -1070,16 +1070,26 @@ export async function registerRoutes(
   // ==========================================
 
   // Seed initial sources if empty
+  let seeded = false;
   async function seedWarehouseSources() {
+    if (seeded) return;
     try {
       const required = [
-        { label: "Waste Management (WM)", name: "wm", active: true, billable: true, billingRate: 15 },
-        { label: "Citizens Community", name: "citizens", active: true, billable: false, billingRate: 0 },
-        { label: "Sleep Number", name: "sleep_number", active: true, billable: false, billingRate: 0 },
-        { label: "Kernovate (Internal)", name: "kernovate", active: true, billable: false, billingRate: 0 },
+        { name: "wm", label: "WM / Waste Management", active: true, billable: true, billingRate: 1500 },
+        { name: "drop_off", label: "Drop-Off", active: true, billable: false, billingRate: 0 },
+        { name: "pickup", label: "Scheduled Pickup", active: true, billable: false, billingRate: 0 },
       ];
+      const obsoleteNames = ["citizens", "sleep_number", "kernovate"];
       const existing = await storage.getAllWarehouseSources();
-      const existingNames = new Set(existing.map(s => s.name));
+      // Remove obsolete entries
+      for (const src of existing) {
+        if (obsoleteNames.includes(src.name)) {
+          await storage.deleteWarehouseSource(src.id);
+          console.log(`[seed] Removed obsolete warehouse source: ${src.name}`);
+        }
+      }
+      const afterCleanup = await storage.getAllWarehouseSources();
+      const existingNames = new Set(afterCleanup.map(s => s.name));
       const missing = required.filter(s => !existingNames.has(s.name));
       if (missing.length > 0) {
         console.log(`[seed] Inserting ${missing.length} missing warehouse source(s)...`);
@@ -1090,6 +1100,7 @@ export async function registerRoutes(
       } else {
         console.log(`[seed] All ${required.length} warehouse sources present, skipping seed.`);
       }
+      seeded = true;
     } catch (err) {
       console.error("[seed] Failed to seed warehouse sources:", err);
     }
@@ -1101,7 +1112,6 @@ export async function registerRoutes(
   app.get("/api/warehouse/sources", isAuthenticated, async (req, res) => {
     try {
       await seedWarehouseSources();
-      seeded = true;
       const sources = await storage.getWarehouseSources();
       res.json(sources);
     } catch (error) {
@@ -1114,7 +1124,6 @@ export async function registerRoutes(
   app.get("/api/admin/warehouse/sources", isAuthenticated, async (req, res) => {
     try {
       await seedWarehouseSources();
-      seeded = true;
       const sources = await storage.getAllWarehouseSources();
       res.json(sources);
     } catch (error) {
@@ -1139,7 +1148,11 @@ export async function registerRoutes(
       if (err instanceof z.ZodError) {
         return res.status(400).json({ message: err.errors[0].message });
       }
-      console.error("Error creating warehouse source:", err);
+      console.error("Error creating warehouse source:", err, {
+        code: (err as any)?.code,
+        detail: (err as any)?.detail,
+        constraint: (err as any)?.constraint,
+      });
       res.status(500).json({ message: "Failed to create warehouse source" });
     }
   });
