@@ -148,8 +148,27 @@ function getReferralPiecesCompact(r: any): string {
   return [...parts, ...bsParts].join(", ") || "0 pcs";
 }
 
+function normalizeTimeStr(timeStr: string): string {
+  // Handle range strings like "9-10 AM", "11 AM-12 PM" by extracting just the start time.
+  // Pattern: optional start hour with optional meridiem, dash, end hour with meridiem
+  // e.g. "9-10 AM" → "9 AM", "11 AM-12 PM" → "11 AM", "9:00 AM" → "9:00 AM" (unchanged)
+  const rangeMatch = timeStr.match(/^(\d+)(?::(\d+))?\s*(AM|PM)?\s*-\s*\d+/i);
+  if (rangeMatch) {
+    const hour = rangeMatch[1];
+    const minute = rangeMatch[2] || null;
+    const startMeridiem = rangeMatch[3];
+    // If the start side has no meridiem, get meridiem from the end side (e.g. "9-10 AM")
+    const endMeridiemMatch = timeStr.match(/-\s*\d+(?::\d+)?\s*(AM|PM)/i);
+    const meridiem = startMeridiem || (endMeridiemMatch ? endMeridiemMatch[1] : "");
+    return minute ? `${hour}:${minute} ${meridiem}` : `${hour}:00 ${meridiem}`;
+  }
+  return timeStr;
+}
+
 function parseTimeToDate(dateStr: string, timeStr: string): Date {
-  const [timePart, meridiem] = timeStr.split(" ");
+  const normalized = normalizeTimeStr(timeStr);
+  const [timePart, rawMeridiem] = normalized.split(" ");
+  const meridiem = rawMeridiem?.toUpperCase();
   const [hourStr, minuteStr] = timePart.split(":");
   let hour = parseInt(hourStr);
   const minute = parseInt(minuteStr);
@@ -435,6 +454,10 @@ function CalendarTab() {
 
     for (const evt of events) {
       const start = parseTimeToDate(evt.date, evt.time);
+      if (isNaN(start.getTime())) {
+        console.warn(`[Calendar] Skipping event ${evt.id} — invalid date from time string: "${evt.time}"`);
+        continue;
+      }
       const durationHours = evt.type === "recycling" ? 1 : 2;
       const end = new Date(start.getTime() + durationHours * 60 * 60 * 1000);
 
