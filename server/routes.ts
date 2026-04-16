@@ -1079,7 +1079,7 @@ export async function registerRoutes(
         { name: "drop_off", label: "Drop-Off", active: true, billable: false, billingRate: 0 },
         { name: "pickup", label: "Scheduled Pickup", active: true, billable: false, billingRate: 0 },
       ];
-      const obsoleteNames = ["citizens", "sleep_number", "kernovate"];
+      const obsoleteNames = ["citizens", "sleep_number", "kernovate", "waste_management"];
       const existing = await storage.getAllWarehouseSources();
       // Remove obsolete entries
       for (const src of existing) {
