@@ -15,7 +15,7 @@ import type { WarehouseIntake } from "@shared/schema";
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 type ItemSize = "Twin" | "Full" | "Queen" | "King";
-type ItemType = "mattress" | "boxspring";
+type ItemType = "mattress" | "boxspring" | "appliance" | "grill" | "custom";
 type ItemDest = "recycle" | "beds";
 
 const WEIGHTS: Record<ItemSize, number> = { Twin: 45, Full: 55, Queen: 65, King: 75 };
@@ -170,6 +170,7 @@ export default function WarehouseIntakeTab() {
   });
 
   // session state
+  const [customCategory, setCustomCategory] = useState("");
   const [source, setSource] = useState("");
   const [customSource, setCustomSource] = useState("");
   const [loggedBy, setLoggedBy] = useState("");
@@ -221,11 +222,16 @@ export default function WarehouseIntakeTab() {
       const counts: Record<string, number> = {
         mattressTwin: 0, mattressFull: 0, mattressQueen: 0, mattressKing: 0,
         boxspringTwin: 0, boxspringFull: 0, boxspringQueen: 0, boxspringKing: 0,
+        appliance: 0, grill: 0, custom: 0,
       };
 
       for (const item of sessionItems) {
-        const key = `${item.type}${item.size}` as keyof typeof counts;
-        counts[key] = (counts[key] ?? 0) + 1;
+        if (item.type === "appliance" || item.type === "grill" || item.type === "custom") {
+          counts[item.type] = (counts[item.type] ?? 0) + 1;
+        } else {
+          const key = `${item.type}${item.size}` as keyof typeof counts;
+          counts[key] = (counts[key] ?? 0) + 1;
+        }
       }
 
       const totalWeight = sessionItems.reduce((s, i) => s + i.weight, 0);
@@ -612,6 +618,74 @@ export default function WarehouseIntakeTab() {
             )}
           </Card>
 
+          {/* ── Other item types ─────────────────────────────────────────── */}
+          <Card className="p-4 bg-white">
+            <h3 className="font-semibold text-slate-800 mb-3">Other Items</h3>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => {
+                  const item: SessionItem = { localId: uid(), size: "Twin", type: "appliance", dest: "recycle", weight: 0, trackingId: genTrackingId("Twin", "appliance", "recycle"), scannedCode: undefined };
+                  setSessionItems(prev => [...prev, item]);
+                  beep();
+                  setFlashGreen(true);
+                  setTimeout(() => setFlashGreen(false), 600);
+                }}
+                className="flex flex-col items-center justify-center h-16 w-24 rounded-xl border-2 border-blue-300 bg-blue-50 hover:bg-blue-600 hover:border-blue-600 hover:text-white transition-all duration-150 active:scale-95 cursor-pointer"
+                data-testid="button-add-appliance"
+              >
+                <span className="text-sm font-bold">🏠</span>
+                <span className="text-xs mt-1">Appliance</span>
+              </button>
+              <button
+                onClick={() => {
+                  const item: SessionItem = { localId: uid(), size: "Twin", type: "grill", dest: "recycle", weight: 0, trackingId: genTrackingId("Twin", "grill", "recycle"), scannedCode: undefined };
+                  setSessionItems(prev => [...prev, item]);
+                  beep();
+                  setFlashGreen(true);
+                  setTimeout(() => setFlashGreen(false), 600);
+                }}
+                className="flex flex-col items-center justify-center h-16 w-24 rounded-xl border-2 border-blue-300 bg-blue-50 hover:bg-blue-600 hover:border-blue-600 hover:text-white transition-all duration-150 active:scale-95 cursor-pointer"
+                data-testid="button-add-grill"
+              >
+                <span className="text-sm font-bold">🔥</span>
+                <span className="text-xs mt-1">Grill</span>
+              </button>
+              <div className="flex items-center gap-1">
+                <input
+                  type="text"
+                  value={customCategory}
+                  onChange={e => setCustomCategory(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === "Enter" && customCategory.trim()) {
+                      const item: SessionItem = { localId: uid(), size: "Twin", type: "custom", dest: "recycle", weight: 0, trackingId: genTrackingId("Twin", "custom", "recycle"), scannedCode: customCategory.trim() };
+                      setSessionItems(prev => [...prev, item]);
+                      beep();
+                      setFlashGreen(true);
+                      setTimeout(() => setFlashGreen(false), 600);
+                      setCustomCategory("");
+                    }
+                  }}
+                  placeholder="Custom..."
+                  className="border rounded-lg px-2 py-1 text-sm w-28 h-10"
+                  data-testid="input-custom-category"
+                />
+                <button
+                  onClick={() => {
+                    if (!customCategory.trim()) return;
+                    const item: SessionItem = { localId: uid(), size: "Twin", type: "custom", dest: "recycle", weight: 0, trackingId: genTrackingId("Twin", "custom", "recycle"), scannedCode: customCategory.trim() };
+                    setSessionItems(prev => [...prev, item]);
+                    beep();
+                    setFlashGreen(true);
+                    setTimeout(() => setFlashGreen(false), 600);
+                    setCustomCategory("");
+                  }}
+                  className="h-10 px-3 rounded-lg border-2 border-slate-300 bg-slate-50 hover:bg-slate-600 hover:text-white text-sm font-bold transition-all"
+                  data-testid="button-add-custom"
+                >+</button>
+              </div>
+            </div>
+          </Card>
+
           {/* Source + meta fields */}
           <Card className="p-4 bg-white space-y-4">
             <h3 className="font-semibold text-slate-800">Batch Details</h3>
@@ -723,11 +797,18 @@ export default function WarehouseIntakeTab() {
                     <span className="text-lg">{item.dest === "beds" ? "🛏" : "♻️"}</span>
                     <div>
                       <p className="text-sm font-semibold text-slate-800">
-                        {item.size} {item.type === "mattress" ? "Mattress" : "Box Spring"}
+                        {item.type === "mattress" || item.type === "boxspring"
+                          ? `${item.size} ${item.type === "mattress" ? "Mattress" : "Box Spring"}`
+                          : item.type === "custom"
+                            ? (item.scannedCode || "Custom")
+                            : item.type === "appliance"
+                              ? "Appliance"
+                              : "Grill"
+                        }
                       </p>
                       <p className="text-xs text-slate-500">
-                        {item.weight} lbs · <span className="font-mono">{item.trackingId}</span>
-                        {item.scannedCode && <span className="ml-1 text-green-600">· scanned</span>}
+                        {item.weight > 0 ? `${item.weight} lbs · ` : ""}<span className="font-mono">{item.trackingId}</span>
+                        {item.type !== "custom" && item.scannedCode && <span className="ml-1 text-green-600">· scanned</span>}
                       </p>
                     </div>
                   </div>
