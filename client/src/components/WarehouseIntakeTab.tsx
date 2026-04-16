@@ -7,7 +7,6 @@ import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, Trash2, Printer, Warehouse, ClipboardList, Scale, RotateCcw, CheckCircle, Scan } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import JsBarcode from "jsbarcode";
@@ -621,20 +620,18 @@ export default function WarehouseIntakeTab() {
               <Label className="text-sm font-medium text-slate-700">
                 Source <span className="text-red-500">*</span>
               </Label>
-              <Select value={source} onValueChange={(v) => { setSource(v); setSourceError(false); }}>
-                <SelectTrigger
-                  className={sourceError ? "border-red-500 ring-1 ring-red-400" : ""}
-                  data-testid="select-intake-source"
-                >
-                  <SelectValue placeholder="Select source..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {warehouseSources.map(s => (
-                    <SelectItem key={s.name} value={s.name}>{s.label}</SelectItem>
-                  ))}
-                  <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
-              </Select>
+              <select
+                value={source}
+                onChange={(e) => { setSource(e.target.value); setSourceError(false); }}
+                className={`w-full h-10 px-3 rounded-md border bg-white text-slate-800 text-sm cursor-pointer ${sourceError ? "border-red-500" : "border-slate-300"}`}
+                data-testid="select-intake-source"
+              >
+                <option value="">Select source...</option>
+                {warehouseSources.map(s => (
+                  <option key={s.name} value={s.name}>{s.label}</option>
+                ))}
+                <option value="other">Other</option>
+              </select>
               {sourceError && <p className="text-xs text-red-500">Source is required</p>}
               {source === "other" && (
                 <Input
