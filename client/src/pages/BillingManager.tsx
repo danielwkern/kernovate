@@ -245,10 +245,28 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
         const err = await res.json();
         throw new Error(err.message || "Failed to generate invoice");
       }
+      if (source.name === "wm") {
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const disposition = res.headers.get("Content-Disposition") ?? "";
+        const match = disposition.match(/filename="([^"]+)"/);
+        a.href = url;
+        a.download = match ? match[1] : `wm-invoice-${new Date().getFullYear()}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        return null;
+      }
       return res.json();
     },
     onSuccess: () => {
-      toast({ title: "Invoice generated", description: `${source.label} vendor invoice has been created and sent.` });
+      if (source.name === "wm") {
+        toast({ title: "Invoice PDF downloaded", description: "Review and send the PDF to WM manually." });
+      } else {
+        toast({ title: "Invoice generated", description: `${source.label} vendor invoice has been created and sent.` });
+      }
       queryClient.invalidateQueries({ queryKey: ["/api/billing/vendors/invoices"] });
       queryClient.invalidateQueries({ queryKey: ["/api/billing/vendors/wm", source.name] });
       setBillingEmail("");

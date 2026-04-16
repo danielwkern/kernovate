@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import type { Server } from "http";
 import type Stripe from "stripe";
+import PDFDocument from "pdfkit";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { insertAgencySchema, insertBlockedSlotSchema, type BlockedSlot } from "@shared/schema";
@@ -1390,7 +1391,7 @@ export async function registerRoutes(
     }
   });
 
-  // POST /api/billing/vendors/wm/invoice — create a Stripe invoice for WM (legacy path)
+  // POST /api/billing/vendors/wm/invoice — create a Stripe invoice for WM and return a PDF
   app.post("/api/billing/vendors/wm/invoice", isAuthenticated, async (req, res) => {
     try {
       const { billingEmail, invoiceDate, bol } = req.body;
@@ -1400,8 +1401,8 @@ export async function registerRoutes(
 
       const sources = await storage.getAllWarehouseSources();
       const sourceRecord = sources.find(s => s.name === "wm");
-      const ratePerPieceDollars = sourceRecord?.billingRate ?? 15; // dollars
-      const ratePerPiece = ratePerPieceDollars * 100; // cents for Stripe
+      const ratePerPieceDollars = sourceRecord?.billingRate ?? 15;
+      const ratePerPiece = ratePerPieceDollars * 100;
       const sourceName = sourceRecord?.label ?? "Waste Management";
 
       const intakes = await storage.getWarehouseIntakes();
@@ -1447,38 +1448,110 @@ export async function registerRoutes(
         metadata: { vendor: "wm", invoiceDate: invoiceDate || "", bol: bol || "" },
       });
 
-      const lineItems: { description: string; amount: number }[] = [];
-      if (breakdown.twin > 0) lineItems.push({ description: `Twin pieces (${breakdown.twin} × ${rateDisplay})`, amount: breakdown.twin * ratePerPiece });
-      if (breakdown.full > 0) lineItems.push({ description: `Full pieces (${breakdown.full} × ${rateDisplay})`, amount: breakdown.full * ratePerPiece });
-      if (breakdown.queen > 0) lineItems.push({ description: `Queen pieces (${breakdown.queen} × ${rateDisplay})`, amount: breakdown.queen * ratePerPiece });
-      if (breakdown.king > 0) lineItems.push({ description: `King pieces (${breakdown.king} × ${rateDisplay})`, amount: breakdown.king * ratePerPiece });
-
-      for (const item of lineItems) {
-        await stripe.invoiceItems.create({
-          customer: customer.id,
-          invoice: invoice.id,
-          description: item.description,
-          amount: item.amount,
-          currency: "usd",
-        });
-      }
+      await stripe.invoiceItems.create({
+        customer: customer.id,
+        invoice: invoice.id,
+        description: `Total Pieces Recycled — ${totalPieces} units @ ${rateDisplay}/unit`,
+        amount: totalAmount,
+        currency: "usd",
+      });
 
       const finalizedInvoice = await stripe.invoices.finalizeInvoice(invoice.id);
-      const sentInvoice = await stripe.invoices.sendInvoice(finalizedInvoice.id);
 
       const vendorInvoice = await storage.createVendorInvoice({
         vendorName: "wm",
-        stripeInvoiceId: sentInvoice.id,
+        stripeInvoiceId: finalizedInvoice.id,
         invoiceStatus: "pending",
         totalAmount,
         pieceCountBreakdown: breakdown,
         billingPeriodStart: invoiceDate || null,
         billingPeriodEnd: invoiceDate || null,
-        hostedInvoiceUrl: sentInvoice.hosted_invoice_url ?? null,
+        hostedInvoiceUrl: finalizedInvoice.hosted_invoice_url ?? null,
         bol: bol || null,
       });
 
-      res.status(201).json(vendorInvoice);
+      const invoiceNumber = `WM-${new Date().getFullYear()}-${String(vendorInvoice.id).padStart(4, "0")}`;
+      const invoiceDateDisplay = invoiceDate
+        ? new Date(invoiceDate + "T00:00:00").toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
+        : new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+      const totalDollars = totalAmount / 100;
+      const paymentUrl = finalizedInvoice.hosted_invoice_url ?? "";
+
+      const doc = new PDFDocument({ margin: 50 });
+      const chunks: Buffer[] = [];
+      doc.on("data", (chunk: Buffer) => chunks.push(chunk));
+      doc.on("end", () => {
+        const pdfBuffer = Buffer.concat(chunks);
+        res.setHeader("Content-Type", "application/pdf");
+        res.setHeader("Content-Disposition", `attachment; filename="wm-invoice-${invoiceNumber}.pdf"`);
+        res.setHeader("Content-Length", pdfBuffer.length);
+        res.status(200).send(pdfBuffer);
+      });
+
+      // Header
+      doc.fontSize(20).font("Helvetica-Bold").text("INVOICE", { align: "right" });
+      doc.moveDown(0.2);
+      doc.fontSize(10).font("Helvetica").text(`Invoice #: ${invoiceNumber}`, { align: "right" });
+      doc.text(`Date: ${invoiceDateDisplay}`, { align: "right" });
+      doc.text(`Payment Terms: Net 30`, { align: "right" });
+
+      doc.moveDown(1);
+      doc.fontSize(14).font("Helvetica-Bold").text("Kernovate Inc");
+      doc.fontSize(10).font("Helvetica").text("107 Caroline St");
+      doc.text("Bloomington, IL 61701");
+      doc.text("309-846-1070");
+      doc.text("daniel.kern@kernovate.com");
+      doc.text("EIN: 41-2681068");
+
+      doc.moveDown(1);
+      doc.fontSize(11).font("Helvetica-Bold").text("Bill To:");
+      doc.fontSize(10).font("Helvetica").text("WM Recycle America");
+      doc.text("Ashley Clarac");
+      doc.text("aclarac@wm.com");
+
+      doc.moveDown(1.5);
+      const tableTop = doc.y;
+      const col1 = 50;
+      const col2 = 320;
+      const col3 = 430;
+
+      doc.fontSize(10).font("Helvetica-Bold");
+      doc.text("Description", col1, tableTop);
+      doc.text("Qty", col2, tableTop, { width: 80, align: "right" });
+      doc.text("Amount", col3, tableTop, { width: 100, align: "right" });
+
+      doc.moveTo(50, doc.y + 4).lineTo(545, doc.y + 4).stroke();
+      doc.moveDown(0.5);
+
+      const rowY = doc.y;
+      doc.font("Helvetica").fontSize(10);
+      doc.text(`Total Pieces Recycled`, col1, rowY, { width: 260 });
+      doc.text(`${totalPieces} units @ ${rateDisplay}/unit`, col2, rowY, { width: 110, align: "right" });
+      doc.text(`$${totalDollars.toFixed(2)}`, col3, rowY, { width: 100, align: "right" });
+
+      doc.moveDown(2);
+      doc.moveTo(50, doc.y).lineTo(545, doc.y).stroke();
+      doc.moveDown(0.5);
+
+      doc.font("Helvetica-Bold").fontSize(12).text(`Total Amount Due: $${totalDollars.toFixed(2)}`, { align: "right" });
+
+      doc.moveDown(2);
+      doc.font("Helvetica-Bold").fontSize(11).text("Pay Online");
+      doc.moveDown(0.3);
+      doc.font("Helvetica").fontSize(10);
+      if (paymentUrl) {
+        doc.fillColor("blue").text(paymentUrl, { link: paymentUrl, underline: true });
+        doc.fillColor("black");
+      } else {
+        doc.text("Payment link not available.");
+      }
+
+      doc.moveDown(3);
+      const pageBottom = doc.page.height - 80;
+      doc.fontSize(9).font("Helvetica").fillColor("#555555")
+        .text("Payment accepted by card, ACH bank transfer, or check payable to Kernovate Inc", 50, pageBottom, { align: "center", width: 495 });
+
+      doc.end();
     } catch (error) {
       console.error("Error creating vendor invoice:", error);
       res.status(500).json({ message: "Failed to create vendor invoice" });
