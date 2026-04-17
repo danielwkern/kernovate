@@ -1,0 +1,88 @@
+import { db } from "./db";
+import { warehouseIntakes } from "@shared/schema";
+import { eq, sql } from "drizzle-orm";
+
+const INTAKE_NUMBER = "WH-SN-HIST01";
+
+const EXPECTED_NOTES =
+  "Bloomington area handoff. Nov 19, 2025 \u2013 Feb 21, 2026. Est. weight ~10,500 lb. Bases: Twin \xd76, Queen \xd71. Frame: King \xd71. Topper: Twin \xd73. Twin XL boxsprings (\xd744) logged as Twin per policy.";
+
+export async function runDataMigrations(): Promise<void> {
+  await restoreSleepNumberIntake();
+}
+
+async function restoreSleepNumberIntake(): Promise<void> {
+  const [existing] = await db
+    .select()
+    .from(warehouseIntakes)
+    .where(eq(warehouseIntakes.intakeNumber, INTAKE_NUMBER));
+
+  if (existing) {
+    return;
+  }
+
+  const [inserted] = await db
+    .insert(warehouseIntakes)
+    .values({
+      intakeNumber: INTAKE_NUMBER,
+      source: "sleep_number",
+      customSource: null,
+      mattressTwin: 16,
+      mattressFull: 3,
+      mattressQueen: 22,
+      mattressKing: 34,
+      boxspringTwin: 54,
+      boxspringFull: 3,
+      boxspringQueen: 12,
+      boxspringKing: 0,
+      totalWeight: 10500,
+      notes: EXPECTED_NOTES,
+      loggedBy: "Migration",
+      status: "completed",
+      createdAt: sql`'2026-02-21 12:00:00'::timestamp`,
+    })
+    .returning();
+
+  if (!inserted) {
+    throw new Error(
+      `[dataMigrations] INSERT for ${INTAKE_NUMBER} returned no rows — insertion failed`
+    );
+  }
+
+  const failures = verifyRow(inserted);
+  if (failures.length > 0) {
+    throw new Error(
+      `[dataMigrations] Verification FAILED for ${INTAKE_NUMBER}:\n${failures.join("\n")}`
+    );
+  }
+
+  console.log(
+    `[dataMigrations] Inserted and verified warehouse intake ${INTAKE_NUMBER} (id=${inserted.id})`
+  );
+}
+
+function verifyRow(row: typeof warehouseIntakes.$inferSelect): string[] {
+  const checks: Array<[string, unknown, unknown]> = [
+    ["source", row.source, "sleep_number"],
+    ["custom_source", row.customSource, null],
+    ["mattress_twin", row.mattressTwin, 16],
+    ["mattress_full", row.mattressFull, 3],
+    ["mattress_queen", row.mattressQueen, 22],
+    ["mattress_king", row.mattressKing, 34],
+    ["boxspring_twin", row.boxspringTwin, 54],
+    ["boxspring_full", row.boxspringFull, 3],
+    ["boxspring_queen", row.boxspringQueen, 12],
+    ["boxspring_king", row.boxspringKing, 0],
+    ["total_weight", row.totalWeight, 10500],
+    ["logged_by", row.loggedBy, "Migration"],
+    ["status", row.status, "completed"],
+    ["notes", row.notes, EXPECTED_NOTES],
+  ];
+
+  return checks
+    .filter(([, actual, expected]) => actual !== expected)
+    .map(
+      ([col, actual, expected]) =>
+        `  ${col}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`
+    );
+}
