@@ -13,6 +13,7 @@ export function Navigation() {
     { href: "/beds", label: "BEDS Program" },
     { href: "/donate", label: "Donate" },
     { href: "/about", label: "About Us" },
+    { href: "/news", label: "News" },
     { href: "/contact", label: "Contact" },
   ];
 

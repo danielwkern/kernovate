@@ -32,6 +32,7 @@ export function Footer() {
               <li><Link href="/recycling" className="hover:text-accent transition-colors">Mattress Recycling</Link></li>
               <li><Link href="/beds" className="hover:text-accent transition-colors">BEDS Program</Link></li>
               <li><Link href="/donate" className="hover:text-accent transition-colors">Donate</Link></li>
+              <li><Link href="/news" className="hover:text-accent transition-colors">News</Link></li>
             </ul>
           </div>
 

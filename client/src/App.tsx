@@ -26,6 +26,7 @@ import ReferralSuccess from "@/pages/ReferralSuccess";
 import PayInvoice, { PayRedirect } from "@/pages/PayInvoice";
 import PrivacyPolicy from "@/pages/PrivacyPolicy";
 import BillingManager from "@/pages/BillingManager";
+import News from "@/pages/News";
 import NotFound from "@/pages/not-found";
 
 function ScrollToTop() {
@@ -64,6 +65,7 @@ function Router() {
           <Route path="/invoice/:invoiceId" component={PayInvoice} />
           <Route path="/pay/:invoiceId" component={PayRedirect} />
           <Route path="/privacy" component={PrivacyPolicy} />
+          <Route path="/news" component={News} />
           <Route path="/admin/billing" component={() => <BillingManager />} />
           <Route component={NotFound} />
         </Switch>
