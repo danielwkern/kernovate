@@ -510,7 +510,6 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
   const { toast } = useToast();
   const [billingEmail, setBillingEmail] = useState("");
   const [invoiceDate, setInvoiceDate] = useState("");
-  const [bol, setBol] = useState("");
 
   const { data: sourceData, isLoading: dataLoading } = useQuery<SourceSummary>({
     queryKey: ["/api/billing/vendors/wm", source.name],
@@ -532,7 +531,6 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
       const res = await apiRequest("POST", `/api/billing/vendors/${source.name}/invoice`, {
         billingEmail,
         invoiceDate: invoiceDate || undefined,
-        bol: bol || undefined,
       });
       if (!res.ok) {
         const err = await res.json();
@@ -564,7 +562,6 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
       queryClient.invalidateQueries({ queryKey: ["/api/billing/vendors/wm", source.name] });
       setBillingEmail("");
       setInvoiceDate("");
-      setBol("");
     },
     onError: (err: Error) => {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -652,17 +649,6 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
               onChange={e => setInvoiceDate(e.target.value)}
               className="bg-slate-700 border-white/10 text-white"
               data-testid={`input-${source.name}-invoice-date`}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-white/70 text-sm">BOL # (optional)</Label>
-            <Input
-              type="text"
-              value={bol}
-              onChange={e => setBol(e.target.value)}
-              placeholder="Bill of Lading number"
-              className="bg-slate-700 border-white/10 text-white placeholder:text-white/30"
-              data-testid={`input-${source.name}-bol`}
             />
           </div>
           <Button

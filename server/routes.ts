@@ -2,6 +2,9 @@ import type { Express, Request } from "express";
 import type { Server } from "http";
 import type Stripe from "stripe";
 import PDFDocument from "pdfkit";
+import QRCode from "qrcode";
+import * as fs from "fs";
+import * as path from "path";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { insertAgencySchema, insertBlockedSlotSchema, insertNewsItemSchema, type BlockedSlot } from "@shared/schema";
@@ -1202,12 +1205,19 @@ export async function registerRoutes(
       const input = api.warehouseIntake.submit.input.parse(req.body);
 
       // Validate source against database (active sources) or allow "other"
+      let sourceRecord: { name: string; billable: boolean } | undefined;
       if (input.source !== "other") {
         const activeSources = await storage.getWarehouseSources();
         const validSlugs = activeSources.map(s => s.name);
         if (!validSlugs.includes(input.source)) {
           return res.status(400).json({ message: "Invalid source value" });
         }
+        sourceRecord = activeSources.find(s => s.name === input.source);
+      }
+
+      // Require BOL # for billable sources
+      if (sourceRecord?.billable && !input.bolNumber?.trim()) {
+        return res.status(400).json({ message: "BOL # is required for billable sources", field: "bolNumber" });
       }
 
       const countFields = [
@@ -1394,7 +1404,7 @@ export async function registerRoutes(
   // POST /api/billing/vendors/wm/invoice — create a Stripe invoice for WM and return a PDF
   app.post("/api/billing/vendors/wm/invoice", isAuthenticated, async (req, res) => {
     try {
-      const { billingEmail, invoiceDate, bol } = req.body;
+      const { billingEmail, invoiceDate } = req.body;
       if (!billingEmail) {
         return res.status(400).json({ message: "billingEmail is required" });
       }
@@ -1412,6 +1422,10 @@ export async function registerRoutes(
         if (cutoff && i.createdAt && i.createdAt > cutoff) return false;
         return true;
       });
+
+      // Collect distinct non-null BOL numbers from intakes (trim each for robustness)
+      const bolNumbers = [...new Set(sourceIntakes.map(i => i.bolNumber?.trim()).filter((b): b is string => Boolean(b)))];
+      const bol = bolNumbers.length > 0 ? bolNumbers.join(", ") : null;
 
       const breakdown = { twin: 0, full: 0, queen: 0, king: 0 };
       for (const intake of sourceIntakes) {
@@ -1477,6 +1491,18 @@ export async function registerRoutes(
       const totalDollars = totalAmount / 100;
       const paymentUrl = finalizedInvoice.hosted_invoice_url ?? "";
 
+      // Load logo
+      const logoPath = path.join(process.cwd(), "client", "public", "logo.png");
+      if (!fs.existsSync(logoPath)) {
+        throw new Error("Logo file not found at client/public/logo.png");
+      }
+
+      // Generate QR code as PNG buffer
+      let qrBuffer: Buffer | null = null;
+      if (paymentUrl) {
+        qrBuffer = await QRCode.toBuffer(paymentUrl, { type: "png", width: 120, margin: 1 });
+      }
+
       const doc = new PDFDocument({ margin: 50 });
       const chunks: Buffer[] = [];
       doc.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -1488,16 +1514,27 @@ export async function registerRoutes(
         res.status(200).send(pdfBuffer);
       });
 
-      // Header
-      doc.fontSize(20).font("Helvetica-Bold").text("INVOICE", { align: "right" });
-      doc.moveDown(0.2);
-      doc.fontSize(10).font("Helvetica").text(`Invoice #: ${invoiceNumber}`, { align: "right" });
-      doc.text(`Date: ${invoiceDateDisplay}`, { align: "right" });
-      doc.text(`Payment Terms: Net 30`, { align: "right" });
+      // ── Header: logo top-left, INVOICE block top-right ──────────────────
+      const headerTop = 50;
+      doc.image(logoPath, 50, headerTop, { width: 150 });
 
-      doc.moveDown(1);
-      doc.fontSize(14).font("Helvetica-Bold").text("Kernovate Inc");
-      doc.fontSize(10).font("Helvetica").text("107 Caroline St");
+      const invoiceBlockX = 350;
+      doc.fontSize(22).font("Helvetica-Bold").fillColor("#1B2A4A")
+        .text("INVOICE", invoiceBlockX, headerTop, { width: 195, align: "right" });
+      doc.fontSize(10).font("Helvetica").fillColor("black");
+      doc.text(`Invoice #: ${invoiceNumber}`, invoiceBlockX, doc.y, { width: 195, align: "right" });
+      doc.text(`Date: ${invoiceDateDisplay}`, invoiceBlockX, doc.y, { width: 195, align: "right" });
+      doc.text(`Payment Terms: Net 30`, invoiceBlockX, doc.y, { width: 195, align: "right" });
+      if (bol) {
+        doc.text(`BOL #: ${bol}`, invoiceBlockX, doc.y, { width: 195, align: "right" });
+      }
+
+      // Move below the header section (logo is ~60px tall at 150px wide)
+      doc.y = headerTop + 80;
+      doc.moveDown(0.5);
+
+      doc.fontSize(14).font("Helvetica-Bold").fillColor("#1B2A4A").text("Kernovate Inc");
+      doc.fontSize(10).font("Helvetica").fillColor("black").text("107 Caroline St");
       doc.text("Bloomington, IL 61701");
       doc.text("309-846-1070");
       doc.text("daniel.kern@kernovate.com");
@@ -1515,7 +1552,7 @@ export async function registerRoutes(
       const col2 = 320;
       const col3 = 430;
 
-      doc.fontSize(10).font("Helvetica-Bold");
+      doc.fontSize(10).font("Helvetica-Bold").fillColor("black");
       doc.text("Description", col1, tableTop);
       doc.text("Qty", col2, tableTop, { width: 80, align: "right" });
       doc.text("Amount", col3, tableTop, { width: 100, align: "right" });
@@ -1536,20 +1573,43 @@ export async function registerRoutes(
       doc.font("Helvetica-Bold").fontSize(12).text(`Total Amount Due: $${totalDollars.toFixed(2)}`, { align: "right" });
 
       doc.moveDown(2);
-      doc.font("Helvetica-Bold").fontSize(11).text("Pay Online");
-      doc.moveDown(0.3);
-      doc.font("Helvetica").fontSize(10);
+
+      // ── Pay Online button + QR code ──────────────────────────────────────
       if (paymentUrl) {
-        doc.fillColor("blue").text(paymentUrl, { link: paymentUrl, underline: true });
+        // Green rounded-rectangle button
+        const btnX = 50;
+        const btnY = doc.y;
+        const btnW = 200;
+        const btnH = 32;
+        doc.save()
+          .roundedRect(btnX, btnY, btnW, btnH, 6)
+          .fillColor("#16a34a")
+          .fill()
+          .restore();
+        doc.font("Helvetica-Bold").fontSize(11).fillColor("white")
+          .text("Pay Invoice Online", btnX, btnY + 9, { width: btnW, align: "center", link: paymentUrl });
         doc.fillColor("black");
+
+        // QR code to the right of the button
+        if (qrBuffer) {
+          doc.image(qrBuffer, btnX + btnW + 20, btnY - 4, { width: 120, height: 120 });
+        }
+
+        // Advance past button/QR
+        doc.y = btnY + (qrBuffer ? 128 : btnH + 10);
       } else {
-        doc.text("Payment link not available.");
+        doc.font("Helvetica").fontSize(10).fillColor("black").text("Payment link not available.");
       }
 
-      doc.moveDown(3);
-      const pageBottom = doc.page.height - 80;
+      // ── Footer ───────────────────────────────────────────────────────────
+      doc.moveDown(1.5);
       doc.fontSize(9).font("Helvetica").fillColor("#555555")
-        .text("Payment accepted by card, ACH bank transfer, or check payable to Kernovate Inc", 50, pageBottom, { align: "center", width: 495 });
+        .text(
+          "Payment accepted by card, ACH bank transfer, or check payable to Kernovate Inc. Mail checks to: 107 Caroline St, Bloomington, IL 61701",
+          50,
+          doc.y,
+          { align: "center", width: 495 }
+        );
 
       doc.end();
     } catch (error) {
@@ -1562,7 +1622,7 @@ export async function registerRoutes(
   app.post("/api/billing/vendors/:source/invoice", isAuthenticated, async (req, res) => {
     try {
       const sourceSlug = req.params.source;
-      const { billingEmail, invoiceDate, bol } = req.body;
+      const { billingEmail, invoiceDate } = req.body;
 
       if (!billingEmail) {
         return res.status(400).json({ message: "billingEmail is required" });
@@ -1587,6 +1647,10 @@ export async function registerRoutes(
         if (cutoff && i.createdAt && i.createdAt > cutoff) return false;
         return true;
       });
+
+      // Collect distinct non-null BOL numbers from intakes (trim each for robustness)
+      const bolNumbers = [...new Set(sourceIntakes.map(i => i.bolNumber?.trim()).filter((b): b is string => Boolean(b)))];
+      const bol = bolNumbers.length > 0 ? bolNumbers.join(", ") : null;
 
       const breakdown = { twin: 0, full: 0, queen: 0, king: 0 };
       for (const intake of sourceIntakes) {

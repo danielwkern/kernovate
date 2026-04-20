@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1776719735901,
+      "tag": "0001_add_bol_number_to_warehouse_intakes",
+      "breakpoints": true
+    }
+  ]
+}

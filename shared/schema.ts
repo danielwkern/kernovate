@@ -230,6 +230,7 @@ export const warehouseIntakes = pgTable("warehouse_intakes", {
   intakeNumber: text("intake_number").notNull().unique(),
   source: text("source").notNull(),
   customSource: text("custom_source"),
+  bolNumber: text("bol_number"),
   mattressTwin: integer("mattress_twin").default(0).notNull(),
   mattressFull: integer("mattress_full").default(0).notNull(),
   mattressQueen: integer("mattress_queen").default(0).notNull(),

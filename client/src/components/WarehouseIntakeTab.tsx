@@ -173,6 +173,7 @@ export default function WarehouseIntakeTab() {
   const [customCategory, setCustomCategory] = useState("");
   const [source, setSource] = useState("");
   const [customSource, setCustomSource] = useState("");
+  const [bolNumber, setBolNumber] = useState("");
   const [loggedBy, setLoggedBy] = useState("");
   const [notes, setNotes] = useState("");
   const [sourceError, setSourceError] = useState(false);
@@ -240,6 +241,7 @@ export default function WarehouseIntakeTab() {
       await apiRequest("POST", "/api/warehouse-intake", {
         source,
         customSource: source === "other" ? customSource : null,
+        bolNumber: bolNumber.trim() || null,
         loggedBy: loggedBy || null,
         notes: notes || null,
         totalWeight,
@@ -348,6 +350,7 @@ export default function WarehouseIntakeTab() {
   const resetSession = () => {
     setSource("");
     setCustomSource("");
+    setBolNumber("");
     setLoggedBy("");
     setNotes("");
     setSessionItems([]);
@@ -426,6 +429,11 @@ export default function WarehouseIntakeTab() {
     beep(440, 200);
     toast({ title: "Unrecognized scan", description: `Code: ${code}`, variant: "destructive" });
   }, [addItem, toast]);
+
+  // ── Derived: selected source info ─────────────────────────────────────────
+  const selectedSource = warehouseSources.find(s => s.name === source);
+  const isBillable = selectedSource?.billable === true;
+  const bolValid = !isBillable || bolNumber.trim().length > 0;
 
   // ── Derived stats ─────────────────────────────────────────────────────────
   const totalWeightAll = intakes.reduce((s, i) => s + (i.totalWeight || 0), 0);
@@ -718,6 +726,23 @@ export default function WarehouseIntakeTab() {
               )}
             </div>
 
+            {isBillable && (
+              <div className="space-y-1">
+                <Label className="text-sm font-medium text-slate-700">
+                  BOL # <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  placeholder="e.g. 5231462"
+                  value={bolNumber}
+                  onChange={e => setBolNumber(e.target.value)}
+                  data-testid="input-intake-bol-number"
+                />
+                {isBillable && !bolNumber.trim() && (
+                  <p className="text-xs text-red-500">BOL # is required for billable sources</p>
+                )}
+              </div>
+            )}
+
             <div className="space-y-1">
               <Label className="text-sm font-medium text-slate-700">Logged By</Label>
               <Input
@@ -835,7 +860,7 @@ export default function WarehouseIntakeTab() {
             <Button
               className="w-full bg-[#1B2A4A] text-white hover:bg-[#1B2A4A]/90"
               onClick={() => submitMutation.mutate()}
-              disabled={submitMutation.isPending || sessionItems.length === 0}
+              disabled={submitMutation.isPending || sessionItems.length === 0 || !bolValid}
               data-testid="button-process-batch"
             >
               {submitMutation.isPending ? (
