@@ -4,7 +4,7 @@ import type Stripe from "stripe";
 import PDFDocument from "pdfkit";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
-import { insertAgencySchema, insertBlockedSlotSchema, type BlockedSlot } from "@shared/schema";
+import { insertAgencySchema, insertBlockedSlotSchema, insertNewsItemSchema, type BlockedSlot } from "@shared/schema";
 import { calculateWeightFromCounts, lbsToTons } from "@shared/weights";
 import { z } from "zod";
 import rateLimit from "express-rate-limit";
@@ -1721,6 +1721,68 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error fetching unified calendar:", error);
       res.status(500).json({ message: "Failed to fetch calendar" });
+    }
+  });
+
+  // ==========================================
+  // NEWS ITEMS ROUTES
+  // ==========================================
+
+  // Public: get all news items
+  app.get("/api/news", async (req, res) => {
+    try {
+      const items = await storage.getNewsItems();
+      res.json(items);
+    } catch (error) {
+      console.error("Error fetching news items:", error);
+      res.status(500).json({ message: "Failed to fetch news items" });
+    }
+  });
+
+  // Protected: create news item
+  app.post("/api/news", isAuthenticated, async (req, res) => {
+    try {
+      const parsed = insertNewsItemSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid news item data", errors: parsed.error.issues });
+      }
+      const item = await storage.createNewsItem(parsed.data);
+      res.status(201).json(item);
+    } catch (error) {
+      console.error("Error creating news item:", error);
+      res.status(500).json({ message: "Failed to create news item" });
+    }
+  });
+
+  // Protected: update news item
+  app.patch("/api/news/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });
+      const parsed = insertNewsItemSchema.partial().safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid news item data", errors: parsed.error.issues });
+      }
+      const updated = await storage.updateNewsItem(id, parsed.data);
+      if (!updated) return res.status(404).json({ message: "News item not found" });
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating news item:", error);
+      res.status(500).json({ message: "Failed to update news item" });
+    }
+  });
+
+  // Protected: delete news item
+  app.delete("/api/news/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });
+      const deleted = await storage.deleteNewsItem(id);
+      if (!deleted) return res.status(404).json({ message: "News item not found" });
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting news item:", error);
+      res.status(500).json({ message: "Failed to delete news item" });
     }
   });
 

@@ -301,6 +301,31 @@ export type WarehouseSource = typeof warehouseSources.$inferSelect;
 export type InsertWarehouseSource = z.infer<typeof insertWarehouseSourceSchema>;
 
 // ==========================================
+// NEWS ITEMS TABLE
+// ==========================================
+export const newsItems = pgTable("news_items", {
+  id: serial("id").primaryKey(),
+  category: text("category").notNull(), // "press-releases" | "in-the-news"
+  headline: text("headline").notNull(),
+  date: text("date").notNull(), // display string e.g. "January 14, 2026"
+  dateSort: text("date_sort").notNull(), // YYYY-MM-DD for sorting
+  source: text("source").notNull(),
+  excerpt: text("excerpt").notNull(),
+  fullText: text("full_text"),
+  linkUrl: text("link_url"),
+  linkLabel: text("link_label"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertNewsItemSchema = createInsertSchema(newsItems).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type NewsItem = typeof newsItems.$inferSelect;
+export type InsertNewsItem = z.infer<typeof insertNewsItemSchema>;
+
+// ==========================================
 // BLOCKED SLOTS TABLE
 // ==========================================
 export const blockedSlots = pgTable("blocked_slots", {

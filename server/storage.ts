@@ -10,6 +10,7 @@ import {
   blockedSlots,
   vendorInvoices,
   warehouseSources,
+  newsItems,
   type InsertContactMessage,
   type ContactMessage,
   type FullPickupRequest,
@@ -27,6 +28,8 @@ import {
   type InsertVendorInvoice,
   type WarehouseSource,
   type InsertWarehouseSource,
+  type NewsItem,
+  type InsertNewsItem,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -84,6 +87,12 @@ export interface IStorage {
   getAllWarehouseSources(): Promise<WarehouseSource[]>;
   createWarehouseSource(source: InsertWarehouseSource): Promise<WarehouseSource>;
   updateWarehouseSource(id: number, updates: Partial<InsertWarehouseSource>): Promise<WarehouseSource | null>;
+
+  // News items
+  getNewsItems(): Promise<NewsItem[]>;
+  createNewsItem(item: InsertNewsItem): Promise<NewsItem>;
+  updateNewsItem(id: number, updates: Partial<InsertNewsItem>): Promise<NewsItem | null>;
+  deleteNewsItem(id: number): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -328,6 +337,26 @@ export class DatabaseStorage implements IStorage {
 
   async deleteWarehouseSource(id: number): Promise<boolean> {
     const result = await db.delete(warehouseSources).where(eq(warehouseSources.id, id)).returning();
+    return result.length > 0;
+  }
+
+  // News items
+  async getNewsItems(): Promise<NewsItem[]> {
+    return await db.select().from(newsItems).orderBy(desc(newsItems.dateSort));
+  }
+
+  async createNewsItem(item: InsertNewsItem): Promise<NewsItem> {
+    const [newItem] = await db.insert(newsItems).values(item).returning();
+    return newItem;
+  }
+
+  async updateNewsItem(id: number, updates: Partial<InsertNewsItem>): Promise<NewsItem | null> {
+    const [updated] = await db.update(newsItems).set(updates).where(eq(newsItems.id, id)).returning();
+    return updated || null;
+  }
+
+  async deleteNewsItem(id: number): Promise<boolean> {
+    const result = await db.delete(newsItems).where(eq(newsItems.id, id)).returning();
     return result.length > 0;
   }
 }

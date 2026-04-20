@@ -63,6 +63,7 @@ shared/           # Shared code between client/server
 - **inventory_items**: Tracks mattress/boxspring stock (id, itemType, size, condition [rehome_ready/to_recycle], quantity, updatedAt)
 - **warehouse_intakes**: Bulk partner/walk-in intake log (id, intakeNumber, source [sleep_number/tempur_pedic/mattress_firm/ashley_furniture/walk_in/beds_return/other], customSource, mattress/boxspring counts by size, totalWeight in lbs, notes, loggedBy, status [default completed], createdAt). Auto-syncs to inventory_items on submit.
 - **blocked_slots**: Admin-blocked time slots (id, date, time, reason, createdAt)
+- **news_items**: Press releases and media coverage (id, category [press-releases/in-the-news], headline, date [display string], dateSort [YYYY-MM-DD], source, excerpt, fullText [optional], linkUrl [optional], linkLabel [optional], createdAt)
 
 ### Key Design Decisions
 - **Shared route definitions**: API contracts defined once in `shared/routes.ts` with Zod schemas, ensuring frontend and backend stay in sync
@@ -79,7 +80,7 @@ shared/           # Shared code between client/server
 - **Success** (`client/src/pages/Success.tsx`): Post-payment confirmation page that verifies payment with Stripe before displaying booking details.
 - **ReferralPortal** (`client/src/pages/ReferralPortal.tsx`): Agency referral form for BEDS program deliveries. Features agency email lookup with auto-fill, case manager name, client info (name/phone/household type), mattress/boxspring counts by size, urgency level, reason for referral, delivery challenges, needed-by date, and "No-Turn-Away" funding model with three paths: Credit/Debit (Stripe payment), Agency Invoice (direct submit), Hardship Waiver (waiver reason required). Date/time scheduler. (Ovate add-ons removed from UI; DB columns retained for future rollout.)
 - **ReferralSuccess** (`client/src/pages/ReferralSuccess.tsx`): Post-submission confirmation for referral bookings. Displays all referral details including household type, urgency, reason, delivery challenges. Handles three funding source confirmation messages (payment confirmed, invoice pending, waiver under review).
-- **AdminDashboard** (`client/src/pages/AdminDashboard.tsx`): "Kernovate Unified Command Center" at `/admin` with Navy/White/Safety Orange theme. Sticky impact stats bar (Tons Diverted, Households Helped, Items Processed, Beds Delivered) below nav tabs. 5 tabs: Unified Calendar (combined recycling+delivery view), Recycling Feed (pickup management), Referral Feed (delivery management), Inventory Monitor (ready-to-rehome vs to-recycle stock with +/- adjustments), Warehouse Intake (bulk partner intake logging with source tracking, weight capture, item counts, auto-inventory sync, and source breakdown summary).
+- **AdminDashboard** (`client/src/pages/AdminDashboard.tsx`): "Kernovate Unified Command Center" at `/admin` with Navy/White/Safety Orange theme. Sticky impact stats bar (Tons Diverted, Households Helped, Items Processed, Beds Delivered) below nav tabs. 6 tabs: Unified Calendar (combined recycling+delivery view), Recycling Feed (pickup management), Referral Feed (delivery management), Inventory Monitor (ready-to-rehome vs to-recycle stock with +/- adjustments), Warehouse Intake (bulk partner intake logging with source tracking, weight capture, item counts, auto-inventory sync, and source breakdown summary), News (create/edit/delete news articles and press releases).
 
 ### API Endpoints
 - `POST /api/contact` - Submit contact form
@@ -109,6 +110,10 @@ shared/           # Shared code between client/server
 - `GET /api/warehouse-intake` - List all warehouse intakes
 - `GET /api/calendar/unified` - Unified calendar feed combining pickups and deliveries
 - `GET /api/impact-stats` - Aggregated impact statistics computed from pickups, referrals, and warehouse intakes (tonnage diverted, households helped, items processed, beds delivered)
+- `GET /api/news` - List all news items sorted by date (public)
+- `POST /api/news` - Create a news item (admin only)
+- `PATCH /api/news/:id` - Update a news item (admin only)
+- `DELETE /api/news/:id` - Delete a news item (admin only)
 
 ## External Dependencies
 

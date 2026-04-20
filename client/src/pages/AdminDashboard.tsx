@@ -46,6 +46,9 @@ import {
   Weight,
   ClipboardList,
   Scale,
+  Newspaper,
+  Pencil,
+  ExternalLink,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -57,7 +60,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import type { PickupRequest, AgencyReferral, InventoryItem, BlockedSlot, WarehouseIntake } from "@shared/schema";
+import type { PickupRequest, AgencyReferral, InventoryItem, BlockedSlot, WarehouseIntake, NewsItem } from "@shared/schema";
 import WarehouseIntakeTab from "@/components/WarehouseIntakeTab";
 import FinancialStats from "@/components/FinancialStats";
 import BillingManager from "@/pages/BillingManager";
@@ -73,7 +76,7 @@ interface ImpactStats {
   totalIntakes: number;
 }
 
-type TabKey = "calendar" | "recycling" | "referrals" | "warehouse" | "billing";
+type TabKey = "calendar" | "recycling" | "referrals" | "warehouse" | "billing" | "news";
 
 interface CalendarEvent {
   id: string;
@@ -2027,12 +2030,386 @@ function ManageSourcesSection() {
   );
 }
 
+// ==========================================
+// NEWS TAB
+// ==========================================
+
+const EMPTY_NEWS_FORM = {
+  category: "press-releases" as "press-releases" | "in-the-news",
+  headline: "",
+  date: "",
+  dateSort: "",
+  source: "",
+  excerpt: "",
+  fullText: "",
+  linkUrl: "",
+  linkLabel: "",
+};
+
+function NewsTab() {
+  const { toast } = useToast();
+  const [showForm, setShowForm] = useState(false);
+  const [editingItem, setEditingItem] = useState<NewsItem | null>(null);
+  const [form, setForm] = useState({ ...EMPTY_NEWS_FORM });
+  const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
+
+  const { data: newsItems = [], isLoading } = useQuery<NewsItem[]>({
+    queryKey: ["/api/news"],
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (data: typeof EMPTY_NEWS_FORM) =>
+      apiRequest("POST", "/api/news", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/news"] });
+      toast({ title: "News item created" });
+      setShowForm(false);
+      setForm({ ...EMPTY_NEWS_FORM });
+    },
+    onError: () => toast({ title: "Failed to create news item", variant: "destructive" }),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: typeof EMPTY_NEWS_FORM }) =>
+      apiRequest("PATCH", `/api/news/${id}`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/news"] });
+      toast({ title: "News item updated" });
+      setEditingItem(null);
+      setForm({ ...EMPTY_NEWS_FORM });
+    },
+    onError: () => toast({ title: "Failed to update news item", variant: "destructive" }),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => apiRequest("DELETE", `/api/news/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/news"] });
+      toast({ title: "News item deleted" });
+      setDeleteConfirmId(null);
+    },
+    onError: () => toast({ title: "Failed to delete news item", variant: "destructive" }),
+  });
+
+  function openCreate() {
+    setEditingItem(null);
+    setForm({ ...EMPTY_NEWS_FORM });
+    setShowForm(true);
+  }
+
+  function openEdit(item: NewsItem) {
+    setEditingItem(item);
+    setForm({
+      category: item.category as "press-releases" | "in-the-news",
+      headline: item.headline,
+      date: item.date,
+      dateSort: item.dateSort,
+      source: item.source,
+      excerpt: item.excerpt,
+      fullText: item.fullText ?? "",
+      linkUrl: item.linkUrl ?? "",
+      linkLabel: item.linkLabel ?? "",
+    });
+    setShowForm(true);
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const payload = {
+      ...form,
+      fullText: form.fullText || undefined,
+      linkUrl: form.linkUrl || undefined,
+      linkLabel: form.linkLabel || undefined,
+    } as typeof EMPTY_NEWS_FORM;
+    if (editingItem) {
+      updateMutation.mutate({ id: editingItem.id, data: payload });
+    } else {
+      createMutation.mutate(payload);
+    }
+  }
+
+  const isPending = createMutation.isPending || updateMutation.isPending;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-xl font-bold text-white">News &amp; Press</h2>
+          <p className="text-sm text-white/50 mt-0.5">Manage press releases and media coverage</p>
+        </div>
+        {!showForm && (
+          <Button
+            onClick={openCreate}
+            className="bg-[#FF6B35] hover:bg-[#FF6B35]/90 text-white"
+            data-testid="button-add-news"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Add Article
+          </Button>
+        )}
+      </div>
+
+      {showForm && (
+        <Card className="bg-slate-800 border-white/10 p-6">
+          <div className="flex items-center justify-between mb-5">
+            <h3 className="text-white font-semibold text-lg">
+              {editingItem ? "Edit Article" : "New Article"}
+            </h3>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-white/60"
+              onClick={() => { setShowForm(false); setEditingItem(null); setForm({ ...EMPTY_NEWS_FORM }); }}
+              data-testid="button-cancel-news-form"
+            >
+              <X className="w-4 h-4" />
+            </Button>
+          </div>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label className="text-white/70 text-sm">Category</Label>
+                <Select
+                  value={form.category}
+                  onValueChange={(v) => setForm({ ...form, category: v as "press-releases" | "in-the-news" })}
+                >
+                  <SelectTrigger className="bg-slate-700 border-white/10 text-white" data-testid="select-news-category">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="press-releases">Press Release</SelectItem>
+                    <SelectItem value="in-the-news">In The News</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-white/70 text-sm">Source</Label>
+                <Input
+                  value={form.source}
+                  onChange={(e) => setForm({ ...form, source: e.target.value })}
+                  placeholder="e.g. Kernovate, Pantagraph"
+                  required
+                  className="bg-slate-700 border-white/10 text-white placeholder:text-white/30"
+                  data-testid="input-news-source"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-white/70 text-sm">Headline</Label>
+              <Input
+                value={form.headline}
+                onChange={(e) => setForm({ ...form, headline: e.target.value })}
+                placeholder="Article headline"
+                required
+                className="bg-slate-700 border-white/10 text-white placeholder:text-white/30"
+                data-testid="input-news-headline"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label className="text-white/70 text-sm">Display Date</Label>
+                <Input
+                  value={form.date}
+                  onChange={(e) => setForm({ ...form, date: e.target.value })}
+                  placeholder="e.g. January 14, 2026"
+                  required
+                  className="bg-slate-700 border-white/10 text-white placeholder:text-white/30"
+                  data-testid="input-news-date"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-white/70 text-sm">Sort Date (YYYY-MM-DD)</Label>
+                <Input
+                  value={form.dateSort}
+                  onChange={(e) => setForm({ ...form, dateSort: e.target.value })}
+                  placeholder="e.g. 2026-01-14"
+                  required
+                  pattern="\d{4}-\d{2}-\d{2}"
+                  className="bg-slate-700 border-white/10 text-white placeholder:text-white/30"
+                  data-testid="input-news-date-sort"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-white/70 text-sm">Excerpt</Label>
+              <Textarea
+                value={form.excerpt}
+                onChange={(e) => setForm({ ...form, excerpt: e.target.value })}
+                placeholder="Short summary shown on the news page"
+                required
+                rows={3}
+                className="bg-slate-700 border-white/10 text-white placeholder:text-white/30 resize-none"
+                data-testid="textarea-news-excerpt"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-white/70 text-sm">Full Text <span className="text-white/30">(optional — leave blank to use a link instead)</span></Label>
+              <Textarea
+                value={form.fullText}
+                onChange={(e) => setForm({ ...form, fullText: e.target.value })}
+                placeholder="Full article body — will show a 'Read Full Article' toggle on the news page"
+                rows={5}
+                className="bg-slate-700 border-white/10 text-white placeholder:text-white/30 resize-none"
+                data-testid="textarea-news-full-text"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label className="text-white/70 text-sm">External Link URL <span className="text-white/30">(optional)</span></Label>
+                <Input
+                  value={form.linkUrl}
+                  onChange={(e) => setForm({ ...form, linkUrl: e.target.value })}
+                  placeholder="https://..."
+                  className="bg-slate-700 border-white/10 text-white placeholder:text-white/30"
+                  data-testid="input-news-link-url"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-white/70 text-sm">Link Label <span className="text-white/30">(optional)</span></Label>
+                <Input
+                  value={form.linkLabel}
+                  onChange={(e) => setForm({ ...form, linkLabel: e.target.value })}
+                  placeholder="Read the full story"
+                  className="bg-slate-700 border-white/10 text-white placeholder:text-white/30"
+                  data-testid="input-news-link-label"
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-3 pt-2">
+              <Button
+                type="submit"
+                disabled={isPending}
+                className="bg-[#FF6B35] hover:bg-[#FF6B35]/90 text-white"
+                data-testid="button-submit-news"
+              >
+                {isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                {editingItem ? "Save Changes" : "Publish Article"}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-white/60"
+                onClick={() => { setShowForm(false); setEditingItem(null); setForm({ ...EMPTY_NEWS_FORM }); }}
+              >
+                Cancel
+              </Button>
+            </div>
+          </form>
+        </Card>
+      )}
+
+      {isLoading ? (
+        <div className="flex items-center justify-center py-16">
+          <Loader2 className="w-6 h-6 text-white/40 animate-spin" />
+        </div>
+      ) : newsItems.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-20 text-center" data-testid="news-admin-empty">
+          <Newspaper className="w-10 h-10 text-white/20 mb-3" />
+          <p className="text-white/40 text-base">No news articles yet</p>
+          <p className="text-white/25 text-sm mt-1">Click "Add Article" to publish the first one.</p>
+        </div>
+      ) : (
+        <div className="space-y-3" data-testid="news-admin-list">
+          {newsItems.map((item) => (
+            <Card
+              key={item.id}
+              className="bg-slate-800 border-white/10 p-4"
+              data-testid={`news-admin-card-${item.id}`}
+            >
+              <div className="flex items-start gap-4">
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
+                    <span className={`text-xs font-semibold uppercase px-2 py-0.5 rounded-full ${
+                      item.category === "press-releases"
+                        ? "bg-[#FF6B35]/20 text-[#FF6B35]"
+                        : "bg-blue-500/20 text-blue-400"
+                    }`}>
+                      {item.category === "press-releases" ? "Press Release" : "In The News"}
+                    </span>
+                    <span className="text-white/40 text-xs">{item.date}</span>
+                    <span className="text-white/40 text-xs">· {item.source}</span>
+                    {item.linkUrl && (
+                      <a
+                        href={item.linkUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-blue-400 hover:text-blue-300"
+                        data-testid={`news-admin-link-${item.id}`}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                  </div>
+                  <p className="text-white font-semibold text-sm leading-snug truncate" data-testid={`news-admin-headline-${item.id}`}>
+                    {item.headline}
+                  </p>
+                  <p className="text-white/40 text-xs mt-1 line-clamp-2">{item.excerpt}</p>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-white/50 hover:text-white"
+                    onClick={() => openEdit(item)}
+                    data-testid={`button-edit-news-${item.id}`}
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </Button>
+                  {deleteConfirmId === item.id ? (
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-red-400 hover:text-red-300 text-xs px-2"
+                        onClick={() => deleteMutation.mutate(item.id)}
+                        disabled={deleteMutation.isPending}
+                        data-testid={`button-confirm-delete-news-${item.id}`}
+                      >
+                        {deleteMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : "Confirm"}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-white/50 text-xs px-2"
+                        onClick={() => setDeleteConfirmId(null)}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-white/50 hover:text-red-400"
+                      onClick={() => setDeleteConfirmId(item.id)}
+                      data-testid={`button-delete-news-${item.id}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 const tabs: { key: TabKey; label: string; icon: typeof Calendar }[] = [
   { key: "calendar", label: "Calendar", icon: CalendarDays },
   { key: "recycling", label: "Recycling", icon: Recycle },
   { key: "referrals", label: "Referrals", icon: Building2 },
   { key: "warehouse", label: "Warehouse", icon: Warehouse },
   { key: "billing", label: "Billing", icon: Receipt },
+  { key: "news", label: "News", icon: Newspaper },
 ];
 
 export default function AdminDashboard() {
@@ -2133,6 +2510,7 @@ export default function AdminDashboard() {
             {activeTab === "calendar" && <CalendarTab />}
             {activeTab === "recycling" && <RecyclingTab />}
             {activeTab === "referrals" && <ReferralsTab />}
+            {activeTab === "news" && <NewsTab />}
             {activeTab === "warehouse" && (
               <div className="space-y-8">
                 <WarehouseIntakeTab />
