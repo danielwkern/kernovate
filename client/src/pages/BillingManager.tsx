@@ -388,26 +388,23 @@ function DeleteInvoiceDialog({ invoice, open, onClose }: { invoice: VendorInvoic
   });
 
   return (
-    <AlertDialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <AlertDialogContent className="bg-slate-900 border-white/10 text-white max-w-sm">
-        <AlertDialogHeader>
-          <AlertDialogTitle className="text-white">{actionVerb} Invoice #{invoice.id}?</AlertDialogTitle>
-          <AlertDialogDescription className="text-white/50">
-            {isDraft ? "Permanently delete this draft invoice." : "Void this invoice in Stripe and retain for audit."}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <div className="space-y-3 px-1">
+    <Dialog open={open} onOpenChange={(o) => { if (!o && !deleteMutation.isPending) onClose(); }}>
+      <DialogContent className="bg-slate-900 border-white/10 text-white max-w-sm">
+        <DialogHeader>
+          <DialogTitle className="text-white">{actionVerb} Invoice #{invoice.id}?</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3 py-1">
           <div className="bg-slate-800 rounded-lg px-3 py-2.5 space-y-1">
             <p className="text-white font-medium">${(invoice.totalAmount / 100).toFixed(2)}</p>
             {invoice.bol && <p className="text-xs text-white/40">BOL: {invoice.bol}</p>}
             <p className="text-xs text-white/40 capitalize">Status: {invoice.invoiceStatus}</p>
           </div>
           {isDraft
-            ? <p className="text-xs text-red-400/80">This will permanently delete the invoice from Stripe and the database.</p>
+            ? <p className="text-xs text-red-400/80">This will permanently delete the invoice from Stripe and the database. This cannot be undone.</p>
             : <p className="text-xs text-amber-400/80">This will void the invoice in Stripe. The record will be retained for audit purposes.</p>
           }
         </div>
-        <AlertDialogFooter>
+        <DialogFooter className="gap-2 sm:gap-2">
           <Button
             variant="ghost"
             className="bg-slate-800 border border-white/10 text-white/70 hover:bg-slate-700"
@@ -427,9 +424,9 @@ function DeleteInvoiceDialog({ invoice, open, onClose }: { invoice: VendorInvoic
               ? <><Loader2 className="w-4 h-4 mr-1 animate-spin" />{actionVerb}…</>
               : actionVerb}
           </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
