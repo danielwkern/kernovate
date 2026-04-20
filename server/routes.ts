@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import type { Server } from "http";
 import type Stripe from "stripe";
 import PDFDocument from "pdfkit";
@@ -1669,6 +1669,175 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error fetching vendor invoices:", error);
       res.status(500).json({ message: "Failed to fetch vendor invoices" });
+    }
+  });
+
+  type AuthenticatedRequest = Request & { user: { claims: { sub: string; email?: string } } };
+
+  // PATCH /api/admin/invoices/:id — edit a vendor invoice (date, bol, pieces)
+  app.patch("/api/admin/invoices/:id", isAuthenticated, async (req: any, res) => {
+    const authReq = req as AuthenticatedRequest;
+    try {
+      const id = parseInt(authReq.params.id);
+      const { pieces, bol, invoiceDate } = z.object({
+        pieces: z.number().int().min(1),
+        bol: z.string().optional(),
+        invoiceDate: z.string().optional(),
+      }).parse(authReq.body);
+
+      const invoice = await storage.getVendorInvoiceById(id);
+      if (!invoice) return res.status(404).json({ message: "Invoice not found" });
+
+      if (invoice.invoiceStatus === "paid") {
+        return res.status(403).json({ message: "Paid invoices cannot be edited" });
+      }
+      if (invoice.invoiceStatus === "voided") {
+        return res.status(403).json({ message: "Voided invoices cannot be edited" });
+      }
+
+      // Derive per-piece rate from existing invoice (in cents)
+      const breakdown = invoice.pieceCountBreakdown as Record<string, number> | null;
+      const originalPieces = breakdown
+        ? Object.values(breakdown).reduce((s, n) => s + n, 0)
+        : 0;
+      const ratePerPieceCents = originalPieces > 0 ? invoice.totalAmount / originalPieces : 1500;
+      const newTotalAmount = Math.round(pieces * ratePerPieceCents);
+
+      let newStripeInvoiceId = invoice.stripeInvoiceId;
+      let newHostedInvoiceUrl = invoice.hostedInvoiceUrl;
+      let newInvoiceStatus = invoice.invoiceStatus;
+
+      if (invoice.stripeInvoiceId) {
+        const stripe = await getUncachableStripeClient();
+        const stripeInvoice = await stripe.invoices.retrieve(invoice.stripeInvoiceId);
+        const stripeStatus = stripeInvoice.status;
+
+        if (stripeStatus === "draft") {
+          // Update the single line item on the draft
+          const line = stripeInvoice.lines?.data?.[0];
+          if (line?.invoice_item) {
+            await stripe.invoiceItems.update(line.invoice_item as string, {
+              unit_amount: newTotalAmount,
+              description: `Total Pieces Recycled — ${pieces} units @ $${(ratePerPieceCents / 100).toFixed(2)}/unit`,
+            });
+          }
+          await stripe.invoices.update(invoice.stripeInvoiceId, {
+            metadata: { ...(stripeInvoice.metadata ?? {}), bol: bol ?? "", invoiceDate: invoiceDate ?? "" },
+          });
+        } else if (stripeStatus === "open" || stripeStatus === "uncollectible") {
+          // Void the existing invoice, create a fresh one
+          await stripe.invoices.voidInvoice(invoice.stripeInvoiceId);
+          const customerId = typeof stripeInvoice.customer === "string"
+            ? stripeInvoice.customer
+            : (stripeInvoice.customer as any)?.id as string;
+
+          await stripe.invoiceItems.create({
+            customer: customerId,
+            amount: newTotalAmount,
+            currency: "usd",
+            description: `Total Pieces Recycled — ${pieces} units @ $${(ratePerPieceCents / 100).toFixed(2)}/unit`,
+          });
+          const newDraft = await stripe.invoices.create({
+            customer: customerId,
+            collection_method: "send_invoice",
+            days_until_due: 30,
+            metadata: { vendor: invoice.vendorName, invoiceDate: invoiceDate ?? "", bol: bol ?? "" },
+          });
+          const finalized = await stripe.invoices.finalizeInvoice(newDraft.id);
+          newStripeInvoiceId = finalized.id;
+          newHostedInvoiceUrl = finalized.hosted_invoice_url ?? null;
+          newInvoiceStatus = finalized.status ?? "open";
+        }
+      }
+
+      const patch: any = {
+        totalAmount: newTotalAmount,
+        invoiceStatus: newInvoiceStatus,
+        stripeInvoiceId: newStripeInvoiceId,
+        hostedInvoiceUrl: newHostedInvoiceUrl,
+      };
+      if (bol !== undefined) patch.bol = bol;
+      if (invoiceDate !== undefined) patch.billingPeriodStart = invoiceDate;
+
+      const updated = await storage.updateVendorInvoice(id, patch);
+
+      console.log("[audit] invoice.edit", {
+        invoiceId: id,
+        stripeInvoiceId: invoice.stripeInvoiceId,
+        newStripeInvoiceId,
+        userId: authReq.user.claims.sub,
+        pieces,
+        bol,
+        invoiceDate,
+        before: { totalAmount: invoice.totalAmount, bol: invoice.bol, status: invoice.invoiceStatus },
+        after: { totalAmount: newTotalAmount, bol, status: updated?.invoiceStatus },
+      });
+
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
+      console.error("Error editing vendor invoice:", err);
+      res.status(500).json({ message: "Failed to edit vendor invoice" });
+    }
+  });
+
+  // DELETE /api/admin/invoices/:id — delete or void a vendor invoice
+  app.delete("/api/admin/invoices/:id", isAuthenticated, async (req: any, res) => {
+    const authReq = req as AuthenticatedRequest;
+    try {
+      const id = parseInt(authReq.params.id);
+      const invoice = await storage.getVendorInvoiceById(id);
+      if (!invoice) return res.status(404).json({ message: "Invoice not found" });
+
+      if (invoice.invoiceStatus === "paid") {
+        return res.status(403).json({ message: "Paid invoices cannot be deleted. Create a credit note to refund." });
+      }
+
+      if (invoice.invoiceStatus === "voided") {
+        // Already voided — no-op, just acknowledge
+        console.log("[audit] invoice.delete.noop_already_voided", { invoiceId: id, userId: authReq.user.claims.sub });
+        return res.json({ success: true, action: "already_voided" });
+      }
+
+      let action = "deleted";
+      if (invoice.stripeInvoiceId) {
+        const stripe = await getUncachableStripeClient();
+        const stripeInvoice = await stripe.invoices.retrieve(invoice.stripeInvoiceId);
+        const stripeStatus = stripeInvoice.status;
+
+        if (stripeStatus === "draft") {
+          await (stripe.invoices as any).del(invoice.stripeInvoiceId);
+          await storage.deleteVendorInvoice(id);
+          action = "deleted";
+        } else if (stripeStatus === "open" || stripeStatus === "uncollectible") {
+          await stripe.invoices.voidInvoice(invoice.stripeInvoiceId);
+          await storage.updateVendorInvoice(id, { invoiceStatus: "voided" });
+          action = "voided";
+        } else if (stripeStatus === "void") {
+          // Already voided in Stripe, sync DB
+          await storage.updateVendorInvoice(id, { invoiceStatus: "voided" });
+          action = "synced_voided";
+        } else {
+          await storage.deleteVendorInvoice(id);
+          action = "deleted";
+        }
+      } else {
+        await storage.deleteVendorInvoice(id);
+        action = "deleted";
+      }
+
+      console.log("[audit] invoice.delete", {
+        invoiceId: id,
+        stripeInvoiceId: invoice.stripeInvoiceId,
+        userId: authReq.user.claims.sub,
+        invoiceStatus: invoice.invoiceStatus,
+        action,
+      });
+
+      res.json({ success: true, action });
+    } catch (err) {
+      console.error("Error deleting vendor invoice:", err);
+      res.status(500).json({ message: "Failed to delete vendor invoice" });
     }
   });
 

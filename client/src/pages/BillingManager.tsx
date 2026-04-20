@@ -18,7 +18,32 @@ import {
   FileText,
   CheckCircle,
   DollarSign,
+  Pencil,
+  Trash2,
 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 interface AgencyReferralRow {
   id: number;
@@ -76,6 +101,10 @@ function invoiceStatusBadge(status: string) {
       return <Badge className="bg-yellow-500 text-white text-xs" data-testid="badge-invoice-pending">Pending</Badge>;
     case "open":
       return <Badge className="bg-blue-500 text-white text-xs" data-testid="badge-invoice-open">Open</Badge>;
+    case "voided":
+      return <Badge className="bg-red-700/70 text-white text-xs" data-testid="badge-invoice-voided">Voided</Badge>;
+    case "draft":
+      return <Badge className="bg-slate-500 text-white text-xs" data-testid="badge-invoice-draft">Draft</Badge>;
     default:
       return <Badge className="bg-slate-600 text-white text-xs" data-testid="badge-invoice-none">No Invoice</Badge>;
   }
@@ -209,6 +238,267 @@ function AgencyInvoicingSection() {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+function EditInvoiceModal({ invoice, open, onClose }: { invoice: VendorInvoice; open: boolean; onClose: () => void }) {
+  const { toast } = useToast();
+
+  const breakdown = invoice.pieceCountBreakdown as Record<string, number> | null;
+  const originalPieces = breakdown ? Object.values(breakdown).reduce((s, n) => s + n, 0) : 0;
+  const ratePerPieceCents = originalPieces > 0 ? invoice.totalAmount / originalPieces : 1500;
+
+  const [pieces, setPieces] = useState(originalPieces.toString());
+  const [bol, setBol] = useState(invoice.bol ?? "");
+  const [invoiceDate, setInvoiceDate] = useState(invoice.billingPeriodStart ?? "");
+
+  const parsedPieces = parseInt(pieces);
+  const derivedAmount = !isNaN(parsedPieces) && parsedPieces > 0
+    ? (Math.round(parsedPieces * ratePerPieceCents) / 100).toFixed(2)
+    : "—";
+
+  const isOpenStatus = invoice.invoiceStatus === "open" || invoice.invoiceStatus === "pending";
+  const submitLabel = isOpenStatus ? "Void & Regenerate" : "Save";
+
+  const editMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("PATCH", `/api/admin/invoices/${invoice.id}`, {
+        pieces: parsedPieces,
+        bol: bol || undefined,
+        invoiceDate: invoiceDate || undefined,
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || "Failed to update invoice");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/billing/vendors/invoices"] });
+      toast({ title: isOpenStatus ? "Invoice voided & regenerated" : "Invoice updated" });
+      onClose();
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent className="bg-slate-900 border-white/10 text-white max-w-sm">
+        <DialogHeader>
+          <DialogTitle className="text-white">Edit Invoice #{invoice.id}</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4 py-1">
+          <div className="space-y-1.5">
+            <Label className="text-white/70 text-sm">Date</Label>
+            <Input
+              type="date"
+              value={invoiceDate}
+              onChange={e => setInvoiceDate(e.target.value)}
+              className="bg-slate-800 border-white/10 text-white"
+              data-testid="input-edit-invoice-date"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-white/70 text-sm">BOL #</Label>
+            <Input
+              value={bol}
+              onChange={e => setBol(e.target.value)}
+              placeholder="Bill of Lading number"
+              className="bg-slate-800 border-white/10 text-white placeholder:text-white/30"
+              data-testid="input-edit-invoice-bol"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-white/70 text-sm">Pieces</Label>
+            <Input
+              type="number"
+              min={1}
+              value={pieces}
+              onChange={e => setPieces(e.target.value)}
+              className="bg-slate-800 border-white/10 text-white"
+              data-testid="input-edit-invoice-pieces"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-white/70 text-sm">Amount (calculated)</Label>
+            <div
+              className="h-10 px-3 flex items-center rounded-md bg-slate-700/40 border border-white/5 text-white/60 text-sm"
+              data-testid="text-edit-invoice-amount"
+            >
+              ${derivedAmount}
+            </div>
+            <p className="text-white/30 text-xs">${(ratePerPieceCents / 100).toFixed(2)}/piece</p>
+          </div>
+          {isOpenStatus && (
+            <p className="text-amber-400 text-xs bg-amber-900/30 border border-amber-400/20 rounded px-3 py-2">
+              This invoice is open. Saving will void it in Stripe and create a new one.
+            </p>
+          )}
+        </div>
+        <DialogFooter className="gap-2">
+          <Button
+            variant="ghost"
+            className="text-white/60"
+            onClick={onClose}
+            data-testid="button-edit-invoice-cancel"
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={() => editMutation.mutate()}
+            disabled={editMutation.isPending || !parsedPieces || parsedPieces < 1}
+            className="bg-[#FF6B35] hover:bg-[#e55a26] text-white"
+            data-testid="button-edit-invoice-submit"
+          >
+            {editMutation.isPending
+              ? <><Loader2 className="w-4 h-4 mr-1 animate-spin" />{submitLabel}…</>
+              : submitLabel}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DeleteInvoiceDialog({ invoice, open, onClose }: { invoice: VendorInvoice; open: boolean; onClose: () => void }) {
+  const { toast } = useToast();
+  const isDraft = invoice.invoiceStatus === "draft";
+  const actionVerb = isDraft ? "Delete" : "Void & Retain";
+
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("DELETE", `/api/admin/invoices/${invoice.id}`);
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || "Failed to delete invoice");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/billing/vendors/invoices"] });
+      toast({ title: isDraft ? "Invoice deleted" : "Invoice voided and retained for audit" });
+      onClose();
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  return (
+    <AlertDialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+      <AlertDialogContent className="bg-slate-900 border-white/10 text-white max-w-sm">
+        <AlertDialogHeader>
+          <AlertDialogTitle className="text-white">{actionVerb} Invoice #{invoice.id}?</AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <div className="space-y-3">
+              <div className="bg-slate-800 rounded-lg px-3 py-2.5 space-y-1">
+                <p className="text-white font-medium">${(invoice.totalAmount / 100).toFixed(2)}</p>
+                {invoice.bol && <p className="text-xs text-white/40">BOL: {invoice.bol}</p>}
+                <p className="text-xs text-white/40 capitalize">Status: {invoice.invoiceStatus}</p>
+              </div>
+              {isDraft
+                ? <p className="text-xs text-red-400/80">This will permanently delete the invoice from Stripe and the database.</p>
+                : <p className="text-xs text-amber-400/80">This will void the invoice in Stripe. The record will be retained for audit purposes.</p>
+              }
+            </div>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel
+            className="bg-slate-800 border-white/10 text-white/70 hover:bg-slate-700"
+            onClick={onClose}
+            data-testid="button-delete-invoice-cancel"
+          >
+            Cancel
+          </AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => deleteMutation.mutate()}
+            disabled={deleteMutation.isPending}
+            className={isDraft ? "bg-red-600 hover:bg-red-700" : "bg-amber-600 hover:bg-amber-700"}
+            data-testid="button-delete-invoice-confirm"
+          >
+            {deleteMutation.isPending
+              ? <><Loader2 className="w-4 h-4 mr-1 animate-spin" />{actionVerb}…</>
+              : actionVerb}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+function InvoiceActionButtons({ inv }: { inv: VendorInvoice }) {
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
+  const isPaid = inv.invoiceStatus === "paid";
+  const isVoided = inv.invoiceStatus === "voided";
+  const editDisabled = isPaid || isVoided;
+  const deleteDisabled = isPaid || isVoided;
+
+  const editTooltip = isPaid
+    ? "Paid invoices cannot be edited"
+    : isVoided
+    ? "Voided invoices cannot be edited"
+    : undefined;
+  const deleteTooltip = isPaid
+    ? "Paid invoices cannot be deleted"
+    : isVoided
+    ? "Voided invoices are retained for audit"
+    : undefined;
+
+  return (
+    <div className="flex items-center gap-0.5">
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span tabIndex={-1} aria-disabled={editDisabled}>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={editDisabled}
+                onClick={() => setEditOpen(true)}
+                className="h-7 w-7 p-0 text-white/40 hover:text-white disabled:opacity-30"
+                data-testid={`button-edit-invoice-${inv.id}`}
+              >
+                <Pencil className="w-3.5 h-3.5" />
+              </Button>
+            </span>
+          </TooltipTrigger>
+          {editTooltip && (
+            <TooltipContent side="top" className="text-xs max-w-[180px]">{editTooltip}</TooltipContent>
+          )}
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span tabIndex={-1} aria-disabled={deleteDisabled}>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={deleteDisabled}
+                onClick={() => setDeleteOpen(true)}
+                className="h-7 w-7 p-0 text-red-400/50 hover:text-red-400 disabled:opacity-30"
+                data-testid={`button-delete-invoice-${inv.id}`}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </Button>
+            </span>
+          </TooltipTrigger>
+          {deleteTooltip && (
+            <TooltipContent side="top" className="text-xs max-w-[200px]">{deleteTooltip}</TooltipContent>
+          )}
+        </Tooltip>
+      </TooltipProvider>
+
+      {editOpen && (
+        <EditInvoiceModal invoice={inv} open={editOpen} onClose={() => setEditOpen(false)} />
+      )}
+      {deleteOpen && (
+        <DeleteInvoiceDialog invoice={inv} open={deleteOpen} onClose={() => setDeleteOpen(false)} />
+      )}
     </div>
   );
 }
@@ -410,6 +700,7 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
                   <th className="text-left px-5 py-2.5 text-white/50 font-medium">Amount</th>
                   <th className="text-left px-5 py-2.5 text-white/50 font-medium">Status</th>
                   <th className="text-left px-5 py-2.5 text-white/50 font-medium">Pay Link</th>
+                  <th className="text-left px-5 py-2.5 text-white/50 font-medium">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
@@ -448,6 +739,9 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
                         ) : (
                           <span className="text-white/30 text-xs">—</span>
                         )}
+                      </td>
+                      <td className="px-5 py-3">
+                        <InvoiceActionButtons inv={inv} />
                       </td>
                     </tr>
                   );
@@ -529,6 +823,7 @@ function AllVendorInvoicesTable() {
                 <th className="text-left px-5 py-2.5 text-white/50 font-medium">Amount</th>
                 <th className="text-left px-5 py-2.5 text-white/50 font-medium">Status</th>
                 <th className="text-left px-5 py-2.5 text-white/50 font-medium">Pay Link</th>
+                <th className="text-left px-5 py-2.5 text-white/50 font-medium">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
@@ -568,6 +863,9 @@ function AllVendorInvoicesTable() {
                       ) : (
                         <span className="text-white/30 text-xs">—</span>
                       )}
+                    </td>
+                    <td className="px-5 py-3">
+                      <InvoiceActionButtons inv={inv} />
                     </td>
                   </tr>
                 );

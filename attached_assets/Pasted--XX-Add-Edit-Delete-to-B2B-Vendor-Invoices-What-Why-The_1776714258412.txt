@@ -1,0 +1,45 @@
+#XX — Add Edit & Delete to B2B Vendor Invoices
+What & Why
+The B2B Vendor Invoicing tab shows generated WM invoices but has no way to edit or delete them. This blocks fixing mistakes (wrong piece count, wrong BOL #) and cleaning up test data. Stripe's invoice lifecycle constrains what's mutable:
+
+Draft invoices → fully editable and deletable
+Open / Pending invoices (finalized but unpaid) → cannot be edited in place; must be voided and regenerated. Can be voided (soft delete).
+Paid invoices → immutable. Corrections require a credit note (out of scope here).
+
+Done looks like
+
+Each row in both the "Generated Invoices — Waste Management (WM)" and "All Generated Vendor Invoices" tables has Edit and Delete icon buttons.
+Edit opens a modal with Date, BOL #, and Pieces fields. Amount is read-only and auto-calculates as pieces × $15.00. Submit button is labeled Save for drafts and Void & Regenerate for open invoices.
+Delete opens a confirmation dialog showing invoice amount, BOL #, status, and the correct action verb (Delete / Void / Cannot Delete).
+Delete behavior by status:
+
+Draft → stripe.invoices.del() + remove from DB
+Open/Pending → stripe.invoices.voidInvoice() + mark voided in DB (soft delete, retained for audit)
+Paid → blocked in the UI with a message: "Paid invoices cannot be deleted. Create a credit note to refund."
+
+
+Edit on an open invoice: void the original, create a new Stripe invoice with the corrected values, update the DB record with the new Stripe invoice ID and new pay link.
+UI refetches the invoice list after every edit/delete.
+All edit/delete actions logged server-side with invoice ID, actor, action, and before/after values.
+
+Out of scope
+
+Credit note creation for paid invoices
+Bulk edit/delete
+Any changes to the Agency Invoicing tab
+
+Tasks
+
+Add PATCH /api/admin/invoices/:id and DELETE /api/admin/invoices/:id routes in server/routes.ts. Both routes should branch on current Stripe invoice status (draft / open / paid) and call the correct Stripe API. Return a clear error payload for disallowed transitions (e.g. attempting to delete a paid invoice).
+On the B2B Vendor Invoicing tab, add Edit (pencil icon) and Delete (trash icon) buttons to each row of both invoice tables. Disable both buttons on paid invoices and show a tooltip explaining why.
+Build the Edit Invoice modal: Date (date picker), BOL # (text), Pieces (number input). Amount field is read-only and recalculates live as pieces × $15.00. Submit button label switches based on status.
+Build the Delete Confirmation dialog. Show invoice details (amount, BOL, status) and the correct verb. Require a click-through confirmation — no one-click deletes.
+On successful edit of an open invoice, after voiding and regenerating, display the new pay link in a toast so the user knows the old link is dead and can grab the new one.
+Add server-side logging for all PATCH/DELETE actions. Include Stripe invoice ID, user, timestamp, and old/new values.
+Test in preview before publishing. Manual test plan:
+
+Create a draft invoice → edit pieces → confirm amount updates and Stripe draft is updated.
+Create a draft invoice → delete → confirm removed from Stripe and DB.
+Create an open invoice → edit pieces → confirm old Stripe invoice is voided, new one created, DB record updated with new Stripe ID and pay link.
+Create an open invoice → delete → confirm voided in Stripe, status shows voided in DB.
+Attempt to edit/delete a paid invoice → confirm blocked with correct message.

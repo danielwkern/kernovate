@@ -1,0 +1,41 @@
+Edit & Delete B2B Vendor Invoices
+What & Why
+Admins can currently generate WM vendor invoices from the Billing tab but can't edit or delete them. Mistakes in piece count or BOL stay wrong; test invoices clutter the list. Stripe's invoice lifecycle constrains what's mutable — draft invoices are fully editable, open/pending invoices must be voided and regenerated, paid invoices are immutable, voided invoices are retained for audit.
+Done looks like
+
+Each row in the B2B Vendor Invoicing tables has Edit (pencil) and Delete (trash) icon buttons.
+Edit opens a modal with Date, BOL #, and Pieces fields. Amount is read-only and auto-calculates as pieces × per-piece rate. The rate is derived from the invoice's own totalAmount / pieces (so it's accurate per-vendor, not hardcoded $15). Submit button reads "Save" for drafts, "Void & Regenerate" for open/pending invoices.
+Delete opens a confirmation dialog showing invoice amount, BOL #, and status, with the correct action verb.
+Delete behavior by Stripe status: draft → hard delete both Stripe and DB; open/pending → void in Stripe + mark invoiceStatus: "voided" in DB (soft retained for audit); paid → blocked with message "Paid invoices cannot be deleted. Create a credit note to refund."; void (already voided) → no-op, just sync DB.
+Edit and Delete buttons are disabled on both paid and voided rows, with tooltips explaining why:
+
+Paid edit/delete: "Paid invoices cannot be edited/deleted"
+Voided edit: "Voided invoices cannot be edited"
+Voided delete: "Voided invoices are retained for audit"
+
+
+Dialog-level guards also block mutation on paid and voided (defense-in-depth — even though the row-level buttons already prevent opening the dialog).
+Disabled buttons are wrapped in a <span> with tabIndex={-1} and aria-disabled={true} so the shadcn Tooltip still fires on hover (disabled buttons don't emit pointer events).
+All edit/delete actions logged server-side with stripeInvoiceId as a dedicated field (not just buried in a JSON blob), plus user ID, timestamp, and before/after values. Use the project's typed AuthenticatedRequest pattern — no (req as any).
+UI refetches invoice list after every edit/delete.
+
+Out of scope
+
+Credit note creation for paid invoices
+Bulk edit/delete
+Any changes to agency referral invoicing
+
+Tasks
+
+Add three methods to server/storage.ts — getVendorInvoiceById(id), updateVendorInvoice(id, patch), deleteVendorInvoice(id). Add both to the IStorage interface and the DatabaseStorage implementation.
+Add PATCH /api/admin/invoices/:id and DELETE /api/admin/invoices/:id routes in server/routes.ts, inserted after the existing POST /api/billing/vendors/:source/invoice handler and before the // UNIFIED CALENDAR ENDPOINT section. Branch logic on Stripe status as described above. Use the project's auth pattern — isAuthenticated already enforces admin gating via ADMIN_EMAILS.
+In client/src/pages/BillingManager.tsx: add EditInvoiceModal, DeleteInvoiceDialog, and InvoiceActionButtons components. Wire Edit/Delete buttons into both the per-source invoice table and the AllVendorInvoicesTable. Use Dialog and AlertDialog from shadcn. Edit modal fields: Date, BOL #, Pieces (with read-only Amount derived from pieces × ratePerPiece). Helper text below Amount shows the derived per-piece rate.
+Test in preview:
+
+Edit a draft invoice → verify Stripe draft updates and modal closes with success toast.
+Edit an open invoice → verify original voids, new invoice created, toast shows new pay link.
+Delete a draft → verify removed from Stripe and DB.
+Delete an open invoice → verify voided in Stripe, DB marked voided (not deleted).
+Confirm paid invoice shows disabled Edit/Delete with correct tooltips.
+Confirm voided invoice shows disabled Edit/Delete with correct tooltips.
+Verify audit logs include stripeInvoiceId as its own field.

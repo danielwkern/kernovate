@@ -1,0 +1,66 @@
+ Require BOL on Billable Intakes & Upgrade WM Invoice PDF
+What & Why
+BOL # is currently collected at invoice-generation time as a freeform field, meaning invoices can be generated without one and BOL doesn't live on the actual intake record. It should be captured when the load is logged (on the Warehouse intake form) and flow automatically into the invoice. The WM invoice PDF also needs the Kernovate logo, a clickable pay button, and a QR code — the current raw URL is unprofessional and pushes the ACH/check text off-page.
+Done looks like
+
+warehouseIntakes table has a new bolNumber column (text, nullable).
+The intake submission Zod schema (api.warehouseIntake.submit.input in shared/routes.ts) includes optional bolNumber: z.string().optional().
+On the Warehouse intake form, when the selected source has billable: true, a **BOL # *** field is shown (required, text input, placeholder "e.g. 5231462"). Save is disabled if empty. When the source has billable: false, the field is hidden.
+Server-side, the intake submit route rejects with 400 { message: "BOL # is required for billable sources", field: "bolNumber" } when the source is billable and bolNumber is missing/empty.
+POST /api/billing/vendors/wm/invoice no longer reads bol from req.body. Instead it collects distinct BOL numbers from the intakes being invoiced and passes them to PDF generation and the vendorInvoices.bol column (joined with comma if multiple).
+Invoice PDF shows:
+
+Kernovate logo top-left from client/public/logo.png (~150px wide)
+"INVOICE" block top-right, with Invoice #, Date, Payment Terms: Net 30, and a BOL #: [value] line below Payment Terms (omitted entirely if null)
+Raw URL removed from Pay Online section
+Clickable green rounded-rectangle button labeled "Pay Invoice Online" linking to hostedInvoiceUrl
+QR code (~120×120px) encoding the same URL, positioned below or beside the button
+Existing ACH/check line remains at page bottom, no longer cut off, with mailing address appended
+
+
+
+Out of scope
+
+Changes to the agency referral invoicing flow
+Backfilling BOLs on existing intakes
+Any further Billing tab UI changes (edit/delete already shipped)
+
+Tasks
+
+Schema — In shared/schema.ts, add bolNumber: text("bol_number") (nullable) to the warehouseIntakes table. Run Drizzle migration.
+Shared input schema — In shared/routes.ts, update api.warehouseIntake.submit.input to include bolNumber: z.string().optional().
+Intake form UI — On the Warehouse tab intake form, after the Source dropdown selection:
+
+Fetch the full source record (the existing /api/warehouse/sources response already includes billable).
+If selectedSource.billable === true, render a required BOL # text input below the source with label "BOL # *" and placeholder "e.g. 5231462". Gate the submit button on a non-empty trimmed value.
+If false, do not render the field.
+Include bolNumber in the submit payload when present.
+
+
+Server validation — In the POST handler at api.warehouseIntake.submit.path in server/routes.ts, after parsing input and validating the source, look up the source's billable flag. If true and bolNumber is missing or empty-string, return 400 { message: "BOL # is required for billable sources", field: "bolNumber" }. Persist bolNumber via storage.createWarehouseIntake.
+Storage layer — Update storage.createWarehouseIntake to accept and persist bolNumber. Ensure getWarehouseIntakes returns it.
+Invoice generation — pull BOL from intakes — In both POST /api/billing/vendors/wm/invoice and the generic POST /api/billing/vendors/:source/invoice:
+
+Remove bol from the destructured req.body.
+After filtering sourceIntakes, collect distinct non-null bolNumber values.
+Use the joined string when calling createVendorInvoice (bol field) and when rendering the PDF metadata.
+If no BOLs are present (legacy intakes), pass null.
+
+
+Logo on PDF — In the PDF generator, before the "INVOICE" block, call doc.image('client/public/logo.png', 50, 50, { width: 150 }). If the file cannot be loaded, throw: "Kernovate logo not found at client/public/logo.png."
+Rework header layout — Move the "INVOICE" text block to the top-right (keep it right-aligned, starting around x=400). Below Payment Terms: Net 30, add BOL #: ${bolString} conditionally — only if bolString is truthy. Ensure the logo and INVOICE block don't overlap visually.
+Pay button + QR code — Install via npm install qrcode @types/qrcode. Replace the current doc.fillColor("blue").text(paymentUrl, ...) block with:
+
+Rounded-rectangle button: doc.roundedRect(buttonX, buttonY, 180, 40, 6).fillAndStroke('#16a34a', '#16a34a'), then white centered text "Pay Invoice Online" via doc.fillColor('white').fontSize(12).font('Helvetica-Bold').text('Pay Invoice Online', buttonX, buttonY + 13, { width: 180, align: 'center' }), then doc.link(buttonX, buttonY, 180, 40, paymentUrl). Reset fill color after.
+QR code: const qrDataUrl = await QRCode.toDataURL(paymentUrl, { width: 120, margin: 1 }); then doc.image(qrDataUrl, qrX, qrY, { width: 120 });
+Position the QR to the right of or directly below the button — whichever fits without pushing the ACH text off-page.
+
+
+Verify ACH text renders — After the Pay Online block, update the existing footer text to: "Payment accepted by card, ACH bank transfer, or check payable to Kernovate Inc. Mail checks to: 107 Caroline St, Bloomington, IL 61701". Confirm it prints on the same page.
+Test in preview before publishing. Manual test plan:
+
+Warehouse tab → select WM as source → verify BOL # field appears and is required → try to save with BOL blank → confirm blocked.
+Select Drop-Off as source → verify BOL field is hidden → save an intake successfully without BOL.
+Create a WM intake with BOL "5231462" → Billing tab → B2B Vendor Invoicing → generate invoice.
+Open the downloaded PDF. Verify: logo top-left, BOL #: 5231462 under Payment Terms, clickable green button opens Stripe page, QR scans to the same URL on a phone, ACH/check/mail-check text visible at bottom.
+Verify the Billing tab B2B table shows "5231462" in the BOL # column for the new invoice.

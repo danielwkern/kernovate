@@ -80,7 +80,10 @@ export interface IStorage {
   // Vendor invoices
   createVendorInvoice(invoice: InsertVendorInvoice): Promise<VendorInvoice>;
   getVendorInvoices(): Promise<VendorInvoice[]>;
+  getVendorInvoiceById(id: number): Promise<VendorInvoice | null>;
   updateVendorInvoiceStatus(id: number, invoiceStatus: string, hostedInvoiceUrl?: string): Promise<VendorInvoice | null>;
+  updateVendorInvoice(id: number, patch: Partial<InsertVendorInvoice>): Promise<VendorInvoice | null>;
+  deleteVendorInvoice(id: number): Promise<boolean>;
 
   // Warehouse sources
   getWarehouseSources(): Promise<WarehouseSource[]>;
@@ -307,6 +310,21 @@ export class DatabaseStorage implements IStorage {
 
   async getVendorInvoices(): Promise<VendorInvoice[]> {
     return await db.select().from(vendorInvoices).orderBy(desc(vendorInvoices.createdAt));
+  }
+
+  async getVendorInvoiceById(id: number): Promise<VendorInvoice | null> {
+    const [invoice] = await db.select().from(vendorInvoices).where(eq(vendorInvoices.id, id));
+    return invoice || null;
+  }
+
+  async updateVendorInvoice(id: number, patch: Partial<InsertVendorInvoice>): Promise<VendorInvoice | null> {
+    const [updated] = await db.update(vendorInvoices).set(patch).where(eq(vendorInvoices.id, id)).returning();
+    return updated || null;
+  }
+
+  async deleteVendorInvoice(id: number): Promise<boolean> {
+    const result = await db.delete(vendorInvoices).where(eq(vendorInvoices.id, id)).returning();
+    return result.length > 0;
   }
 
   async updateVendorInvoiceStatus(id: number, invoiceStatus: string, hostedInvoiceUrl?: string): Promise<VendorInvoice | null> {
