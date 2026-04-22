@@ -1,0 +1,122 @@
+TASK: Fix critical SEO issue on kernovate.com — the site currently serves empty HTML to search engines because it's a client-side rendered Vite + React app. Add SEO meta tags, JSON-LD structured data, and crawlable fallback content to the HTML template.
+
+---
+
+STEP 1: Locate the file
+Find and open `client/index.html` (or wherever Vite's HTML entry point lives in this project). Do NOT modify any other files in this step.
+
+STEP 2: Preserve the existing script tag
+Before editing, note the exact path in the existing `<script type="module" src="...">` tag at the bottom of the file (likely `/src/main.tsx`). Keep this line unchanged in the final file.
+
+STEP 3: Replace the file contents with the following — but substitute the existing script src path if it differs from what's shown:
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    
+    <!-- Primary Meta Tags -->
+    <title>Kernovate Inc. | Mattress Recycling in Bloomington, IL | BEDS Program</title>
+    <meta name="description" content="Kernovate is a 501(c)(3) nonprofit mattress recycling center serving Bloomington, Normal, and McLean County, IL. We recycle mattresses and provide free beds to families through our BEDS program." />
+    <link rel="canonical" href="https://kernovate.com/" />
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://kernovate.com/" />
+    <meta property="og:title" content="Kernovate Inc. | Mattress Recycling in Bloomington, IL" />
+    <meta property="og:description" content="501(c)(3) nonprofit mattress recycling center. We divert mattresses from landfills and provide free beds to families in need across Central Illinois." />
+    <meta property="og:image" content="https://kernovate.com/og-image.jpg" />
+    <meta property="og:site_name" content="Kernovate Inc." />
+    
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Kernovate Inc. | Mattress Recycling in Bloomington, IL" />
+    <meta name="twitter:description" content="501(c)(3) nonprofit mattress recycling center serving McLean County, IL." />
+    <meta name="twitter:image" content="https://kernovate.com/og-image.jpg" />
+    
+    <!-- Schema.org JSON-LD -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": ["NGO", "LocalBusiness", "RecyclingCenter"],
+      "name": "Kernovate Inc.",
+      "alternateName": "Kernovate",
+      "description": "501(c)(3) nonprofit mattress recycling center serving Bloomington, Normal, and McLean County, Illinois. We divert mattresses from landfills and fund free bed delivery through the BEDS program.",
+      "url": "https://kernovate.com",
+      "telephone": "+1-309-846-1070",
+      "email": "info@kernovate.com",
+      "foundingDate": "2025",
+      "taxID": "41-2681068",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Bloomington",
+        "addressRegion": "IL",
+        "postalCode": "61701",
+        "addressCountry": "US"
+      },
+      "areaServed": [
+        {"@type": "City", "name": "Bloomington"},
+        {"@type": "City", "name": "Normal"},
+        {"@type": "AdministrativeArea", "name": "McLean County"}
+      ],
+      "knowsAbout": ["Mattress Recycling", "Box Spring Recycling", "Bed Distribution", "Landfill Diversion"]
+    }
+    </script>
+  </head>
+  <body>
+    <div id="root">
+      <!-- SEO fallback content: visible to crawlers, replaced by React on page load -->
+      <div style="padding:2rem;font-family:sans-serif;max-width:800px;margin:0 auto">
+        <h1>Kernovate Inc. — Mattress Recycling in Bloomington, Normal & McLean County, IL</h1>
+        <p><strong>Kernovate is a 501(c)(3) nonprofit mattress recycling center serving Central Illinois.</strong> We divert mattresses and box springs from local landfills by deconstructing them and recycling the steel, foam, fiber, and wood components. Proceeds and recovered materials fund our Beds Emergency Delivery Service (BEDS), providing free beds to local families and kids in need through Continuum of Care partner agencies.</p>
+        <h2>Services</h2>
+        <ul>
+          <li>Residential mattress drop-off recycling</li>
+          <li>Residential mattress pickup (for a fee)</li>
+          <li>Commercial mattress recycling for retailers, hotels, universities, and property managers</li>
+          <li>BEDS Program — free bed delivery for families in need</li>
+        </ul>
+        <h2>Contact Kernovate</h2>
+        <p>
+          Kernovate Inc.<br>
+          Bloomington, IL<br>
+          Phone: <a href="tel:+13098461070">(309) 846-1070</a><br>
+          Email: <a href="mailto:info@kernovate.com">info@kernovate.com</a>
+        </p>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+```
+
+STEP 4: Verify the React app still works
+- The React app should mount at `<div id="root">` and completely replace the fallback content on page load
+- DO NOT remove or modify the `<div id="root">` element itself
+- DO NOT remove the script tag loading the React entry point
+- The fallback content inside `#root` is intentional — it disappears the moment React hydrates
+
+STEP 5: Verify no other files were changed
+- Do NOT modify server/index.ts
+- Do NOT modify vite.config.ts or any build config
+- Do NOT modify package.json
+- Only change client/index.html
+
+STEP 6: Test
+- Run `npm run build` and verify no errors
+- Confirm the build output includes the new meta tags in dist/public/index.html (or equivalent output directory)
+- Start dev server and confirm the site still loads normally in a browser
+- Right-click > View Page Source on the homepage — you should see the new title, meta tags, and fallback content in the raw HTML
+
+ACCEPTANCE CRITERIA:
+✅ client/index.html has new SEO meta tags, Open Graph tags, Twitter Card tags, and JSON-LD schema
+✅ client/index.html has fallback content inside #root that's visible to crawlers
+✅ React app still mounts and renders normally (no visual change to end users)
+✅ npm run build succeeds
+✅ No other files were modified
+
+CONTEXT:
+This is a Vite + React + Express full-stack TypeScript app (Replit "rest-express" template). The issue is that the default Vite index.html has an empty <div id="root"> and all content is JS-rendered. Search engines often can't index JS-rendered content, which is why kernovate.com currently returns empty HTML when crawled. This patch adds crawlable SEO content and structured data without changing any runtime behavior.
