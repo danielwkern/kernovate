@@ -31,6 +31,13 @@ export function useSubmitContact() {
         title: "Message Sent",
         description: "Thank you for reaching out. We'll get back to you shortly.",
       });
+      if (typeof window !== "undefined" && (window as any).gtag) {
+        (window as any).gtag("event", "conversion", {
+          send_to: "AW-17839671023/pNGZCMzTpqEcEO-Nz7pC",
+          value: 5.0,
+          currency: "USD",
+        });
+      }
     },
     onError: (error) => {
       toast({
