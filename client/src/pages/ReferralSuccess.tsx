@@ -46,6 +46,19 @@ export default function ReferralSuccess() {
     verifyOrLoad();
   }, [referralId]);
 
+  useEffect(() => {
+    if (isVerified && referral && referral.fundingSource !== "hardship_waiver") {
+      if (typeof window !== "undefined" && (window as any).gtag) {
+        (window as any).gtag("event", "conversion", {
+          send_to: "AW-17839671023/EhkrCJbgtaEcEO-Nz7pC",
+          value: referral.amount,
+          currency: "USD",
+          transaction_id: referral.id,
+        });
+      }
+    }
+  }, [isVerified, referral]);
+
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr + "T12:00:00");
     return date.toLocaleDateString("en-US", { timeZone: "America/Chicago", weekday: "long", month: "long", day: "numeric", year: "numeric" });

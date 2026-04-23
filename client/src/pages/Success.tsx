@@ -46,6 +46,19 @@ export default function Success() {
     verifyPayment();
   }, [pickupId]);
 
+  useEffect(() => {
+    if (isVerified && pickupRequest && pickupRequest.serviceType !== "dropoff") {
+      if (typeof window !== "undefined" && (window as any).gtag) {
+        (window as any).gtag("event", "conversion", {
+          send_to: "AW-17839671023/yTa6CLXpo6EcEO-Nz7pC",
+          value: pickupRequest.amount,
+          currency: "USD",
+          transaction_id: pickupRequest.confirmationNumber || pickupId,
+        });
+      }
+    }
+  }, [isVerified, pickupRequest, pickupId]);
+
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr + "T12:00:00");
     return date.toLocaleDateString("en-US", { timeZone: "America/Chicago", weekday: "long", month: "long", day: "numeric", year: "numeric" });

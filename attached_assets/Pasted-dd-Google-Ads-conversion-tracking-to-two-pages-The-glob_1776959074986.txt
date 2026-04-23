@@ -1,0 +1,37 @@
+dd Google Ads conversion tracking to two pages. The global gtag is already installed in client/index.html (ID AW-17839671023), so only page-level event firing is needed.
+File 1: client/src/pages/ReferralSuccess.tsx
+Add a new useEffect immediately after the existing useEffect hook (the one that ends around line 47 with verifyOrLoad(); }, [referralId]);). The new hook should fire a Google Ads conversion event only when the referral has been verified and is not a hardship waiver:
+tsxuseEffect(() => {
+  if (isVerified && referral && referral.fundingSource !== "hardship_waiver") {
+    if (typeof window !== "undefined" && (window as any).gtag) {
+      (window as any).gtag("event", "conversion", {
+        send_to: "AW-17839671023/EhkrCJbgtaEcEO-Nz7pC",
+        value: referral.amount,
+        currency: "USD",
+        transaction_id: referral.id,
+      });
+    }
+  }
+}, [isVerified, referral]);
+File 2: client/src/pages/Success.tsx
+Add a new useEffect immediately after the existing useEffect hook (the one that ends around line 47 with verifyPayment(); }, [pickupId]);). The new hook should fire a Google Ads conversion event only when the pickup has been verified and is a paid pickup (not a free dropoff):
+tsxuseEffect(() => {
+  if (isVerified && pickupRequest && pickupRequest.serviceType !== "dropoff") {
+    if (typeof window !== "undefined" && (window as any).gtag) {
+      (window as any).gtag("event", "conversion", {
+        send_to: "AW-17839671023/yTa6CLXpo6EcEO-Nz7pC",
+        value: pickupRequest.amount,
+        currency: "USD",
+        transaction_id: pickupRequest.confirmationNumber || pickupId,
+      });
+    }
+  }
+}, [isVerified, pickupRequest, pickupId]);
+Testing instructions before publishing:
+
+Verify both files compile with no TypeScript errors
+In Replit preview, visit /referral-success directly (no query params) — the page should show "Submission Not Confirmed" and the conversion event should NOT fire (check browser console network tab for requests to googleadservices.com — there should be none)
+Same test for /success — should show "Booking Not Confirmed" and no conversion fires
+Do not publish until both negative tests pass
+
+Do not modify any other logic, only add the two useEffect hooks described above.
