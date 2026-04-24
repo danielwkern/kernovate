@@ -1,0 +1,77 @@
+export interface SeoMeta {
+  title: string;
+  description: string;
+  canonical: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  keywords?: string;
+}
+
+export const seoRoutes: Record<string, SeoMeta> = {
+  "/": {
+    title: "Kernovate Inc. | Mattress Recycling in Bloomington, IL | BEDS Program",
+    description: "Kernovate is a 501(c)(3) nonprofit mattress recycling center serving Bloomington, Normal, and McLean County, IL. We recycle mattresses and provide free beds to families through our BEDS program.",
+    canonical: "https://kernovate.com/",
+    keywords: "mattress recycling Bloomington IL, nonprofit mattress recycling McLean County, BEDS program, free beds families",
+  },
+  "/bloomington": {
+    title: "Mattress Recycling in Bloomington, IL | Kernovate Inc.",
+    description: "Kernovate's Bloomington headquarters accepts mattress drop-offs and offers paid pickup across the city. 501(c)(3) nonprofit keeping McLean County mattresses out of landfills since 2025.",
+    canonical: "https://kernovate.com/bloomington",
+    keywords: "mattress recycling Bloomington IL, mattress drop-off Bloomington, nonprofit recycling Bloomington Illinois",
+  },
+  "/normal": {
+    title: "Mattress Recycling Serving Normal, IL | Kernovate",
+    description: "Kernovate serves Normal, IL residents with mattress pickup and drop-off recycling. Schedule a $30 flat-rate pickup and keep your old mattress out of the landfill — proceeds fund free beds for families in need.",
+    canonical: "https://kernovate.com/normal",
+    keywords: "mattress recycling Normal IL, mattress pickup Normal Illinois, nonprofit mattress Normal",
+  },
+  "/mclean-county": {
+    title: "McLean County Mattress Recycling | Kernovate Nonprofit",
+    description: "Kernovate is McLean County's nonprofit mattress recycling center, serving Bloomington, Normal, Colfax, Hudson, Lexington, and surrounding communities. Drop off or schedule a pickup today.",
+    canonical: "https://kernovate.com/mclean-county",
+    keywords: "McLean County mattress recycling, mattress recycling central Illinois, Colfax Hudson Lexington mattress pickup",
+  },
+  "/services": {
+    title: "Mattress Recycling Services — Residential & Commercial | Kernovate",
+    description: "Kernovate offers residential mattress drop-off and pickup, commercial recycling for retailers, hotels, and property managers, and the BEDS program delivering free beds across McLean County, IL.",
+    canonical: "https://kernovate.com/services",
+    keywords: "mattress recycling services Illinois, residential commercial mattress recycling, BEDS program McLean County",
+  },
+  "/services/residential": {
+    title: "Residential Mattress Recycling & Pickup in Central Illinois | Kernovate",
+    description: "Drop off or schedule a $30 flat-rate pickup for your old mattress in Bloomington-Normal, IL. Kernovate recycles mattresses and box springs so nothing goes to the landfill.",
+    canonical: "https://kernovate.com/services/residential",
+    keywords: "residential mattress recycling Bloomington, mattress pickup Normal IL, mattress drop-off central Illinois",
+  },
+  "/services/commercial": {
+    title: "Commercial Mattress Recycling for Retailers & Hotels | Kernovate",
+    description: "Kernovate partners with furniture retailers, hotels, universities, and property managers across McLean County for bulk mattress recycling. Schedule a commercial pickup today.",
+    canonical: "https://kernovate.com/services/commercial",
+    keywords: "commercial mattress recycling Illinois, bulk mattress disposal McLean County, hotel mattress recycling, furniture retailer recycling",
+  },
+  "/beds": {
+    title: "BEDS Program — Free Emergency Beds for Families in McLean County | Kernovate",
+    description: "The Kernovate BEDS Program (Beds Emergency Delivery Service) provides sanitized, refurbished beds to children and families in need across McLean County, IL through Continuum of Care partner agencies.",
+    canonical: "https://kernovate.com/beds",
+    keywords: "BEDS program McLean County, free beds families Illinois, emergency bed delivery Bloomington Normal, Continuum of Care beds",
+  },
+  "/about": {
+    title: "About Kernovate | 501(c)(3) Nonprofit in Bloomington, IL",
+    description: "Learn about Kernovate's mission to divert mattresses from McLean County landfills and fund free bed delivery through the BEDS program. A 501(c)(3) nonprofit founded in Bloomington, IL in 2025.",
+    canonical: "https://kernovate.com/about",
+    keywords: "about Kernovate, nonprofit mattress recycling mission, Bloomington Illinois charity, 501c3 recycling",
+  },
+  "/contact": {
+    title: "Contact Kernovate | Bloomington, IL Mattress Recycling",
+    description: "Reach Kernovate Inc. for mattress recycling questions, pickup scheduling, BEDS program referrals, or commercial partnerships in Bloomington, Normal, and McLean County, IL.",
+    canonical: "https://kernovate.com/contact",
+    keywords: "contact Kernovate, mattress recycling contact Bloomington, BEDS program contact, nonprofit contact McLean County",
+  },
+  "/recycle": {
+    title: "How Mattress Recycling Works | What We Accept | Kernovate",
+    description: "Kernovate deconstructs mattresses and box springs to recover steel, foam, fiber, and wood. Learn what materials we accept, how the process works, and why recycling beats landfilling in McLean County.",
+    canonical: "https://kernovate.com/recycle",
+    keywords: "how mattress recycling works, mattress materials recycling, foam steel fiber wood recycling, mattress components Illinois",
+  },
+};

@@ -1,0 +1,113 @@
+# Replit Agent Prompt — Per-Route SEO Middleware for kernovate.com
+
+Copy everything inside the code block below into Replit Agent exactly as-is.
+
+---
+
+```
+Add per-route SEO middleware to server/index.ts for kernovate.com. This is a Vite + React SPA served by Express. The goal: when Googlebot, Bingbot, Facebook's crawler, Twitterbot, LinkedIn's crawler, or any user requests a specific URL path, the HTML response must contain a unique <title>, meta description, canonical URL, and Open Graph / Twitter Card tags for THAT route — injected server-side into client/index.html before the SPA hydrates.
+
+REQUIREMENTS
+
+1. Create a new file: server/seo-routes.ts
+   Export a typed record mapping path → SEO metadata. Include these routes:
+
+   "/"                 → Home (Kernovate Inc. | Mattress Recycling in Bloomington, IL | BEDS Program)
+   "/bloomington"      → Bloomington, IL landing page
+   "/normal"           → Normal, IL landing page
+   "/mclean-county"    → McLean County, IL landing page
+   "/services"         → Services overview (residential + commercial + BEDS)
+   "/services/residential"   → Residential mattress drop-off & pickup
+   "/services/commercial"    → Commercial mattress recycling (retailers, hotels, property managers)
+   "/beds"             → BEDS Program (Beds Emergency Delivery Service)
+   "/about"            → About Kernovate
+   "/contact"          → Contact
+   "/recycle"          → How mattress recycling works / what we accept
+
+   Each entry must have:
+   {
+     title: string,           // 50-60 chars ideal, max 70
+     description: string,     // 140-160 chars ideal, max 170
+     canonical: string,       // absolute URL, e.g. "https://kernovate.com/bloomington"
+     ogTitle?: string,        // defaults to title if omitted
+     ogDescription?: string,  // defaults to description if omitted
+     keywords?: string,       // optional comma-separated local keywords
+   }
+
+   Write genuinely distinct titles and descriptions for each — do NOT just swap one word. Location pages should mention the city/county + "mattress recycling", "nonprofit", "501(c)(3)", and differentiate (e.g. Bloomington = headquarters + drop-off location; Normal = service area; McLean County = regional coverage including Colfax, Hudson, Lexington, etc.).
+
+2. Create server/seo-middleware.ts
+   Export a middleware function that:
+   - Runs BEFORE the static file / SPA fallback handler
+   - Matches only GET requests for HTML (Accept header includes text/html OR user-agent is a known bot)
+   - Looks up the request path in the seo-routes map
+   - If matched: reads client/index.html (or the built dist/index.html in production), does string replacement on the existing <title>, <meta name="description">, <meta property="og:*">, <meta name="twitter:*">, and <link rel="canonical"> tags, and returns the modified HTML with Content-Type: text/html
+   - If no match: calls next() so the normal SPA handler serves the default index.html
+
+   Handle BOTH dev (Vite middleware mode, read client/index.html from disk and transform through Vite) AND production (read dist/public/index.html).
+
+   Use a simple template-replacement approach:
+     html.replace(/<title>.*?<\/title>/, `<title>${escape(meta.title)}</title>`)
+   etc. HTML-escape all injected values to prevent injection. Do NOT use a full HTML parser — keep it lightweight.
+
+3. Wire into server/index.ts
+   Register the middleware AFTER your existing API routes but BEFORE the Vite/static file handler. It should only affect HTML responses to GET requests, not API routes, not static assets.
+
+4. Add acceptance tests in server/__tests__/seo-middleware.test.ts (Vitest if already configured, else skip tests and document manual curl commands in a comment at the top of the middleware file):
+   - curl https://kernovate.com/bloomington returns HTML with "Bloomington" in <title>
+   - curl https://kernovate.com/beds returns HTML with BEDS-specific description
+   - curl https://kernovate.com/ returns the default home title
+   - Unknown routes (e.g. /random-page) fall through to SPA default
+   - API routes (e.g. /api/health) are untouched
+
+5. Update client/index.html if needed so the default tags have predictable, replaceable formats — each meta tag on its own line, no self-closing XHTML slashes mixed in.
+
+6. Verify the build still works: run `npm run build` and confirm no errors.
+
+CONSTRAINTS
+- Do not introduce new npm dependencies. Use Node's built-in fs/promises and existing Express.
+- Total middleware file should be under ~80 lines of TypeScript.
+- Do not modify the React app itself — this is purely server-side.
+- Preserve all existing tags in client/index.html: favicon, Google Fonts, Google Ads tag (AW-17839671023), Zeffy script, JSON-LD schema blocks. Do NOT remove or reorder them.
+- The JSON-LD schema blocks should stay as-is on the home route. For location pages, leave the existing schema — we'll add route-specific schema in a later task.
+
+DELIVERABLES
+- server/seo-routes.ts (route → metadata map)
+- server/seo-middleware.ts (the middleware)
+- Updated server/index.ts (registration)
+- Updated client/index.html (if tag formats need normalizing)
+- Optional: server/__tests__/seo-middleware.test.ts
+
+When done, show me:
+1. The full contents of server/seo-routes.ts so I can review the titles/descriptions
+2. A curl command I can run locally to verify /bloomington returns the right title
+3. Confirmation that npm run build passed
+```
+
+---
+
+## After Replit Agent finishes
+
+Run these verification curls yourself:
+
+```bash
+curl -s https://kernovate.com/ | grep -E "<title>|description"
+curl -s https://kernovate.com/bloomington | grep -E "<title>|description"
+curl -s https://kernovate.com/beds | grep -E "<title>|description"
+```
+
+Each should return a **different** title and description. If they're identical, the middleware isn't routing correctly.
+
+## Why this matters
+
+Right now every route on kernovate.com serves the same `<title>` and meta description from `client/index.html`. Google treats duplicate titles as a ranking penalty and location pages (`/bloomington`, `/normal`) can't compete for local search terms without their own unique tags. This middleware fixes that without needing to rebuild the app as SSR.
+
+## What comes next (roadmap reminder)
+
+1. ✅ Express middleware (this task)
+2. Google Search Console + sitemap.xml generation
+3. Build the actual `/bloomington`, `/normal`, `/mclean-county` React pages with real local content (middleware is useless without content on those pages)
+4. FAQ page for "People Also Ask" capture
+5. GuideStar/Candid profile for authority backlink
+6. Pantagraph + WGLT press pitch
+7. Review collection push

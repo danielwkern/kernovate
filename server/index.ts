@@ -6,6 +6,7 @@ import { runMigrations } from 'stripe-replit-sync';
 import { getStripeSync } from './stripeClient';
 import { WebhookHandlers } from './webhookHandlers';
 import { runDataMigrations } from './dataMigrations';
+import { seoMiddleware } from './seo-middleware';
 
 const app = express();
 const httpServer = createServer(app);
@@ -151,6 +152,9 @@ app.use((req, res, next) => {
     res.status(status).json({ message });
     console.error(err);
   });
+
+  // Per-route SEO meta tag injection — runs before the SPA catch-all
+  app.use(seoMiddleware);
 
   // importantly only setup vite in development and after
   // setting up all the other routes so the catch-all route
