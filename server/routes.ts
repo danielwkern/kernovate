@@ -913,7 +913,7 @@ export async function registerRoutes(
       const customer = customers.data[0];
       const session = await stripe.billingPortal.sessions.create({
         customer: customer.id,
-        return_url: `${req.headers.origin || "https://kernovate.org"}/referral-success`,
+        return_url: `${req.headers.origin || "https://kernovate.com"}/referral-success`,
       });
       res.json({ url: session.url });
     } catch (error) {
