@@ -54,6 +54,20 @@ function injectSeo(html: string, meta: SeoMeta): string {
       `  <meta name="keywords" content="${esc(meta.keywords)}" />\n  </head>`
     );
   }
+  // noindex: inject/replace robots meta tag — "follow" keeps link equity flowing
+  if (meta.noindex) {
+    if (/<meta name="robots"/.test(html)) {
+      html = html.replace(
+        /<meta name="robots" content="[^"]*"/,
+        `<meta name="robots" content="noindex, follow"`
+      );
+    } else {
+      html = html.replace(
+        "</head>",
+        `  <meta name="robots" content="noindex, follow" />\n  </head>`
+      );
+    }
+  }
   return html;
 }
 

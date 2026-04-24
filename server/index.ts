@@ -7,6 +7,8 @@ import { getStripeSync } from './stripeClient';
 import { WebhookHandlers } from './webhookHandlers';
 import { runDataMigrations } from './dataMigrations';
 import { seoMiddleware } from './seo-middleware';
+import { sitemapHandler } from './sitemap';
+import { robotsHandler } from './robots';
 
 const app = express();
 const httpServer = createServer(app);
@@ -152,6 +154,10 @@ app.use((req, res, next) => {
     res.status(status).json({ message });
     console.error(err);
   });
+
+  // Sitemap and robots.txt — must be before SEO middleware and SPA fallback
+  app.get("/sitemap.xml", sitemapHandler);
+  app.get("/robots.txt", robotsHandler);
 
   // Per-route SEO meta tag injection — runs before the SPA catch-all
   app.use(seoMiddleware);

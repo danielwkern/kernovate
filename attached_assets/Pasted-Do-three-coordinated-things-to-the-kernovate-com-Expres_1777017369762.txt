@@ -1,0 +1,135 @@
+Do three coordinated things to the kernovate.com Express server: (1) fix and extend server/seo-routes.ts, (2) create a dynamic sitemap.xml endpoint, (3) create a robots.txt endpoint. All three must stay in sync from a single source of truth.
+
+============================================================
+TASK 1 — Fix and extend server/seo-routes.ts
+============================================================
+
+BUGS TO FIX
+- The current entry for "/recycle" is wrong. The actual router path in client/src/App.tsx is "/recycling". Rename the key and update the canonical URL to https://kernovate.com/recycling.
+
+ADD MISSING ROUTES
+These pages exist in the router (App.tsx) but have no entries in seo-routes.ts. Add metadata for each. Keep titles 50-70 chars, descriptions 140-165 chars. Match the tone and structure of existing entries.
+
+- "/donate"          → donation page (501(c)(3) nonprofit, tax-deductible, supports BEDS Program)
+- "/news"            → news and updates from Kernovate
+- "/privacy"         → privacy policy
+- "/schedule-pickup" → residential mattress pickup scheduling form ($40 flat fee, Bloomington/Normal/McLean County)
+
+ADD TWO NEW FIELDS TO EVERY ROUTE ENTRY
+
+Extend the route metadata type to include:
+
+  priority: number      // 0.0 - 1.0, for sitemap
+  changefreq: "daily" | "weekly" | "monthly" | "yearly"
+  noindex?: boolean     // optional, defaults false. When true, middleware injects <meta name="robots" content="noindex"> AND the route is excluded from sitemap.xml
+
+Apply these values:
+
+  "/"                       priority 1.0  changefreq weekly    noindex false
+  "/bloomington"            priority 0.9  changefreq monthly   noindex TRUE   (scaffold only, no content yet)
+  "/normal"                 priority 0.9  changefreq monthly   noindex TRUE   (scaffold only)
+  "/mclean-county"          priority 0.9  changefreq monthly   noindex TRUE   (scaffold only)
+  "/services"               priority 0.8  changefreq monthly   noindex TRUE   (scaffold only)
+  "/services/residential"   priority 0.8  changefreq monthly   noindex TRUE   (scaffold only)
+  "/services/commercial"    priority 0.8  changefreq monthly   noindex TRUE   (scaffold only)
+  "/beds"                   priority 0.9  changefreq monthly   noindex false
+  "/about"                  priority 0.6  changefreq yearly    noindex false
+  "/contact"                priority 0.6  changefreq yearly    noindex false
+  "/recycling"              priority 0.8  changefreq monthly   noindex false
+  "/schedule-pickup"        priority 0.7  changefreq monthly   noindex false
+  "/donate"                 priority 0.7  changefreq monthly   noindex false
+  "/news"                   priority 0.6  changefreq weekly    noindex false
+  "/privacy"                priority 0.3  changefreq yearly    noindex false
+
+UPDATE SEO MIDDLEWARE
+
+In server/seo-middleware.ts, if a matched route has noindex: true, inject (or replace, if already present) this meta tag inside the <head>:
+
+  <meta name="robots" content="noindex, follow">
+
+"follow" is intentional — we still want link equity to flow to indexable pages. Do NOT inject this tag for routes without the noindex flag.
+
+============================================================
+TASK 2 — Create server/sitemap.ts
+============================================================
+
+Export an Express handler for GET /sitemap.xml. Content-Type: application/xml.
+
+Build the XML from server/seo-routes.ts. For every entry:
+- Skip it if noindex is true.
+- Output a <url> block with <loc> (use the canonical from the route entry), <lastmod> (today's date in YYYY-MM-DD format, computed at request time), <changefreq>, and <priority>.
+
+Wrap all entries in <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"> and start with <?xml version="1.0" encoding="UTF-8"?>.
+
+Build the XML as a plain string — do NOT add an XML library. HTML-escape any values just in case.
+
+============================================================
+TASK 3 — Create server/robots.ts
+============================================================
+
+Export an Express handler for GET /robots.txt. Content-Type: text/plain.
+
+Contents (exact):
+
+  User-agent: *
+  Allow: /
+
+  Disallow: /admin
+  Disallow: /admin/billing
+  Disallow: /api
+  Disallow: /success
+  Disallow: /lab
+  Disallow: /referral-portal
+  Disallow: /referral-success
+  Disallow: /invoice/
+  Disallow: /pay/
+
+  Sitemap: https://kernovate.com/sitemap.xml
+
+============================================================
+WIRING
+============================================================
+
+In server/index.ts, register BEFORE the Vite/static handler and BEFORE the SEO middleware:
+
+  app.get("/sitemap.xml", sitemapHandler);
+  app.get("/robots.txt", robotsHandler);
+
+These must NOT be caught by the SPA fallback.
+
+============================================================
+VERIFICATION
+============================================================
+
+Run the server and confirm:
+
+1. curl http://localhost:PORT/sitemap.xml returns valid XML. It must INCLUDE: /, /beds, /about, /contact, /recycling, /schedule-pickup, /donate, /news, /privacy. It must EXCLUDE: /bloomington, /normal, /mclean-county, /services, /services/residential, /services/commercial (because of noindex).
+
+2. curl http://localhost:PORT/robots.txt returns the exact plain text above.
+
+3. curl -I http://localhost:PORT/bloomington returns an HTML body that contains <meta name="robots" content="noindex, follow">.
+
+4. curl -I http://localhost:PORT/about does NOT contain a noindex meta tag.
+
+5. curl http://localhost:PORT/recycling returns the correct "Recycling" metadata (not a 404 or fallback) — this verifies the /recycle → /recycling fix.
+
+6. npm run build passes without errors.
+
+============================================================
+CONSTRAINTS
+============================================================
+
+- No new npm dependencies.
+- Do not modify the React app (client/src/**).
+- Do not touch existing API routes.
+- Keep server/sitemap.ts and server/robots.ts under 50 lines each.
+- Preserve the existing seo-middleware.ts logic — only add the noindex injection branch.
+
+DELIVERABLES
+
+Show me at the end:
+1. The full contents of server/seo-routes.ts so I can review
+2. The output of curl http://localhost:PORT/sitemap.xml
+3. The output of curl http://localhost:PORT/robots.txt
+4. The relevant diff in server/seo-middleware.ts showing the noindex injection logic
+5. Confirmation npm run build passed
