@@ -27,6 +27,12 @@ import PayInvoice, { PayRedirect } from "@/pages/PayInvoice";
 import PrivacyPolicy from "@/pages/PrivacyPolicy";
 import BillingManager from "@/pages/BillingManager";
 import News from "@/pages/News";
+import Bloomington from "@/pages/Bloomington";
+import Normal from "@/pages/Normal";
+import McLeanCounty from "@/pages/McLeanCounty";
+import Services from "@/pages/Services";
+import ServicesResidential from "@/pages/ServicesResidential";
+import ServicesCommercial from "@/pages/ServicesCommercial";
 import NotFound from "@/pages/not-found";
 
 function ScrollToTop() {
@@ -67,6 +73,12 @@ function Router() {
           <Route path="/privacy" component={PrivacyPolicy} />
           <Route path="/news" component={News} />
           <Route path="/admin/billing" component={() => <BillingManager />} />
+          <Route path="/bloomington" component={Bloomington} />
+          <Route path="/normal" component={Normal} />
+          <Route path="/mclean-county" component={McLeanCounty} />
+          <Route path="/services/residential" component={ServicesResidential} />
+          <Route path="/services/commercial" component={ServicesCommercial} />
+          <Route path="/services" component={Services} />
           <Route component={NotFound} />
         </Switch>
       </motion.div>

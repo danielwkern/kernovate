@@ -80,11 +80,22 @@ export async function seoMiddleware(req: Request, res: Response, next: NextFunct
 
     let html = await fs.readFile(htmlPath, "utf-8");
 
-    // In dev, inject Vite HMR client so hot-reloading still works on matched routes
+    // In dev, inject Vite HMR client + React Fast Refresh preamble that
+    // vite.transformIndexHtml() normally provides. Without the preamble,
+    // @vitejs/plugin-react throws "can't detect preamble" and React won't mount.
     if (isDev) {
+      const preamble = [
+        `<script type="module">`,
+        `import RefreshRuntime from '/@react-refresh'`,
+        `RefreshRuntime.injectIntoGlobalHook(window)`,
+        `window.$RefreshReg$ = () => {}`,
+        `window.$RefreshSig$ = () => (type) => type`,
+        `window.__vite_plugin_react_preamble_installed__ = true`,
+        `</script>`,
+      ].join("\n");
       html = html.replace(
-        "</head>",
-        '  <script type="module" src="/@vite/client"></script>\n  </head>'
+        '<script type="module" src="/src/main.tsx">',
+        `${preamble}\n  <script type="module" src="/@vite/client"></script>\n  <script type="module" src="/src/main.tsx">`
       );
     }
 

@@ -1,0 +1,93 @@
+Scaffold six new React pages for kernovate.com. DO NOT write the actual body copy, headlines, or FAQ answers — I will fill that in myself afterward. Your job is to build the structure, routing, styling, and integration so that the pages are ready to drop content into.
+
+PAGES TO CREATE
+
+1. client/src/pages/Bloomington.tsx          → route /bloomington
+2. client/src/pages/Normal.tsx               → route /normal
+3. client/src/pages/McLeanCounty.tsx         → route /mclean-county
+4. client/src/pages/Services.tsx             → route /services
+5. client/src/pages/ServicesResidential.tsx  → route /services/residential
+6. client/src/pages/ServicesCommercial.tsx   → route /services/commercial
+
+STRUCTURE REQUIREMENTS (apply to all six)
+
+Match the existing page pattern from About.tsx, BEDS.tsx, and Recycling.tsx exactly — same imports, same Navigation + Footer usage, same Tailwind utility classes, same container widths, same section padding. If those files use SectionHeader.tsx, use it here too. If they use shadcn components, use the same ones.
+
+Every page must export a default React functional component with this structural skeleton. Use placeholder strings that are obviously placeholders (prefix with TODO:) — do NOT try to write real copy.
+
+  1. <Navigation /> at the top
+  2. Hero section
+     - <h1>TODO: H1 headline</h1>
+     - <p>TODO: intro paragraph (2-3 sentences)</p>
+     - Primary CTA button: <Button>TODO: primary CTA</Button> linking to /schedule-pickup
+     - Secondary link: <Link>TODO: secondary CTA</Link>
+  3. Four to six content sections, each with:
+     - <h2>TODO: section heading</h2>
+     - <div>TODO: section body — will be prose, lists, or cards</div>
+  4. FAQ section with 4-5 expandable items, each:
+     - <h3>TODO: question</h3>
+     - <p>TODO: answer</p>
+     (If shadcn Accordion is available in the project, use it. Otherwise use <details><summary>.)
+  5. "Related pages" internal-linking section at the bottom with 3 links to other pages on the site. Use placeholder link targets and labels like:
+     <Link to="/beds">TODO: related link 1</Link>
+  6. LocalBusiness JSON-LD <script type="application/ld+json"> block at the bottom of Bloomington.tsx, Normal.tsx, and McLeanCounty.tsx ONLY (not the services pages). Use this exact shape and leave areaServed as a placeholder:
+
+     {
+       "@context": "https://schema.org",
+       "@type": "LocalBusiness",
+       "name": "Kernovate Inc.",
+       "address": {
+         "@type": "PostalAddress",
+         "streetAddress": "107 Caroline St",
+         "addressLocality": "Bloomington",
+         "addressRegion": "IL",
+         "postalCode": "61701",
+         "addressCountry": "US"
+       },
+       "telephone": "+1-309-846-1070",
+       "url": "https://kernovate.com{route for this page}",
+       "areaServed": "TODO: city or county name"
+     }
+  7. <Footer /> at the bottom
+
+SECTION COUNTS (so I know what to fill in later)
+
+- Bloomington.tsx: 5 content sections + FAQ
+- Normal.tsx: 5 content sections + FAQ
+- McLeanCounty.tsx: 6 content sections + FAQ
+- Services.tsx: 3 content sections (one with a 4-card grid of services) + FAQ
+- ServicesResidential.tsx: 4 content sections + FAQ
+- ServicesCommercial.tsx: 4 content sections + FAQ
+
+For the 4-card grid on Services.tsx, use the existing card component if one exists (look in components/ui). Each card: icon placeholder, <h3>TODO: card title</h3>, <p>TODO: card blurb</p>, link. Four cards total: Residential Drop-Off, Residential Pickup, Commercial, BEDS.
+
+ROUTING
+
+Register all six routes in whatever router file is already being used (likely client/src/App.tsx — look for existing <Route> declarations for /about, /beds, etc., and add these alongside them in the same style). Do NOT change any existing routes.
+
+STYLING
+
+- Do not introduce new colors, fonts, or design tokens — use what's already in the project
+- Use existing Tailwind classes for spacing, typography, and layout
+- Match the visual hierarchy of About.tsx
+- Pages should render without console errors even with all the TODO placeholder text in place
+
+ICONS
+
+Where icons are called for (service cards, FAQ chevrons, CTA buttons), use lucide-react (likely already installed). Pick reasonable icons — don't overthink it.
+
+WHAT NOT TO DO
+
+- Do NOT write real body copy, headlines, or FAQ answers
+- Do NOT invent statistics, hours, prices, or addresses beyond the 107 Caroline St / 309-846-1070 / Bloomington IL 61701 constants shown above
+- Do NOT add new npm packages
+- Do NOT modify existing pages, the Navigation, the Footer, or any other files beyond: the six new pages and the router file
+- Do NOT remove or modify the existing SEO middleware
+
+ACCEPTANCE
+
+When done, show me:
+1. The contents of one example page (Bloomington.tsx) so I can confirm structure
+2. The router file diff showing the six new routes added
+3. Confirmation that `npm run build` passed
+4. Confirmation that visiting http://localhost:PORT/bloomington, /normal, /mclean-county, /services, /services/residential, /services/commercial each renders a page with TODO placeholders and no errors
