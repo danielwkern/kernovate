@@ -1,0 +1,209 @@
+# Content Draft — /bloomington
+
+Everything below is copy-ready. Review the ⚠️ callouts before shipping — those are the spots where I made a choice you might want to change.
+
+---
+
+## Hero
+
+**H1:**  
+Mattress Recycling in Bloomington, IL
+
+**Intro paragraph (under H1):**  
+Kernovate Inc. is a 501(c)(3) nonprofit mattress recycling center headquartered at 107 Caroline St in Bloomington. We deconstruct mattresses and box springs by hand — separating the steel, foam, fiber, and wood so each component can be recycled rather than landfilled. Proceeds and recovered materials fund our BEDS Program, delivering free beds to local families through our partner agencies across Central Illinois.
+
+**Primary CTA button:**  
+Schedule a Pickup → `/schedule-pickup`
+
+**Secondary link:**  
+Get Directions to 107 Caroline St → `https://www.google.com/maps/search/?api=1&query=107+Caroline+St+Bloomington+IL+61701`
+
+---
+
+## Section 1 — Drop Off Your Mattress in Bloomington
+
+**H2:**  
+Drop Off Your Mattress in Bloomington
+
+**Body:**  
+Free drop-off is available at our Bloomington facility six days a week. No appointment needed — pull up, unload, and you're done in minutes.
+
+**Details list (stylize as you see fit — icons, cards, or just inline):**  
+- **Address:** 107 Caroline St, Bloomington, IL 61701
+- **Hours:** Monday – Saturday, 9 AM – 6 PM (closed Sunday)
+- **Phone:** (309) 846-1070
+- **Cost:** Free for residential drop-off
+
+**What we accept:**  
+Innerspring mattresses · Memory foam mattresses · Hybrid mattresses · Box springs and foundations · Adjustable bases · All standard sizes (twin through California king)
+
+**What we can't accept:**  
+Soiled or heavily stained mattresses · Bed-bug infested items · Wet or water-damaged mattresses · Heavily damaged frames missing structural components
+
+---
+
+## Section 2 — Bloomington Pickup Service
+
+**H2:**  
+Don't Want to Haul It? We'll Come Get It.
+
+**Body:**  
+In-home mattress pickup in Bloomington is under $30 — one of the most affordable rates in Central Illinois. We serve every Bloomington zip code (61701, 61704, 61705) and cover a 25-mile radius around our Caroline Street facility, which means we reach neighborhoods most haulers skip.
+
+**Neighborhood list (for local SEO — weave into prose or list):**  
+We pick up across Downtown Bloomington, the East Side, West Side, South Hill, Founders' Grove, Eagle Crest, Fox Creek, Tipton Trails, and the areas around Miller Park, Constitution Trail, and Illinois Wesleyan. ⚠️ *Review this list — add or cut based on where you actually want to emphasize service.*
+
+**How it works (numbered list):**  
+1. Book a time window online at `/schedule-pickup` or call (309) 846-1070
+2. Leave your mattress accessible (curbside, garage, or inside — your choice)
+3. Our crew arrives in the window, no ringing around required
+4. You get a confirmation text when pickup is complete
+
+---
+
+## Section 3 — Why a Bloomington Nonprofit Matters
+
+**H2:**  
+Why Choose a Bloomington Nonprofit?
+
+**Body:**  
+Most mattress haulers charge $75 to $150 and send everything to a landfill. Kernovate is different: we're a 501(c)(3) public charity (EIN 41-2681068) headquartered right here in Bloomington. Every dollar you spend on pickup and every mattress that comes through our doors stays local — funding our recycling operation and the BEDS Program that delivers free beds to Bloomington families through our partner agency network.
+
+Your pickup fee is not tax-deductible, but mattress donations and monetary contributions to Kernovate are. Ask for a receipt at drop-off.
+
+**Call-out / pull quote (optional visual treatment):**  
+> Founded November 2025, Kernovate grew out of more than a decade of informal mattress donation work at Bloomington's Kern Mattress Outlet. Formalizing as a nonprofit let us scale the program, accept grant funding, and partner with social service agencies across McLean County.
+
+---
+
+## Section 4 — How Mattress Recycling Actually Works
+
+**H2:**  
+What Happens to Your Mattress After Drop-Off
+
+**Body:**  
+A standard queen mattress weighs roughly 60 pounds and takes up about 23 cubic feet of landfill space. Worse, landfilled mattresses don't compress — they create voids that damage heavy equipment and slow site operations. We deconstruct every mattress that comes through our facility and route the components to recycling partners:
+
+**Component breakdown (works well as a 4-card or numbered list):**  
+- **Steel springs and coils →** scrap metal recyclers (remelted into new steel)
+- **Polyurethane foam →** carpet padding manufacturers
+- **Cotton and fiber batting →** industrial felt and insulation
+- **Wood frames →** mulch, biomass fuel, or composted
+
+**Embed `<ImpactTicker />` here** — the live counter component already pulls real data from `/api/impact-stats`. Let the actual numbers do the talking: total weight diverted, beds delivered, households served. No hardcoded stats to maintain.
+
+Optional lead-in line before the ticker:  
+"Every mattress that comes through our Caroline Street doors gets tracked. Here's what our Bloomington operation has accomplished since opening in November 2025:"
+
+---
+
+## Section 5 — Need a Bed? Here's How to Start
+
+**H2:**  
+Need a Bed? Start With a Case Manager.
+
+**Body:**  
+Kernovate's BEDS Program delivers free beds to families experiencing housing insecurity across McLean County — but we don't take bed requests directly from individuals. We work through the existing network of social service agencies and case managers that already serve our community. This ensures every family gets full support, not just a mattress.
+
+**How to get connected:**
+
+- **Already working with a case manager, social worker, or shelter staff?** Ask them about a BEDS referral. They can contact us directly at (309) 846-1070 or info@kernovate.com.
+
+- **Not connected to an agency yet?** Call **2-1-1** — it's the United Way's free information and referral line, staffed 24/7. They'll match you with the right local organization for your situation: emergency shelter, family services, domestic violence support, veteran assistance, or aging services.
+
+- **Prefer to research on your own?** The **McLean County Continuum of Care** coordinates housing and homelessness services across the county. Kernovate is a CoC member and works with CoC-affiliated agencies to place beds where they're needed most.
+
+**Why we work this way:**  
+A bed is usually just one piece of what a family needs. A caseworker can verify eligibility, coordinate delivery, and connect families to food assistance, utility help, housing navigation, mental health services, and other programs they may qualify for. Routing through an agency means every BEDS delivery is part of a larger support plan — not an isolated drop-off.
+
+**Link:** Learn more about the BEDS Program → `/beds`
+
+---
+
+## FAQ Section
+
+**H2:**  
+Frequently Asked Questions
+
+### Where do I bring my mattress in Bloomington?
+
+107 Caroline St, Bloomington, IL 61701. We're open Monday through Saturday, 9 AM to 6 PM. No appointment needed — drive up, unload, and you're on your way.
+
+### How much does mattress recycling cost?
+
+Drop-off is free for Bloomington residents. In-home pickup is under $30 within 25 miles of our facility, which covers Bloomington, Normal, and most of Central Illinois.
+
+### Can I get a free bed through the BEDS Program directly?
+
+No — we don't take bed requests directly from individuals. BEDS deliveries are coordinated through case managers at local social service agencies. If you're not already connected to one, call 2-1-1 (United Way's free referral line) and they'll match you with the right organization.
+
+### Do you pick up mattresses from apartments?
+
+Yes. Our flat-rate pickup fee covers apartments, condos, houses, and dorms in Bloomington — same price, same crew, same process. If you're on a higher floor without elevator access, let us know when you book so we bring enough crew.
+
+### Is my donation to Kernovate tax-deductible?
+
+Monetary donations and mattress donations to Kernovate Inc. are tax-deductible — we're a 501(c)(3) public charity (EIN 41-2681068). Ask for a donation receipt at drop-off, or request one by email at info@kernovate.com. Residential pickup fees are not tax-deductible since you're receiving a service in exchange.
+
+---
+
+## Related Pages (bottom internal-linking block)
+
+- Recycling Process and Pricing → `/recycling`
+- Schedule a Pickup → `/schedule-pickup`
+- About the BEDS Program → `/beds`
+
+---
+
+## LocalBusiness JSON-LD
+
+Replace the `areaServed` placeholder in the scaffold with this value:
+
+```
+"areaServed": "Bloomington, IL"
+```
+
+If the scaffold's JSON-LD doesn't already include the below, consider expanding it to:
+
+```json
+{
+  "@context": "https://schema.org",
+  "@type": "LocalBusiness",
+  "name": "Kernovate Inc.",
+  "description": "501(c)(3) nonprofit mattress recycling center in Bloomington, IL. Free drop-off, low-cost pickup, and the BEDS Program delivering free beds to families in need.",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "107 Caroline St",
+    "addressLocality": "Bloomington",
+    "addressRegion": "IL",
+    "postalCode": "61701",
+    "addressCountry": "US"
+  },
+  "telephone": "+1-309-846-1070",
+  "email": "info@kernovate.com",
+  "url": "https://kernovate.com/bloomington",
+  "areaServed": "Bloomington, IL",
+  "openingHoursSpecification": [{
+    "@type": "OpeningHoursSpecification",
+    "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+    "opens": "09:00",
+    "closes": "18:00"
+  }],
+  "geo": {
+    "@type": "GeoCoordinates",
+    "latitude": 40.4800155,
+    "longitude": -89.0181572
+  },
+  "priceRange": "$"
+}
+```
+
+---
+
+## When this is in place — one more step
+
+After you drop this content into `Bloomington.tsx` (either by hand or via a short Replit Agent prompt), tell Agent:
+
+> In `server/seo-routes.ts`, flip `noindex` to `false` for the `/bloomington` entry.
+
+Then republish, and in Google Search Console, paste `https://kernovate.com/bloomington` into URL inspection → Request Indexing. Google will re-crawl and that page becomes eligible to rank.
