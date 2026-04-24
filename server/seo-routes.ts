@@ -26,7 +26,7 @@ export const seoRoutes: Record<string, SeoMeta> = {
     keywords: "mattress recycling Bloomington IL, mattress drop-off Bloomington, nonprofit recycling Bloomington Illinois",
     priority: 0.9,
     changefreq: "monthly",
-    noindex: true,
+    noindex: false,
   },
   "/normal": {
     title: "Mattress Recycling Serving Normal, IL | Kernovate",
