@@ -89,8 +89,8 @@ export async function seoMiddleware(req: Request, res: Response, next: NextFunct
 
   try {
     const htmlPath = isDev
-      ? path.resolve(import.meta.dirname, "..", "client", "index.html")
-      : path.resolve(import.meta.dirname, "public", "index.html");
+      ? path.resolve(process.cwd(), "client", "index.html")
+      : path.resolve(process.cwd(), "dist", "public", "index.html");
 
     let html = await fs.readFile(htmlPath, "utf-8");
 
