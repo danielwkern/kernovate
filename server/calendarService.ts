@@ -1,6 +1,7 @@
 // Calendar service for creating pickup/referral events in Google Calendar
 import { getUncachableGoogleCalendarClient, getUncachableGoogleTasksClient } from './calendarClient';
 import type { PickupRequest, AgencyReferral } from '@shared/schema';
+import { gcalDateTime } from './lib/gcal';
 
 function getItemsList(request: PickupRequest): string[] {
   const items: string[] = [];
@@ -65,14 +66,8 @@ ${pickup.instructions ? `\nSpecial Instructions:\n${pickup.instructions}` : ''}
 Amount: $${pickup.amount}.00
       `.trim(),
       location: `${pickup.address1}, ${pickup.city}, ${pickup.state} ${pickup.zip}`,
-      start: {
-        dateTime: startTimeStr,
-        timeZone: 'America/Chicago',
-      },
-      end: {
-        dateTime: endTimeStr,
-        timeZone: 'America/Chicago',
-      },
+      start: gcalDateTime(startTimeStr),
+      end: gcalDateTime(endTimeStr),
       attendees: [
         { email: 'Kerry.kern@kernovate.com' },
         { email: 'emily.borst@kernovate.com' },
@@ -167,14 +162,8 @@ ${referral.fundingSource === 'hardship_waiver' && referral.waiverReason ? `Waive
 Base Fee: $${referral.amount}.00
       `.trim(),
       location: `${referral.address1}, ${referral.city}, ${referral.state} ${referral.zip}`,
-      start: {
-        dateTime: startTimeStr,
-        timeZone: 'America/Chicago',
-      },
-      end: {
-        dateTime: endTimeStr,
-        timeZone: 'America/Chicago',
-      },
+      start: gcalDateTime(startTimeStr),
+      end: gcalDateTime(endTimeStr),
       attendees: [
         { email: 'Kerry.kern@kernovate.com' },
         { email: 'emily.borst@kernovate.com' },

@@ -1,0 +1,60 @@
+Events scheduled in the admin display correctly on the admin calendar but appear 5 hours later on Google Calendar (e.g., an 11am admin event shows as 4pm on Google). This is a timezone bug — UTC-converted datetime strings are being sent to Google without a timezone marker, so Google interprets them as local time.
+Fix codebase-wide. Centralize the conversion so future calendar writes (including the upcoming pickup intake feature) use the same path.
+1. Find all Google Calendar event creation/update sites
+Search the codebase and report back what you find:
+bashgrep -rn "events.insert\|events.update\|events.patch" server/ --include="*.ts"
+grep -rn "googleapis" server/ --include="*.ts"
+grep -rn "calendar.events" server/ --include="*.ts"
+List every file, function, and line number where Google Calendar events are written. Include the start and end field shapes you find at each site so I can confirm we're not missing a variant.
+2. Locate or create the calendar utility module
+Check if there's already a shared utility for Google Calendar (likely server/lib/gcal.ts, server/services/calendar.ts, server/google/calendar.ts, or similar). If found, reuse it. If not, create server/lib/gcal.ts.
+Add the following helper to that file (merge with existing exports — do not duplicate or replace):
+tsexport const KERNOVATE_TIMEZONE = "America/Chicago";
+
+/**
+ * Format a Date or local datetime string for Google Calendar's `start`/`end` fields.
+ * Pass either a Date object or a local "YYYY-MM-DDTHH:mm:ss" string.
+ * Returns the dateTime + timeZone shape Google requires to interpret the time
+ * correctly regardless of server timezone or DST.
+ */
+export function gcalDateTime(local: Date | string): { dateTime: string; timeZone: string } {
+  let isoLocal: string;
+  if (local instanceof Date) {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: KERNOVATE_TIMEZONE,
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit",
+      hour12: false,
+    }).formatToParts(local);
+    const get = (type: string) => parts.find(p => p.type === type)?.value ?? "00";
+    isoLocal = `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}:${get("second")}`;
+  } else {
+    isoLocal = local.replace(/(Z|[+-]\d{2}:\d{2})$/, "");
+  }
+  return { dateTime: isoLocal, timeZone: KERNOVATE_TIMEZONE };
+}
+3. Replace every datetime field in calendar event payloads
+For each call site found in step 1, replace the existing start and end fields:
+ts// BEFORE (broken):
+start: { dateTime: someDate.toISOString() }
+end: { dateTime: anotherDate.toISOString() }
+
+// AFTER (correct):
+import { gcalDateTime } from "../lib/gcal"; // adjust import path
+start: gcalDateTime(someDate)
+end: gcalDateTime(anotherDate)
+Apply to ALL event creation and update sites — referrals, BEDS deliveries, mattress pickups, anything else. Do not skip any.
+Important — leave all-day events alone: If any call uses start: { date: "2026-04-25" } (the date field, not dateTime), that's the all-day-event format and it's correct as-is. Only modify entries that use dateTime.
+4. Do NOT modify the database, admin UI, or non-calendar code
+Do not change Drizzle schemas, frontend date pickers, or any timestamp fields outside of the Google Calendar API payload construction. The fix is strictly at the boundary where we hand a datetime to Google.
+5. Verify build
+bashnpm run check
+npm run build
+Confirm no TypeScript errors and the app still builds cleanly.
+6. Report back
+Tell me:
+
+Every file and function modified, with line numbers
+Whether the calendar utility module was newly created or already existed (and what it's called)
+Whether build passes cleanly
+Any call sites where the existing code didn't fit the BEFORE pattern above (so I can review case-by-case before they get changed)
