@@ -481,9 +481,9 @@ export default function PickupsTab() {
                       name={`items.${idx}.itemType`}
                       control={control}
                       render={({ field: f }) => (
-                        <Select onValueChange={f.onChange} value={f.value}>
+                        <Select value={f.value} onValueChange={f.onChange}>
                           <SelectTrigger className="col-span-4" data-testid={`select-item-type-${idx}`}>
-                            <SelectValue />
+                            <SelectValue placeholder="Type" />
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="mattress">Mattress</SelectItem>
@@ -499,9 +499,9 @@ export default function PickupsTab() {
                       name={`items.${idx}.size`}
                       control={control}
                       render={({ field: f }) => (
-                        <Select onValueChange={f.onChange} value={f.value}>
+                        <Select value={f.value} onValueChange={f.onChange}>
                           <SelectTrigger className="col-span-3" data-testid={`select-item-size-${idx}`}>
-                            <SelectValue />
+                            <SelectValue placeholder="Size" />
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="twin">Twin</SelectItem>

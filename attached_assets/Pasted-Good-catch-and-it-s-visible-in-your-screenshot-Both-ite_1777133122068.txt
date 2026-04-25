@@ -1,0 +1,84 @@
+Good catch — and it's visible in your screenshot. Both item rows show "Mattress" + "Twin"/"Queen" but the dropdowns aren't responding when you click them. Classic shadcn Select + react-hook-form useFieldArray issue.
+The fix is technical but small. When useFieldArray re-renders rows after add/remove, the Controller wrappers around the shadcn Select lose their internal state because the field.id changes but the Controller's key doesn't get tied to it. Result: the Select looks rendered but its open/close state is dead. The fix is keying the Controller render output to field.id, plus making sure the Select's value is actually controlled (not just defaultValue).
+Here's the fix prompt:
+
+Replit Agent Prompt — Fix item row dropdowns in PickupsTab
+The Item Type and Size dropdowns in the Items section of the Pickups form don't respond to clicks. The Select trigger renders the value but won't open the menu. This is a controlled-component issue where the Controller wrapping the shadcn Select inside useFieldArray rows isn't properly bound.
+1. Open client/src/components/PickupsTab.tsx and find the items section — the fields.map((field, idx) => …) block where each row renders an Item Type Select, a Size Select, a Notes Input, and a remove Button.
+2. Replace the item type and size Controllers in that map with this exact pattern:
+tsx{fields.map((field, idx) => (
+  <div key={field.id} className="grid grid-cols-12 gap-2 items-center">
+    <Controller
+      name={`items.${idx}.itemType`}
+      control={control}
+      render={({ field: f }) => (
+        <Select value={f.value} onValueChange={f.onChange}>
+          <SelectTrigger className="col-span-4">
+            <SelectValue placeholder="Type" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="mattress">Mattress</SelectItem>
+            <SelectItem value="box_spring">Box spring</SelectItem>
+            <SelectItem value="foundation">Foundation</SelectItem>
+            <SelectItem value="frame">Frame</SelectItem>
+            <SelectItem value="other">Other</SelectItem>
+          </SelectContent>
+        </Select>
+      )}
+    />
+    <Controller
+      name={`items.${idx}.size`}
+      control={control}
+      render={({ field: f }) => (
+        <Select value={f.value} onValueChange={f.onChange}>
+          <SelectTrigger className="col-span-3">
+            <SelectValue placeholder="Size" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="twin">Twin</SelectItem>
+            <SelectItem value="twin_xl">Twin XL</SelectItem>
+            <SelectItem value="full">Full</SelectItem>
+            <SelectItem value="queen">Queen</SelectItem>
+            <SelectItem value="king">King</SelectItem>
+            <SelectItem value="cal_king">Cal King</SelectItem>
+            <SelectItem value="crib">Crib</SelectItem>
+            <SelectItem value="other">Other</SelectItem>
+          </SelectContent>
+        </Select>
+      )}
+    />
+    <Input
+      className="col-span-4"
+      placeholder="Notes (optional)"
+      {...register(`items.${idx}.conditionNotes`)}
+    />
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="col-span-1"
+      onClick={() => remove(idx)}
+      disabled={fields.length === 1}
+    >
+      <X className="w-4 h-4" />
+    </Button>
+  </div>
+))}
+The key changes: value={f.value} (controlled, not defaultValue), and the key={field.id} stays on the outer wrapper div so useFieldArray can track row identity across add/remove operations.
+3. Verify the + Add item handler still passes valid defaults:
+The append call should be:
+tsxonClick={() => append({ itemType: "mattress", size: "queen", conditionNotes: "" })}
+If it's currently passing empty strings or undefined for itemType or size, the new row will render with no value and the Select will look broken in a different way. Confirm and fix if needed.
+4. Save, let HMR update, and manually test in the browser:
+
+Click the Item Type dropdown on the first row — it should open and let you pick
+Click the Size dropdown on the first row — same
+Click "+ Add item" — new row appears with Mattress / Queen pre-selected
+Click both dropdowns on the new row — they should both open and let you pick
+Remove a middle row by clicking X — the remaining rows' dropdowns should still work
+
+5. Report back:
+
+What was the actual difference between the broken code and the fix? (e.g., was it defaultValue vs value, missing onValueChange, etc.)
+All five manual test cases pass / fail
+Any console errors
