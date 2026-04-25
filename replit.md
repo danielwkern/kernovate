@@ -29,6 +29,7 @@ Preferred communication style: Simple, everyday language.
 - **Mattress Recycling Program**: Includes an interactive Mattress Layers Explorer and a 5-step wizard for scheduling mattress pickups online, integrating Stripe for payments.
 - **BEDS Program**: Features a Referral Portal for partner agencies to submit delivery requests, supporting various funding models (Stripe, agency invoice, hardship waiver).
 - **Admin Dashboard**: A unified command center at `/admin` for managing pickups, referrals, inventory, warehouse intakes, and news content.
+- **Manual Pickup Intake**: Admin-side form in the Pickups tab for logging pickups from phone calls, walk-ins, soft-block forms, or referrals. Includes dynamic item list, live pricing total, status management, and a paginated list of all recorded pickups. API routes at `POST /api/pickups`, `GET /api/pickups`, `GET /api/pickups/:id`, `PATCH /api/pickups/:id/status`.
 - **SEO Infrastructure**: Server-side SEO middleware for dynamic meta-tag injection and an SEO routes map to optimize search engine visibility.
 - **Impact Tracking**: Displays live impact statistics (Tons Diverted, Households Helped, Items Processed) via an `ImpactTicker` component.
 
@@ -45,6 +46,7 @@ Preferred communication style: Simple, everyday language.
 - `warehouse_intakes`: Logs bulk intake, auto-updating inventory.
 - `blocked_slots`: Manages administrative blocking of time slots.
 - `news_items`: Stores press releases and media coverage.
+- `pickups` & `pickup_items`: Manual pickup intake by admin staff — supports phone, walk-in, soft-block, and referral sources; tracks customer info, address, schedule window, itemized items, pricing (base/distance/extras), payment method, confirmation method, and status lifecycle.
 
 ## External Dependencies
 

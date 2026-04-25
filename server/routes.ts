@@ -7,7 +7,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
-import { insertAgencySchema, insertBlockedSlotSchema, insertNewsItemSchema, type BlockedSlot } from "@shared/schema";
+import { insertAgencySchema, insertBlockedSlotSchema, insertNewsItemSchema, createPickupWithItemsSchema, type BlockedSlot } from "@shared/schema";
 import { calculateWeightFromCounts, lbsToTons } from "@shared/weights";
 import { z } from "zod";
 import rateLimit from "express-rate-limit";
@@ -2016,6 +2016,59 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error deleting news item:", error);
       res.status(500).json({ message: "Failed to delete news item" });
+    }
+  });
+
+  // ——— Manual Pickup Intake ———
+
+  // Protected: create a pickup (admin intake)
+  app.post("/api/pickups", isAuthenticated, async (req, res) => {
+    try {
+      const parsed = createPickupWithItemsSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid pickup data", errors: parsed.error.issues });
+      }
+      const pickup = await storage.createPickupWithItems(parsed.data);
+      res.status(201).json(pickup);
+    } catch (error) {
+      console.error("Error creating pickup:", error);
+      res.status(500).json({ message: "Failed to create pickup" });
+    }
+  });
+
+  // Protected: list all pickups with items
+  app.get("/api/pickups", isAuthenticated, async (req, res) => {
+    try {
+      const allPickups = await storage.getPickupsWithItems();
+      res.json(allPickups);
+    } catch (error) {
+      console.error("Error fetching pickups:", error);
+      res.status(500).json({ message: "Failed to fetch pickups" });
+    }
+  });
+
+  // Protected: get single pickup
+  app.get("/api/pickups/:id", isAuthenticated, async (req, res) => {
+    try {
+      const pickup = await storage.getPickupWithItemsById(req.params.id);
+      if (!pickup) return res.status(404).json({ message: "Pickup not found" });
+      res.json(pickup);
+    } catch (error) {
+      console.error("Error fetching pickup:", error);
+      res.status(500).json({ message: "Failed to fetch pickup" });
+    }
+  });
+
+  // Protected: update pickup status
+  app.patch("/api/pickups/:id/status", isAuthenticated, async (req, res) => {
+    try {
+      const { status } = z.object({ status: z.string() }).parse(req.body);
+      const updated = await storage.updatePickupIntakeStatus(req.params.id, status);
+      if (!updated) return res.status(404).json({ message: "Pickup not found" });
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating pickup status:", error);
+      res.status(500).json({ message: "Failed to update pickup status" });
     }
   });
 

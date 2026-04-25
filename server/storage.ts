@@ -11,6 +11,8 @@ import {
   vendorInvoices,
   warehouseSources,
   newsItems,
+  pickups,
+  pickupItems,
   type InsertContactMessage,
   type ContactMessage,
   type FullPickupRequest,
@@ -30,6 +32,9 @@ import {
   type InsertWarehouseSource,
   type NewsItem,
   type InsertNewsItem,
+  type Pickup,
+  type PickupItem,
+  type CreatePickupWithItems,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -96,6 +101,12 @@ export interface IStorage {
   createNewsItem(item: InsertNewsItem): Promise<NewsItem>;
   updateNewsItem(id: number, updates: Partial<InsertNewsItem>): Promise<NewsItem | null>;
   deleteNewsItem(id: number): Promise<boolean>;
+
+  // Manual pickup intake
+  createPickupWithItems(data: CreatePickupWithItems): Promise<Pickup & { items: PickupItem[] }>;
+  getPickupsWithItems(): Promise<(Pickup & { items: PickupItem[] })[]>;
+  getPickupWithItemsById(id: string): Promise<(Pickup & { items: PickupItem[] }) | null>;
+  updatePickupIntakeStatus(id: string, status: string): Promise<Pickup | null>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -376,6 +387,42 @@ export class DatabaseStorage implements IStorage {
   async deleteNewsItem(id: number): Promise<boolean> {
     const result = await db.delete(newsItems).where(eq(newsItems.id, id)).returning();
     return result.length > 0;
+  }
+
+  // Manual pickup intake
+  async createPickupWithItems(data: CreatePickupWithItems): Promise<Pickup & { items: PickupItem[] }> {
+    const { items, ...pickupData } = data;
+    const [pickup] = await db.insert(pickups).values(pickupData).returning();
+    const insertedItems = await db
+      .insert(pickupItems)
+      .values(items.map((item) => ({ ...item, pickupId: pickup.id })))
+      .returning();
+    return { ...pickup, items: insertedItems };
+  }
+
+  async getPickupsWithItems(): Promise<(Pickup & { items: PickupItem[] })[]> {
+    const allPickups = await db.select().from(pickups).orderBy(desc(pickups.createdAt));
+    const allItems = await db.select().from(pickupItems);
+    return allPickups.map((p) => ({
+      ...p,
+      items: allItems.filter((i) => i.pickupId === p.id),
+    }));
+  }
+
+  async getPickupWithItemsById(id: string): Promise<(Pickup & { items: PickupItem[] }) | null> {
+    const [pickup] = await db.select().from(pickups).where(eq(pickups.id, id));
+    if (!pickup) return null;
+    const items = await db.select().from(pickupItems).where(eq(pickupItems.pickupId, id));
+    return { ...pickup, items };
+  }
+
+  async updatePickupIntakeStatus(id: string, status: string): Promise<Pickup | null> {
+    const [updated] = await db
+      .update(pickups)
+      .set({ status: status as any, updatedAt: new Date() })
+      .where(eq(pickups.id, id))
+      .returning();
+    return updated || null;
   }
 }
 
