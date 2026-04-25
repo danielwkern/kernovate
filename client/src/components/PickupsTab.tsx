@@ -370,9 +370,9 @@ export default function PickupsTab() {
                   name="source"
                   control={control}
                   render={({ field }) => (
-                    <Select onValueChange={field.onChange} value={field.value}>
+                    <Select value={field.value} onValueChange={field.onChange}>
                       <SelectTrigger className="w-44" data-testid="select-source">
-                        <SelectValue />
+                        <SelectValue placeholder="Source" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="phone">Phone call</SelectItem>
@@ -567,9 +567,9 @@ export default function PickupsTab() {
                     name="scheduledWindow"
                     control={control}
                     render={({ field }) => (
-                      <Select onValueChange={field.onChange} value={field.value}>
+                      <Select value={field.value} onValueChange={field.onChange}>
                         <SelectTrigger data-testid="select-window">
-                          <SelectValue />
+                          <SelectValue placeholder="Window" />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="anytime">Anytime</SelectItem>
