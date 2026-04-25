@@ -1,0 +1,115 @@
+Add new Drizzle schema for the Manual Pickup Intake feature. This is schema and migration only — no UI, no API routes, no business logic yet.
+1. Add new enums and tables to shared/schema.ts
+Add the following alongside the existing schemas (do not modify or replace any existing tables):
+tsimport { pgTable, pgEnum, uuid, text, timestamp, boolean, numeric, date } from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
+import { createInsertSchema, createSelectSchema } from "drizzle-zod";
+import { z } from "zod";
+
+export const pickupSourceEnum = pgEnum("pickup_source", ["phone", "soft_block_form", "walk_in", "referral"]);
+export const pickupStatusEnum = pgEnum("pickup_status", ["scheduled", "in_progress", "completed", "cancelled", "no_show"]);
+export const pickupWindowEnum = pgEnum("pickup_window", ["anytime", "morning", "afternoon"]);
+export const paymentMethodEnum = pgEnum("payment_method", ["stripe_link", "cash_on_pickup", "invoice", "waived"]);
+export const stripePaymentStatusEnum = pgEnum("stripe_payment_status", ["pending", "paid", "failed", "refunded", "not_applicable"]);
+export const confirmationMethodEnum = pgEnum("confirmation_method", ["email", "sms", "both", "none"]);
+export const itemTypeEnum = pgEnum("pickup_item_type", ["mattress", "box_spring", "foundation", "frame", "other"]);
+export const itemSizeEnum = pgEnum("pickup_item_size", ["twin", "twin_xl", "full", "queen", "king", "cal_king", "crib", "other"]);
+
+export const pickups = pgTable("pickups", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  createdBy: text("created_by"),
+
+  source: pickupSourceEnum("source").notNull(),
+  status: pickupStatusEnum("status").default("scheduled").notNull(),
+
+  customerName: text("customer_name").notNull(),
+  customerPhone: text("customer_phone").notNull(),
+  customerEmail: text("customer_email"),
+
+  pickupAddressLine1: text("pickup_address_line1").notNull(),
+  pickupAddressLine2: text("pickup_address_line2"),
+  pickupCity: text("pickup_city").notNull(),
+  pickupState: text("pickup_state").default("IL").notNull(),
+  pickupZip: text("pickup_zip").notNull(),
+  inServiceArea: boolean("in_service_area").default(true).notNull(),
+  distanceMiles: numeric("distance_miles", { precision: 6, scale: 2 }),
+
+  scheduledDate: date("scheduled_date").notNull(),
+  scheduledWindow: pickupWindowEnum("scheduled_window").default("anytime").notNull(),
+  pickupNotes: text("pickup_notes"),
+
+  baseFee: numeric("base_fee", { precision: 10, scale: 2 }).notNull(),
+  distanceFee: numeric("distance_fee", { precision: 10, scale: 2 }).default("0").notNull(),
+  extrasFee: numeric("extras_fee", { precision: 10, scale: 2 }).default("0").notNull(),
+  totalAmount: numeric("total_amount", { precision: 10, scale: 2 }).notNull(),
+
+  paymentMethod: paymentMethodEnum("payment_method").notNull(),
+  stripePaymentLink: text("stripe_payment_link"),
+  stripePaymentStatus: stripePaymentStatusEnum("stripe_payment_status").default("not_applicable").notNull(),
+  paymentCollectedAt: timestamp("payment_collected_at"),
+
+  confirmationSentAt: timestamp("confirmation_sent_at"),
+  confirmationMethod: confirmationMethodEnum("confirmation_method").default("none").notNull(),
+
+  internalNotes: text("internal_notes"),
+  gcalEventId: text("gcal_event_id"),
+});
+
+export const pickupItems = pgTable("pickup_items", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  pickupId: uuid("pickup_id").notNull().references(() => pickups.id, { onDelete: "cascade" }),
+  itemType: itemTypeEnum("item_type").notNull(),
+  size: itemSizeEnum("size").notNull(),
+  conditionNotes: text("condition_notes"),
+});
+
+export const pickupsRelations = relations(pickups, ({ many }) => ({
+  items: many(pickupItems),
+}));
+
+export const pickupItemsRelations = relations(pickupItems, ({ one }) => ({
+  pickup: one(pickups, {
+    fields: [pickupItems.pickupId],
+    references: [pickups.id],
+  }),
+}));
+
+export const insertPickupSchema = createInsertSchema(pickups).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const selectPickupSchema = createSelectSchema(pickups);
+
+export const insertPickupItemSchema = createInsertSchema(pickupItems).omit({
+  id: true,
+});
+
+export const selectPickupItemSchema = createSelectSchema(pickupItems);
+
+export const createPickupWithItemsSchema = insertPickupSchema.extend({
+  items: z.array(insertPickupItemSchema.omit({ pickupId: true })).min(1, "At least one item required"),
+});
+
+export type Pickup = typeof pickups.$inferSelect;
+export type InsertPickup = typeof pickups.$inferInsert;
+export type PickupItem = typeof pickupItems.$inferSelect;
+export type InsertPickupItem = typeof pickupItems.$inferInsert;
+export type CreatePickupWithItems = z.infer<typeof createPickupWithItemsSchema>;
+If the existing imports at the top of shared/schema.ts already include any of these (e.g., pgTable, relations, z), do not duplicate them — merge into the existing imports.
+2. Push the migration
+After saving shared/schema.ts, run:
+bashnpm run db:push
+If db:push prompts about creating new enums or tables, accept all. The migration should only add new objects — no existing tables, columns, or enums should be modified.
+3. Verify and report back
+Confirm:
+
+Both new tables exist: pickups, pickup_items
+All eight new enum types exist: pickup_source, pickup_status, pickup_window, payment_method, stripe_payment_status, confirmation_method, pickup_item_type, pickup_item_size
+No existing tables, columns, or enums were altered
+The app still builds and runs without TypeScript errors
+
+Do not add UI components, API routes, or business logic in this step. Those come in subsequent steps.
