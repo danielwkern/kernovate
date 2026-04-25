@@ -1,0 +1,437 @@
+Step 3 it is. This wires react-hook-form + zod into the existing shell, makes the total auto-calculate, validates fields on submit (with inline error messages under each field), and shows the service-area warning banner only when a 5-digit ZIP outside the area is typed. Submit handler just console-logs and shows a success banner — step 4 wires the actual API call.
+Two heads-ups before you run it:
+The starter list of in-area ZIPs at the top of the file is my guess based on Bloomington-Normal core. Look at it once it's in and expand or trim — you know your real service area. The list lives as a single IN_SERVICE_AREA_ZIPS constant so editing it is a one-place change.
+Also, @hookform/resolvers (the zod adapter) might not be installed — the prompt checks and installs if missing.
+
+Replit Agent Prompt — Step 3: Form validation, auto-total, and service-area check
+Step 3 of the pickup intake build. Replace the static PickupsTab shell with a fully-validated react-hook-form + zod implementation. No API call yet — submit handler logs the payload to console and shows an in-form success banner; step 4 will replace it with the real mutation.
+1. Verify @hookform/resolvers is installed
+bashgrep '"@hookform/resolvers"' package.json
+If it's not present, install it:
+bashnpm install @hookform/resolvers
+react-hook-form and zod are already installed — do not reinstall.
+2. Replace client/src/components/PickupsTab.tsx entirely with the following:
+tsximport { useMemo, useState } from "react";
+import { useForm, useFieldArray, useWatch, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Truck, X, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+// Bloomington-Normal core service area. Expand as needed.
+const IN_SERVICE_AREA_ZIPS = new Set<string>([
+  "61701", "61702", "61704", "61705", "61709", // Bloomington
+  "61761", "61790",                              // Normal
+  "61731", "61744", "61748", "61774",            // outlying McLean County
+]);
+
+const formSchema = z.object({
+  source: z.enum(["phone", "soft_block_form", "walk_in", "referral"]),
+  customerName: z.string().min(1, "Name required"),
+  customerPhone: z.string().min(10, "Valid phone required"),
+  customerEmail: z.string().email("Invalid email").optional().or(z.literal("")),
+  pickupAddressLine1: z.string().min(1, "Address required"),
+  pickupAddressLine2: z.string().optional(),
+  pickupCity: z.string().min(1, "City required"),
+  pickupState: z.string().min(2).default("IL"),
+  pickupZip: z.string().regex(/^\d{5}$/, "5-digit ZIP required"),
+  scheduledDate: z.string().min(1, "Date required"),
+  scheduledWindow: z.enum(["anytime", "morning", "afternoon"]),
+  pickupNotes: z.string().optional(),
+  baseFee: z.coerce.number().min(0, "Must be ≥ 0"),
+  distanceFee: z.coerce.number().min(0).default(0),
+  extrasFee: z.coerce.number().min(0).default(0),
+  paymentMethod: z.enum(["stripe_link", "cash_on_pickup", "invoice", "waived"]),
+  sendEmail: z.boolean().default(false),
+  sendSms: z.boolean().default(true),
+  internalNotes: z.string().optional(),
+  items: z.array(z.object({
+    itemType: z.enum(["mattress", "box_spring", "foundation", "frame", "other"]),
+    size: z.enum(["twin", "twin_xl", "full", "queen", "king", "cal_king", "crib", "other"]),
+    conditionNotes: z.string().optional(),
+  })).min(1, "At least one item required"),
+});
+
+type FormValues = z.infer<typeof formSchema>;
+
+const defaultValues: FormValues = {
+  source: "phone",
+  customerName: "",
+  customerPhone: "",
+  customerEmail: "",
+  pickupAddressLine1: "",
+  pickupAddressLine2: "",
+  pickupCity: "",
+  pickupState: "IL",
+  pickupZip: "",
+  scheduledDate: "",
+  scheduledWindow: "anytime",
+  pickupNotes: "",
+  baseFee: 40,
+  distanceFee: 0,
+  extrasFee: 0,
+  paymentMethod: "cash_on_pickup",
+  sendEmail: false,
+  sendSms: true,
+  internalNotes: "",
+  items: [{ itemType: "mattress", size: "queen", conditionNotes: "" }],
+};
+
+export default function PickupsTab() {
+  const [lastSubmitted, setLastSubmitted] = useState<{ total: number; customer: string } | null>(null);
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues,
+  });
+
+  const { fields, append, remove } = useFieldArray({ control, name: "items" });
+
+  const baseFee = useWatch({ control, name: "baseFee" });
+  const distanceFee = useWatch({ control, name: "distanceFee" });
+  const extrasFee = useWatch({ control, name: "extrasFee" });
+  const zip = useWatch({ control, name: "pickupZip" });
+
+  const total = useMemo(
+    () => Number(baseFee || 0) + Number(distanceFee || 0) + Number(extrasFee || 0),
+    [baseFee, distanceFee, extrasFee]
+  );
+
+  const showServiceWarning = zip?.length === 5 && !IN_SERVICE_AREA_ZIPS.has(zip);
+
+  const onSubmit = (data: FormValues) => {
+    const confirmationMethod =
+      data.sendEmail && data.sendSms ? "both" :
+      data.sendEmail ? "email" :
+      data.sendSms ? "sms" : "none";
+    const payload = {
+      ...data,
+      totalAmount: total,
+      inServiceArea: IN_SERVICE_AREA_ZIPS.has(data.pickupZip),
+      confirmationMethod,
+    };
+    console.log("Pickup form submission:", payload);
+    setLastSubmitted({ total, customer: data.customerName });
+  };
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <div className="flex items-center gap-3">
+        <Truck className="w-6 h-6 text-orange-500" />
+        <div>
+          <h2 className="text-2xl font-semibold">Pickups</h2>
+          <p className="text-sm text-muted-foreground">
+            Schedule a mattress recycling pickup from a phone call, soft-block form, walk-in, or referral.
+          </p>
+        </div>
+      </div>
+
+      {lastSubmitted && (
+        <div className="max-w-3xl rounded-md bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-900 px-4 py-3 text-sm text-green-900 dark:text-green-200 flex items-start gap-2">
+          <CheckCircle2 className="w-4 h-4 mt-0.5 flex-shrink-0" />
+          <span>
+            Form valid for <strong>{lastSubmitted.customer}</strong> — total ${lastSubmitted.total.toFixed(2)}.
+            Payload logged to console. Step 4 wires this to the API.
+          </span>
+        </div>
+      )}
+
+      <Card className="max-w-3xl">
+        <CardContent className="pt-6 space-y-6">
+          <div className="flex items-center justify-between pb-3 border-b">
+            <h3 className="text-lg font-medium">New pickup</h3>
+            <Controller
+              name="source"
+              control={control}
+              render={({ field }) => (
+                <Select onValueChange={field.onChange} value={field.value}>
+                  <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="phone">Phone call</SelectItem>
+                    <SelectItem value="soft_block_form">Soft-block form</SelectItem>
+                    <SelectItem value="walk_in">Walk-in</SelectItem>
+                    <SelectItem value="referral">Referral</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </div>
+
+          <section className="space-y-2">
+            <Label className="text-xs uppercase tracking-wide text-muted-foreground">Customer</Label>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              <div>
+                <Input placeholder="Full name" {...register("customerName")} />
+                {errors.customerName && <p className="text-xs text-red-500 mt-1">{errors.customerName.message}</p>}
+              </div>
+              <div>
+                <Input type="tel" placeholder="Phone" {...register("customerPhone")} />
+                {errors.customerPhone && <p className="text-xs text-red-500 mt-1">{errors.customerPhone.message}</p>}
+              </div>
+            </div>
+            <div>
+              <Input type="email" placeholder="Email (optional)" {...register("customerEmail")} />
+              {errors.customerEmail && <p className="text-xs text-red-500 mt-1">{errors.customerEmail.message}</p>}
+            </div>
+          </section>
+
+          <section className="space-y-2">
+            <Label className="text-xs uppercase tracking-wide text-muted-foreground">Pickup address</Label>
+            <div>
+              <Input placeholder="Street address" {...register("pickupAddressLine1")} />
+              {errors.pickupAddressLine1 && <p className="text-xs text-red-500 mt-1">{errors.pickupAddressLine1.message}</p>}
+            </div>
+            <Input placeholder="Apartment / suite / unit (optional)" {...register("pickupAddressLine2")} />
+            <div className="grid grid-cols-12 gap-2">
+              <div className="col-span-7">
+                <Input placeholder="City" {...register("pickupCity")} />
+                {errors.pickupCity && <p className="text-xs text-red-500 mt-1">{errors.pickupCity.message}</p>}
+              </div>
+              <Input className="col-span-2" {...register("pickupState")} />
+              <div className="col-span-3">
+                <Input placeholder="ZIP" maxLength={5} {...register("pickupZip")} />
+                {errors.pickupZip && <p className="text-xs text-red-500 mt-1">{errors.pickupZip.message}</p>}
+              </div>
+            </div>
+            {showServiceWarning && (
+              <div className="rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 px-3 py-2 text-sm text-amber-900 dark:text-amber-200 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                <span>ZIP {zip} is outside the standard service area. Booking is allowed; consider adding a distance fee below.</span>
+              </div>
+            )}
+          </section>
+
+          <section className="space-y-2">
+            <Label className="text-xs uppercase tracking-wide text-muted-foreground">Items</Label>
+            {fields.map((field, idx) => (
+              <div key={field.id} className="grid grid-cols-12 gap-2 items-center">
+                <Controller
+                  name={`items.${idx}.itemType`}
+                  control={control}
+                  render={({ field: f }) => (
+                    <Select onValueChange={f.onChange} value={f.value}>
+                      <SelectTrigger className="col-span-4"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="mattress">Mattress</SelectItem>
+                        <SelectItem value="box_spring">Box spring</SelectItem>
+                        <SelectItem value="foundation">Foundation</SelectItem>
+                        <SelectItem value="frame">Frame</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <Controller
+                  name={`items.${idx}.size`}
+                  control={control}
+                  render={({ field: f }) => (
+                    <Select onValueChange={f.onChange} value={f.value}>
+                      <SelectTrigger className="col-span-3"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="twin">Twin</SelectItem>
+                        <SelectItem value="twin_xl">Twin XL</SelectItem>
+                        <SelectItem value="full">Full</SelectItem>
+                        <SelectItem value="queen">Queen</SelectItem>
+                        <SelectItem value="king">King</SelectItem>
+                        <SelectItem value="cal_king">Cal King</SelectItem>
+                        <SelectItem value="crib">Crib</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <Input
+                  className="col-span-4"
+                  placeholder="Notes (optional)"
+                  {...register(`items.${idx}.conditionNotes`)}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="col-span-1"
+                  onClick={() => remove(idx)}
+                  disabled={fields.length === 1}
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            ))}
+            {errors.items?.message && <p className="text-xs text-red-500 mt-1">{errors.items.message}</p>}
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={() => append({ itemType: "mattress", size: "queen", conditionNotes: "" })}
+            >
+              + Add item
+            </Button>
+          </section>
+
+          <section className="space-y-2">
+            <Label className="text-xs uppercase tracking-wide text-muted-foreground">Schedule</Label>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              <div>
+                <Input type="date" {...register("scheduledDate")} />
+                {errors.scheduledDate && <p className="text-xs text-red-500 mt-1">{errors.scheduledDate.message}</p>}
+              </div>
+              <Controller
+                name="scheduledWindow"
+                control={control}
+                render={({ field }) => (
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="anytime">Anytime</SelectItem>
+                      <SelectItem value="morning">Morning (8a–12p)</SelectItem>
+                      <SelectItem value="afternoon">Afternoon (12p–5p)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </div>
+            <Textarea placeholder="Pickup notes — gate codes, access instructions, etc. (optional)" rows={2} {...register("pickupNotes")} />
+          </section>
+
+          <section className="space-y-2">
+            <Label className="text-xs uppercase tracking-wide text-muted-foreground">Pricing</Label>
+            <div className="rounded-md bg-muted/50 px-4 py-3 space-y-2 text-sm">
+              <div className="grid grid-cols-2 gap-2 items-center">
+                <span className="text-muted-foreground">Base fee</span>
+                <Input type="number" step="0.01" className="text-right" {...register("baseFee")} />
+              </div>
+              <div className="grid grid-cols-2 gap-2 items-center">
+                <span className="text-muted-foreground">Distance fee</span>
+                <Input type="number" step="0.01" className="text-right" {...register("distanceFee")} />
+              </div>
+              <div className="grid grid-cols-2 gap-2 items-center">
+                <span className="text-muted-foreground">Extras</span>
+                <Input type="number" step="0.01" className="text-right" {...register("extrasFee")} />
+              </div>
+              <div className="flex justify-between pt-2 mt-1 border-t font-medium">
+                <span>Total</span>
+                <span>${total.toFixed(2)}</span>
+              </div>
+            </div>
+            {(errors.baseFee || errors.distanceFee || errors.extrasFee) && (
+              <p className="text-xs text-red-500 mt-1">
+                {errors.baseFee?.message || errors.distanceFee?.message || errors.extrasFee?.message}
+              </p>
+            )}
+          </section>
+
+          <section className="space-y-2">
+            <Label className="text-xs uppercase tracking-wide text-muted-foreground">Payment method</Label>
+            <Controller
+              name="paymentMethod"
+              control={control}
+              render={({ field }) => (
+                <RadioGroup onValueChange={field.onChange} value={field.value} className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  <Label className="flex items-center gap-2 rounded-md border px-3 py-2 cursor-pointer has-[[data-state=checked]]:bg-muted has-[[data-state=checked]]:border-foreground/30">
+                    <RadioGroupItem value="stripe_link" />
+                    Stripe link (text/email)
+                  </Label>
+                  <Label className="flex items-center gap-2 rounded-md border px-3 py-2 cursor-pointer has-[[data-state=checked]]:bg-muted has-[[data-state=checked]]:border-foreground/30">
+                    <RadioGroupItem value="cash_on_pickup" />
+                    Cash on pickup
+                  </Label>
+                  <Label className="flex items-center gap-2 rounded-md border px-3 py-2 cursor-pointer has-[[data-state=checked]]:bg-muted has-[[data-state=checked]]:border-foreground/30">
+                    <RadioGroupItem value="invoice" />
+                    Invoice
+                  </Label>
+                  <Label className="flex items-center gap-2 rounded-md border px-3 py-2 cursor-pointer has-[[data-state=checked]]:bg-muted has-[[data-state=checked]]:border-foreground/30">
+                    <RadioGroupItem value="waived" />
+                    Waived
+                  </Label>
+                </RadioGroup>
+              )}
+            />
+          </section>
+
+          <section className="space-y-2">
+            <Label className="text-xs uppercase tracking-wide text-muted-foreground">Send confirmation via</Label>
+            <div className="flex gap-6">
+              <Controller
+                name="sendEmail"
+                control={control}
+                render={({ field }) => (
+                  <Label className="flex items-center gap-2 cursor-pointer">
+                    <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                    Email
+                  </Label>
+                )}
+              />
+              <Controller
+                name="sendSms"
+                control={control}
+                render={({ field }) => (
+                  <Label className="flex items-center gap-2 cursor-pointer">
+                    <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                    SMS
+                  </Label>
+                )}
+              />
+            </div>
+          </section>
+
+          <section className="space-y-2">
+            <Label className="text-xs uppercase tracking-wide text-muted-foreground">Internal notes</Label>
+            <Textarea placeholder="Staff-only notes (not sent to customer)" rows={2} {...register("internalNotes")} />
+          </section>
+
+          <div className="flex gap-2 pt-2">
+            <Button type="submit" className="flex-1" disabled={isSubmitting}>
+              {isSubmitting ? "Validating..." : "Schedule pickup"}
+            </Button>
+            <Button type="button" variant="outline" onClick={() => { reset(defaultValues); setLastSubmitted(null); }}>
+              Reset
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </form>
+  );
+}
+3. Verify build
+bashnpm run check
+npm run build
+Confirm no new TypeScript errors are introduced beyond the 28 pre-existing errors from earlier steps.
+4. Manual test checklist
+Load /admin, click the Pickups tab, and verify:
+
+Submitting an empty form shows inline red error messages under required fields
+Typing an invalid email shows an email format error
+Typing a 4-digit ZIP shows the regex error; typing 5 digits clears it
+Typing an out-of-area 5-digit ZIP (e.g., 60601 for Chicago) shows the amber service-area warning banner
+Typing an in-area ZIP (e.g., 61701) hides the warning banner
+Editing the Base / Distance / Extras fee inputs updates the Total line in real time
+Clicking "+ Add item" adds a new item row with default values
+Clicking the X on an item row removes it (X is disabled when only one row remains)
+Submitting a valid form shows the green success banner with the customer name and total, and logs the full payload to the browser console
+
+5. Report back
+Tell me:
+
+Build clean (yes/no, with any new errors not in the original 28)
+Whether @hookform/resolvers was already installed or had to be added
+Each manual test item — pass/fail
+Any unexpected behavior or visual glitches
