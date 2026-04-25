@@ -62,6 +62,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import type { PickupRequest, AgencyReferral, InventoryItem, BlockedSlot, WarehouseIntake, NewsItem } from "@shared/schema";
 import WarehouseIntakeTab from "@/components/WarehouseIntakeTab";
+import PickupsTab from "@/components/PickupsTab";
 import FinancialStats from "@/components/FinancialStats";
 import BillingManager from "@/pages/BillingManager";
 
@@ -76,7 +77,7 @@ interface ImpactStats {
   totalIntakes: number;
 }
 
-type TabKey = "calendar" | "recycling" | "referrals" | "warehouse" | "billing" | "news";
+type TabKey = "calendar" | "recycling" | "referrals" | "pickups" | "warehouse" | "billing" | "news";
 
 interface CalendarEvent {
   id: string;
@@ -2407,6 +2408,7 @@ const tabs: { key: TabKey; label: string; icon: typeof Calendar }[] = [
   { key: "calendar", label: "Calendar", icon: CalendarDays },
   { key: "recycling", label: "Recycling", icon: Recycle },
   { key: "referrals", label: "Referrals", icon: Building2 },
+  { key: "pickups", label: "Pickups", icon: Truck },
   { key: "warehouse", label: "Warehouse", icon: Warehouse },
   { key: "billing", label: "Billing", icon: Receipt },
   { key: "news", label: "News", icon: Newspaper },
@@ -2510,6 +2512,7 @@ export default function AdminDashboard() {
             {activeTab === "calendar" && <CalendarTab />}
             {activeTab === "recycling" && <RecyclingTab />}
             {activeTab === "referrals" && <ReferralsTab />}
+            {activeTab === "pickups" && <PickupsTab />}
             {activeTab === "news" && <NewsTab />}
             {activeTab === "warehouse" && (
               <div className="space-y-8">
