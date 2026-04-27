@@ -69,8 +69,9 @@
     </script>
   </head>
   <body>
-    <div id="root">
-      <!-- SEO fallback content: visible to crawlers, replaced by React on page load -->
+    <div id="root"></div>
+    <noscript>
+      <!-- SEO fallback content: shown only when JavaScript is disabled -->
       <div style="padding:2rem;font-family:sans-serif;max-width:800px;margin:0 auto">
         <h1>Kernovate Inc. — Mattress Recycling in Bloomington, Normal &amp; McLean County, IL</h1>
         <p><strong>Kernovate is a 501(c)(3) nonprofit mattress recycling center serving Central Illinois.</strong> We divert mattresses and box springs from local landfills by deconstructing them and recycling the steel, foam, fiber, and wood components. Proceeds and recovered materials fund our Beds Emergency Delivery Service (BEDS), providing free beds to local families and kids in need through Continuum of Care partner agencies.</p>
@@ -89,7 +90,7 @@
           Email: <a href="mailto:info@kernovate.com">info@kernovate.com</a>
         </p>
       </div>
-    </div>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
     <script src="https://zeffy-scripts.s3.ca-central-1.amazonaws.com/embed-form-script.min.js"></script>
   </body>
