@@ -1910,10 +1910,17 @@ export async function registerRoutes(
   // ==========================================
   app.get("/api/calendar/unified", isAuthenticated, async (req, res) => {
     try {
-      const [pickups, referrals] = await Promise.all([
+      const [pickups, referrals, intakePickups] = await Promise.all([
         storage.getPickupRequests(),
         storage.getAgencyReferrals(),
+        storage.getPickupsWithItems(),
       ]);
+
+      // Map scheduledWindow → a specific start time the calendar can parse
+      function windowToTime(window: string): string {
+        if (window === "afternoon") return "1:00 PM";
+        return "9:00 AM"; // morning or anytime
+      }
 
       const events = [
         ...pickups.map(p => {
@@ -1942,6 +1949,40 @@ export async function registerRoutes(
             address: isWarehousePickup ? "Kernovate Warehouse" : `${r.address1}, ${r.city}, ${r.state} ${r.zip}`,
             confirmationNumber: r.confirmationNumber,
             details: r,
+          };
+        }),
+        // Manual intake pickups — normalized to match what CalendarTab expects
+        ...intakePickups.map(p => {
+          const timeStr = windowToTime(p.scheduledWindow);
+          const windowLabel =
+            p.scheduledWindow === "morning" ? "Morning" :
+            p.scheduledWindow === "afternoon" ? "Afternoon" : "Anytime";
+          return {
+            id: `intake-${p.id}`,
+            type: "recycling" as string,
+            title: `INT: ${p.customerName} (${p.items.length} item${p.items.length !== 1 ? "s" : ""})`,
+            date: p.scheduledDate,
+            time: timeStr,
+            status: p.status,
+            address: `${p.pickupAddressLine1}, ${p.pickupCity}, ${p.pickupState} ${p.pickupZip}`,
+            confirmationNumber: `INT-${String(p.id).padStart(5, "0")}`,
+            details: {
+              fullName: p.customerName,
+              email: p.customerEmail ?? "",
+              phone: p.customerPhone,
+              amount: parseFloat(p.totalAmount),
+              paymentStatus: p.paymentMethod === "waived" ? "waived" : "pending",
+              address1: p.pickupAddressLine1,
+              address2: p.pickupAddressLine2 ?? "",
+              city: p.pickupCity,
+              state: p.pickupState,
+              zip: p.pickupZip,
+              scheduledWindow: windowLabel,
+              source: p.source,
+              notes: p.pickupNotes ?? "",
+              internalNotes: p.internalNotes ?? "",
+              items: p.items,
+            },
           };
         }),
       ].sort((a, b) => {

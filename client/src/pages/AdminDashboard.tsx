@@ -63,6 +63,7 @@ import { Label } from "@/components/ui/label";
 import type { PickupRequest, AgencyReferral, InventoryItem, BlockedSlot, WarehouseIntake, NewsItem } from "@shared/schema";
 import WarehouseIntakeTab from "@/components/WarehouseIntakeTab";
 import PickupsTab from "@/components/PickupsTab";
+import PickupIntakeModal from "@/components/PickupIntakeModal";
 import FinancialStats from "@/components/FinancialStats";
 import BillingManager from "@/pages/BillingManager";
 
@@ -602,7 +603,11 @@ function CalendarTab() {
   };
 
   const handleStatusUpdate = async (evt: CalendarEvent, status: "completed" | "cancelled") => {
-    if (evt.type === "recycling") {
+    if (evt.id.startsWith("intake-")) {
+      const numericId = parseInt(evt.id.replace("intake-", ""));
+      await apiRequest("PATCH", `/api/pickups/${numericId}/status`, { status });
+      queryClient.invalidateQueries({ queryKey: ["/api/pickups"] });
+    } else if (evt.type === "recycling") {
       const numericId = parseInt(evt.id.replace("pickup-", ""));
       await updatePickupStatus.mutateAsync({ id: numericId, status });
     } else {
@@ -1119,6 +1124,8 @@ function RecyclingTab() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [selectedBooking, setSelectedBooking] = useState<PickupRequest | null>(null);
+  const [showPickupModal, setShowPickupModal] = useState(false);
+  const queryClient = useQueryClient();
 
   const { data: bookings = [], isLoading } = usePickupRequests();
   const updateStatus = useUpdatePickupStatus();
@@ -1174,9 +1181,26 @@ function RecyclingTab() {
                 {s === "all" ? "All" : s.charAt(0).toUpperCase() + s.slice(1)}
               </Button>
             ))}
+            <Button
+              size="sm"
+              onClick={() => setShowPickupModal(true)}
+              className="bg-[#2F6F4E] border-[#2F6F4E] text-white hover:bg-[#2F6F4E]/90"
+              data-testid="button-log-pickup"
+            >
+              <Plus className="w-4 h-4 mr-1" /> Log Pickup
+            </Button>
           </div>
         </div>
       </Card>
+
+      <PickupIntakeModal
+        open={showPickupModal}
+        onOpenChange={setShowPickupModal}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ["/api/calendar/unified"] });
+          queryClient.invalidateQueries({ queryKey: ["/api/pickup"] });
+        }}
+      />
 
       <Card className="bg-white overflow-visible">
         <div className="overflow-x-auto">
