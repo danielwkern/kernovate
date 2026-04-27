@@ -60,7 +60,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import type { PickupRequest, AgencyReferral, InventoryItem, BlockedSlot, WarehouseIntake, NewsItem } from "@shared/schema";
+import type { PickupRequest, AgencyReferral, InventoryItem, BlockedSlot, WarehouseIntake, NewsItem, Pickup, PickupItem } from "@shared/schema";
 import WarehouseIntakeTab from "@/components/WarehouseIntakeTab";
 import PickupsTab from "@/components/PickupsTab";
 import PickupIntakeModal from "@/components/PickupIntakeModal";
@@ -1120,31 +1120,126 @@ function CalendarTab() {
   );
 }
 
+type UnifiedPickupRow = {
+  key: string;
+  id: number;
+  source: "online" | "manual";
+  confirmationNumber: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  address1: string;
+  address2?: string;
+  city: string;
+  state: string;
+  zip: string;
+  scheduledDate: string;
+  scheduledTime: string;
+  items: string[];
+  status: string;
+  paymentStatus: string;
+  amount: number;
+};
+
 function RecyclingTab() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [selectedBooking, setSelectedBooking] = useState<PickupRequest | null>(null);
+  const [selectedRow, setSelectedRow] = useState<UnifiedPickupRow | null>(null);
   const [showPickupModal, setShowPickupModal] = useState(false);
   const queryClient = useQueryClient();
 
-  const { data: bookings = [], isLoading } = usePickupRequests();
+  const { data: bookings = [], isLoading: loadingOnline } = usePickupRequests();
+  const { data: manualPickups = [], isLoading: loadingManual } = useQuery<(Pickup & { items: PickupItem[] })[]>({
+    queryKey: ["/api/pickups"],
+  });
   const updateStatus = useUpdatePickupStatus();
 
-  const filteredBookings = bookings.filter((booking) => {
+  const allRows: UnifiedPickupRow[] = useMemo(() => {
+    const online: UnifiedPickupRow[] = bookings.map((b) => ({
+      key: `online-${b.id}`,
+      id: b.id,
+      source: "online" as const,
+      confirmationNumber: b.confirmationNumber,
+      fullName: b.fullName,
+      email: b.email,
+      phone: b.phone,
+      address1: b.address1,
+      address2: b.address2 ?? undefined,
+      city: b.city,
+      state: b.state,
+      zip: b.zip,
+      scheduledDate: b.scheduledDate,
+      scheduledTime: b.scheduledTime,
+      items: getPickupItemsList(b),
+      status: b.status,
+      paymentStatus: b.paymentStatus,
+      amount: b.amount,
+    }));
+
+    const manual: UnifiedPickupRow[] = manualPickups.map((p) => {
+      const windowLabel =
+        p.scheduledWindow === "afternoon"
+          ? "Afternoon (1 PM – 5 PM)"
+          : p.scheduledWindow === "morning"
+          ? "Morning (9 AM – 12 PM)"
+          : "Anytime";
+      return {
+        key: `manual-${p.id}`,
+        id: p.id,
+        source: "manual" as const,
+        confirmationNumber: `INT-${String(p.id).padStart(5, "0")}`,
+        fullName: p.customerName,
+        email: p.customerEmail ?? "",
+        phone: p.customerPhone,
+        address1: p.pickupAddressLine1,
+        address2: p.pickupAddressLine2 ?? undefined,
+        city: p.pickupCity,
+        state: p.pickupState,
+        zip: p.pickupZip,
+        scheduledDate: p.scheduledDate,
+        scheduledTime: windowLabel,
+        items: p.items.map(
+          (i) => `${i.itemType.replace(/_/g, " ")} (${i.size.replace(/_/g, " ")})`
+        ),
+        status: p.status,
+        paymentStatus: p.paymentMethod === "waived" ? "waived" : "pending",
+        amount: parseFloat(p.totalAmount ?? "0"),
+      };
+    });
+
+    return [...online, ...manual].sort((a, b) =>
+      b.scheduledDate.localeCompare(a.scheduledDate)
+    );
+  }, [bookings, manualPickups]);
+
+  const filteredRows = allRows.filter((row) => {
+    const q = searchQuery.toLowerCase();
     const matchesSearch =
-      booking.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      booking.confirmationNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      booking.address1.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = statusFilter === "all" || booking.status === statusFilter;
+      !q ||
+      row.fullName.toLowerCase().includes(q) ||
+      row.confirmationNumber.toLowerCase().includes(q) ||
+      row.address1.toLowerCase().includes(q);
+    const matchesStatus =
+      statusFilter === "all" ||
+      row.status === statusFilter ||
+      (statusFilter === "upcoming" && row.status === "scheduled");
     return matchesSearch && matchesStatus;
   });
 
-  const handleStatusUpdate = async (id: number, status: "completed" | "cancelled") => {
-    await updateStatus.mutateAsync({ id, status });
-    if (selectedBooking && selectedBooking.id === id) {
-      setSelectedBooking({ ...selectedBooking, status });
+  const handleStatusUpdate = async (id: number, status: "completed" | "cancelled", source: "online" | "manual") => {
+    if (source === "manual") {
+      await apiRequest("PATCH", `/api/pickups/${id}/status`, { status });
+      queryClient.invalidateQueries({ queryKey: ["/api/pickups"] });
+    } else {
+      await updateStatus.mutateAsync({ id, status });
+    }
+    queryClient.invalidateQueries({ queryKey: ["/api/calendar/unified"] });
+    if (selectedRow && selectedRow.id === id && selectedRow.source === source) {
+      setSelectedRow({ ...selectedRow, status });
     }
   };
+
+  const isLoading = loadingOnline || loadingManual;
 
   if (isLoading) {
     return (
@@ -1199,6 +1294,7 @@ function RecyclingTab() {
         onSuccess={() => {
           queryClient.invalidateQueries({ queryKey: ["/api/calendar/unified"] });
           queryClient.invalidateQueries({ queryKey: ["/api/pickup"] });
+          queryClient.invalidateQueries({ queryKey: ["/api/pickups"] });
         }}
       />
 
@@ -1216,40 +1312,45 @@ function RecyclingTab() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredBookings.map((booking) => (
+              {filteredRows.map((row) => (
                 <tr
-                  key={booking.id}
+                  key={row.key}
                   className="hover:bg-slate-50 cursor-pointer transition-colors"
-                  onClick={() => setSelectedBooking(booking)}
-                  data-testid={`row-pickup-${booking.confirmationNumber}`}
+                  onClick={() => setSelectedRow(row)}
+                  data-testid={`row-pickup-${row.confirmationNumber}`}
                 >
                   <td className="px-4 py-3">
-                    <p className="font-mono text-sm font-medium text-slate-800">{booking.confirmationNumber}</p>
-                    <p className="text-xs text-slate-500 md:hidden">{booking.fullName}</p>
+                    <div className="flex items-center gap-2">
+                      <p className="font-mono text-sm font-medium text-slate-800">{row.confirmationNumber}</p>
+                      {row.source === "manual" && (
+                        <span className="text-xs px-1.5 py-0.5 bg-green-100 text-green-700 rounded font-medium">Manual</span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-500 md:hidden">{row.fullName}</p>
                   </td>
                   <td className="px-4 py-3 hidden md:table-cell">
-                    <p className="text-sm font-medium text-slate-800">{booking.fullName}</p>
-                    <p className="text-xs text-slate-500">{booking.email}</p>
+                    <p className="text-sm font-medium text-slate-800">{row.fullName}</p>
+                    <p className="text-xs text-slate-500">{row.email}</p>
                   </td>
                   <td className="px-4 py-3">
-                    <p className="text-sm text-slate-800">{formatDate(booking.scheduledDate)}</p>
-                    <p className="text-xs text-slate-500">{booking.scheduledTime}</p>
+                    <p className="text-sm text-slate-800">{formatDate(row.scheduledDate)}</p>
+                    <p className="text-xs text-slate-500">{row.scheduledTime}</p>
                   </td>
                   <td className="px-4 py-3 hidden lg:table-cell">
                     <div className="flex flex-wrap gap-1">
-                      {getPickupItemsList(booking).map((item, idx) => (
+                      {row.items.map((item, idx) => (
                         <span key={idx} className="inline-block px-2 py-0.5 bg-slate-100 rounded text-xs text-slate-600">{item}</span>
                       ))}
                     </div>
                   </td>
-                  <td className="px-4 py-3"><StatusBadge status={booking.status} /></td>
-                  <td className="px-4 py-3 hidden sm:table-cell"><PaymentBadge status={booking.paymentStatus} /></td>
+                  <td className="px-4 py-3"><StatusBadge status={row.status} /></td>
+                  <td className="px-4 py-3 hidden sm:table-cell"><PaymentBadge status={row.paymentStatus} /></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        {filteredBookings.length === 0 && (
+        {filteredRows.length === 0 && (
           <div className="p-12 text-center">
             <Package className="w-12 h-12 text-slate-300 mx-auto mb-3" />
             <p className="text-slate-500">No pickups found</p>
@@ -1257,15 +1358,20 @@ function RecyclingTab() {
         )}
       </Card>
 
-      {selectedBooking && (
-        <div className="fixed inset-0 bg-black/60 z-[9999] flex items-center justify-center p-4" onClick={() => setSelectedBooking(null)}>
+      {selectedRow && (
+        <div className="fixed inset-0 bg-black/60 z-[9999] flex items-center justify-center p-4" onClick={() => setSelectedRow(null)}>
           <Card className="max-w-lg w-full max-h-[90vh] overflow-y-auto bg-white" onClick={(e) => e.stopPropagation()}>
             <div className="p-5 border-b border-slate-200 flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-lg font-bold text-slate-800">Pickup Details</h2>
-                <p className="text-sm text-slate-500 font-mono">{selectedBooking.confirmationNumber}</p>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-lg font-bold text-slate-800">Pickup Details</h2>
+                  {selectedRow.source === "manual" && (
+                    <span className="text-xs px-2 py-0.5 bg-green-100 text-green-700 rounded font-medium">Manual</span>
+                  )}
+                </div>
+                <p className="text-sm text-slate-500 font-mono">{selectedRow.confirmationNumber}</p>
               </div>
-              <Button variant="ghost" size="icon" onClick={() => setSelectedBooking(null)} data-testid="button-close-pickup-modal">
+              <Button variant="ghost" size="icon" onClick={() => setSelectedRow(null)} data-testid="button-close-pickup-modal">
                 <X className="w-4 h-4" />
               </Button>
             </div>
@@ -1273,9 +1379,9 @@ function RecyclingTab() {
               <div>
                 <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Customer</p>
                 <div className="space-y-1 text-sm text-slate-700">
-                  <div className="flex items-center gap-2"><User className="w-4 h-4 text-slate-400" />{selectedBooking.fullName}</div>
-                  <div className="flex items-center gap-2"><Mail className="w-4 h-4 text-slate-400" />{selectedBooking.email}</div>
-                  <div className="flex items-center gap-2"><Phone className="w-4 h-4 text-slate-400" />{selectedBooking.phone}</div>
+                  <div className="flex items-center gap-2"><User className="w-4 h-4 text-slate-400" />{selectedRow.fullName}</div>
+                  {selectedRow.email && <div className="flex items-center gap-2"><Mail className="w-4 h-4 text-slate-400" />{selectedRow.email}</div>}
+                  <div className="flex items-center gap-2"><Phone className="w-4 h-4 text-slate-400" />{selectedRow.phone}</div>
                 </div>
               </div>
               <div>
@@ -1283,24 +1389,23 @@ function RecyclingTab() {
                 <div className="flex items-start gap-2 text-sm text-slate-700">
                   <MapPin className="w-4 h-4 text-slate-400 mt-0.5" />
                   <div>
-                    <p>{selectedBooking.address1}</p>
-                    {selectedBooking.address2 && <p>{selectedBooking.address2}</p>}
-                    <p>{selectedBooking.city}, {selectedBooking.state} {selectedBooking.zip}</p>
-                    {selectedBooking.instructions && <p className="text-slate-500 mt-1">Note: {selectedBooking.instructions}</p>}
+                    <p>{selectedRow.address1}</p>
+                    {selectedRow.address2 && <p>{selectedRow.address2}</p>}
+                    <p>{selectedRow.city}, {selectedRow.state} {selectedRow.zip}</p>
                   </div>
                 </div>
               </div>
               <div>
                 <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Schedule</p>
                 <div className="flex items-center gap-4 text-sm text-slate-700">
-                  <span className="flex items-center gap-1"><Calendar className="w-4 h-4 text-slate-400" />{formatDate(selectedBooking.scheduledDate)}</span>
-                  <span className="flex items-center gap-1"><Clock className="w-4 h-4 text-slate-400" />{selectedBooking.scheduledTime}</span>
+                  <span className="flex items-center gap-1"><Calendar className="w-4 h-4 text-slate-400" />{formatDate(selectedRow.scheduledDate)}</span>
+                  <span className="flex items-center gap-1"><Clock className="w-4 h-4 text-slate-400" />{selectedRow.scheduledTime}</span>
                 </div>
               </div>
               <div>
                 <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Items</p>
                 <div className="flex flex-wrap gap-2">
-                  {getPickupItemsList(selectedBooking).map((item, idx) => (
+                  {selectedRow.items.map((item, idx) => (
                     <span key={idx} className="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-100 rounded-md text-sm text-slate-700">
                       <Package className="w-3 h-3" />{item}
                     </span>
@@ -1311,19 +1416,19 @@ function RecyclingTab() {
                 <div>
                   <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Payment</p>
                   <div className="flex items-center gap-2">
-                    <span className="text-lg font-bold text-slate-800">${selectedBooking.amount}.00</span>
-                    <PaymentBadge status={selectedBooking.paymentStatus} />
+                    <span className="text-lg font-bold text-slate-800">${selectedRow.amount.toFixed(2)}</span>
+                    <PaymentBadge status={selectedRow.paymentStatus} />
                   </div>
                 </div>
-                <StatusBadge status={selectedBooking.status} />
+                <StatusBadge status={selectedRow.status} />
               </div>
             </div>
             <div className="p-5 border-t border-slate-200 flex gap-3 flex-wrap">
-              {selectedBooking.status === "upcoming" && (
+              {(selectedRow.status === "upcoming" || selectedRow.status === "scheduled") && (
                 <>
                   <Button
                     className="flex-1 bg-green-600 text-white border-green-600"
-                    onClick={() => handleStatusUpdate(selectedBooking.id, "completed")}
+                    onClick={() => handleStatusUpdate(selectedRow.id, "completed", selectedRow.source)}
                     disabled={updateStatus.isPending}
                     data-testid="button-mark-complete"
                   >
@@ -1333,7 +1438,7 @@ function RecyclingTab() {
                   <Button
                     variant="outline"
                     className="flex-1 text-red-600 border-red-300"
-                    onClick={() => handleStatusUpdate(selectedBooking.id, "cancelled")}
+                    onClick={() => handleStatusUpdate(selectedRow.id, "cancelled", selectedRow.source)}
                     disabled={updateStatus.isPending}
                     data-testid="button-cancel-pickup"
                   >
@@ -1341,7 +1446,7 @@ function RecyclingTab() {
                   </Button>
                 </>
               )}
-              <Button variant="ghost" onClick={() => setSelectedBooking(null)} data-testid="button-close-pickup-detail">Close</Button>
+              <Button variant="ghost" onClick={() => setSelectedRow(null)} data-testid="button-close-pickup-detail">Close</Button>
             </div>
           </Card>
         </div>

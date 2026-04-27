@@ -339,9 +339,9 @@ export default function PickupIntakeModal({ open, onOpenChange, onSuccess }: Pic
                       <SelectValue placeholder="Window" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="anytime">Anytime (9 AM)</SelectItem>
-                      <SelectItem value="morning">Morning (8a–12p)</SelectItem>
-                      <SelectItem value="afternoon">Afternoon (12p–5p)</SelectItem>
+                      <SelectItem value="anytime">Anytime</SelectItem>
+                      <SelectItem value="morning">Morning (9 AM – 12 PM)</SelectItem>
+                      <SelectItem value="afternoon">Afternoon (1 PM – 5 PM)</SelectItem>
                     </SelectContent>
                   </Select>
                 )}
