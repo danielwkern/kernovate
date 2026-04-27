@@ -45,7 +45,9 @@ const formSchema = z.object({
   pickupState: z.string().min(2).default("IL"),
   pickupZip: z.string().regex(/^\d{5}$/, "5-digit ZIP required"),
   scheduledDate: z.string().min(1, "Date required"),
-  scheduledWindow: z.enum(["anytime", "morning", "afternoon"]),
+  scheduledTime: z.enum(["9-10 AM", "10-11 AM", "11 AM-12 PM", "12-1 PM", "1-2 PM", "2-3 PM", "3-4 PM", "4-5 PM"], {
+    required_error: "Time slot required",
+  }),
   pickupNotes: z.string().optional(),
   baseFee: z.coerce.number().min(0, "Must be ≥ 0"),
   distanceFee: z.coerce.number().min(0).default(0),
@@ -78,7 +80,7 @@ const DEFAULT_VALUES: FormValues = {
   pickupState: "IL",
   pickupZip: "",
   scheduledDate: "",
-  scheduledWindow: "anytime",
+  scheduledTime: "9-10 AM",
   pickupNotes: "",
   baseFee: 40,
   distanceFee: 0,
@@ -173,7 +175,7 @@ function PickupCard({ pickup }: { pickup: PickupWithItems }) {
             )}
             <div>
               <p className="text-xs text-muted-foreground uppercase tracking-wide">Window</p>
-              <p className="capitalize">{pickup.scheduledWindow}</p>
+              <p>{pickup.scheduledTime ?? pickup.scheduledWindow}</p>
             </div>
             <div>
               <p className="text-xs text-muted-foreground uppercase tracking-wide">Payment</p>
@@ -293,7 +295,7 @@ export default function PickupsTab() {
         pickupZip: data.pickupZip,
         inServiceArea: IN_SERVICE_AREA_ZIPS.has(data.pickupZip),
         scheduledDate: data.scheduledDate,
-        scheduledWindow: data.scheduledWindow,
+        scheduledTime: data.scheduledTime,
         pickupNotes: data.pickupNotes || null,
         baseFee: String(Number(data.baseFee).toFixed(2)),
         distanceFee: String(Number(data.distanceFee || 0).toFixed(2)),
@@ -564,17 +566,22 @@ export default function PickupsTab() {
                     )}
                   </div>
                   <Controller
-                    name="scheduledWindow"
+                    name="scheduledTime"
                     control={control}
                     render={({ field }) => (
                       <Select value={field.value} onValueChange={field.onChange}>
-                        <SelectTrigger data-testid="select-window">
-                          <SelectValue placeholder="Window" />
+                        <SelectTrigger data-testid="select-time-slot">
+                          <SelectValue placeholder="Time slot" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="anytime">Anytime</SelectItem>
-                          <SelectItem value="morning">Morning (8a–12p)</SelectItem>
-                          <SelectItem value="afternoon">Afternoon (12p–5p)</SelectItem>
+                          <SelectItem value="9-10 AM">9–10 AM</SelectItem>
+                          <SelectItem value="10-11 AM">10–11 AM</SelectItem>
+                          <SelectItem value="11 AM-12 PM">11 AM–12 PM</SelectItem>
+                          <SelectItem value="12-1 PM">12–1 PM</SelectItem>
+                          <SelectItem value="1-2 PM">1–2 PM</SelectItem>
+                          <SelectItem value="2-3 PM">2–3 PM</SelectItem>
+                          <SelectItem value="3-4 PM">3–4 PM</SelectItem>
+                          <SelectItem value="4-5 PM">4–5 PM</SelectItem>
                         </SelectContent>
                       </Select>
                     )}

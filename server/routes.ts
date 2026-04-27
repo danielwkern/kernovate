@@ -1910,9 +1910,10 @@ export async function registerRoutes(
   // ==========================================
   app.get("/api/calendar/unified", isAuthenticated, async (req, res) => {
     try {
-      const [pickups, referrals] = await Promise.all([
+      const [pickups, referrals, adminPickups] = await Promise.all([
         storage.getPickupRequests(),
         storage.getAgencyReferrals(),
+        storage.getPickupsWithItems(),
       ]);
 
       const events = [
@@ -1944,6 +1945,31 @@ export async function registerRoutes(
             details: r,
           };
         }),
+        ...adminPickups
+          .filter(p => p.scheduledTime != null)
+          .map(p => ({
+            id: `admin-pickup-${p.id}`,
+            type: "recycling" as string,
+            title: `Phone Pickup: ${p.customerName}`,
+            date: p.scheduledDate,
+            time: p.scheduledTime as string,
+            status: p.status,
+            address: `${p.pickupAddressLine1}, ${p.pickupCity}, ${p.pickupState} ${p.pickupZip}`,
+            confirmationNumber: null,
+            details: {
+              ...p,
+              fullName: p.customerName,
+              email: p.customerEmail,
+              phone: p.customerPhone,
+              address1: p.pickupAddressLine1,
+              address2: p.pickupAddressLine2,
+              city: p.pickupCity,
+              state: p.pickupState,
+              zip: p.pickupZip,
+              paymentStatus: p.stripePaymentStatus,
+              amount: p.totalAmount,
+            },
+          })),
       ].sort((a, b) => {
         const dateComp = a.date.localeCompare(b.date);
         if (dateComp !== 0) return dateComp;
