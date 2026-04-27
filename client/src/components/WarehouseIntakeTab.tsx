@@ -482,10 +482,9 @@ export default function WarehouseIntakeTab() {
       {/* ── Print stylesheet injected into <head> ────────────────────────── */}
       <style>{`
         @media print {
-          body * { visibility: hidden !important; }
-          #label-print-area,
+          body > * { visibility: hidden !important; }
+          #label-print-area { display: block !important; position: fixed; top: 0; left: 0; width: 4in; background: white; }
           #label-print-area * { visibility: visible !important; }
-          #label-print-area { position: fixed; top: 0; left: 0; }
           @page { size: 4in 6in; margin: 0; }
           .label-page {
             width: 4in;
@@ -493,14 +492,13 @@ export default function WarehouseIntakeTab() {
             display: flex;
             align-items: center;
             justify-content: center;
-            border: 1px solid #ccc;
             box-sizing: border-box;
           }
         }
       `}</style>
 
-      {/* ── Hidden print area ─────────────────────────────────────────────── */}
-      <div id="label-print-area" style={{ display: "none" }}>
+      {/* ── Off-screen print area (NOT display:none — SVGs need layout to render) */}
+      <div id="label-print-area" style={{ position: "fixed", left: "-9999px", top: 0, width: "4in", background: "white" }}>
         {printItems.map(item => <BarcodeLabel key={item.localId} item={item} />)}
       </div>
 
