@@ -1919,7 +1919,8 @@ export async function registerRoutes(
       // Map scheduledWindow → a specific start time the calendar can parse
       function windowToTime(window: string): string {
         if (window === "afternoon") return "1:00 PM";
-        return "9:00 AM"; // morning or anytime
+        if (window === "morning" || window === "anytime") return "9:00 AM";
+        return window; // specific time string like "9:30 AM"
       }
 
       const events = [

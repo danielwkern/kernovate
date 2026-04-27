@@ -1179,10 +1179,12 @@ function RecyclingTab() {
     const manual: UnifiedPickupRow[] = manualPickups.map((p) => {
       const windowLabel =
         p.scheduledWindow === "afternoon"
-          ? "Afternoon (1 PM – 5 PM)"
+          ? "Afternoon (1 PM)"
           : p.scheduledWindow === "morning"
-          ? "Morning (9 AM – 12 PM)"
-          : "Anytime";
+          ? "Morning (9 AM)"
+          : p.scheduledWindow === "anytime"
+          ? "Anytime"
+          : p.scheduledWindow;
       return {
         key: `manual-${p.id}`,
         id: p.id,

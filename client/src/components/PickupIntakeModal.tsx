@@ -25,6 +25,19 @@ const IN_SERVICE_AREA_ZIPS = new Set<string>([
   "61731", "61744", "61748", "61774",
 ]);
 
+const TIME_SLOTS: string[] = (() => {
+  const slots: string[] = [];
+  for (let h = 8; h <= 17; h++) {
+    for (const m of [0, 30]) {
+      if (h === 17 && m === 30) break;
+      const hour = h > 12 ? h - 12 : h;
+      const period = h >= 12 ? "PM" : "AM";
+      slots.push(`${hour}:${m === 0 ? "00" : "30"} ${period}`);
+    }
+  }
+  return slots;
+})();
+
 const formSchema = z.object({
   source: z.enum(["phone", "soft_block_form", "walk_in", "referral"]),
   customerName: z.string().min(1, "Name required"),
@@ -36,7 +49,7 @@ const formSchema = z.object({
   pickupState: z.string().min(2).default("IL"),
   pickupZip: z.string().regex(/^\d{5}$/, "5-digit ZIP required"),
   scheduledDate: z.string().min(1, "Date required"),
-  scheduledWindow: z.enum(["anytime", "morning", "afternoon"]),
+  scheduledWindow: z.string().min(1, "Select a pickup time"),
   pickupNotes: z.string().optional(),
   baseFee: z.coerce.number().min(0, "Must be ≥ 0"),
   distanceFee: z.coerce.number().min(0).default(0),
@@ -69,7 +82,7 @@ const DEFAULT_VALUES: FormValues = {
   pickupState: "IL",
   pickupZip: "",
   scheduledDate: "",
-  scheduledWindow: "anytime",
+  scheduledWindow: "",
   pickupNotes: "",
   baseFee: 40,
   distanceFee: 0,
@@ -338,10 +351,10 @@ export default function PickupIntakeModal({ open, onOpenChange, onSuccess }: Pic
                     <SelectTrigger data-testid="select-modal-window">
                       <SelectValue placeholder="Window" />
                     </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="anytime">Anytime</SelectItem>
-                      <SelectItem value="morning">Morning (9 AM – 12 PM)</SelectItem>
-                      <SelectItem value="afternoon">Afternoon (1 PM – 5 PM)</SelectItem>
+                    <SelectContent className="max-h-60 overflow-y-auto">
+                      {TIME_SLOTS.map((t) => (
+                        <SelectItem key={t} value={t}>{t}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 )}
