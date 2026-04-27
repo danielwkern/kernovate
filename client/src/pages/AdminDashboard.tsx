@@ -62,7 +62,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import type { PickupRequest, AgencyReferral, InventoryItem, BlockedSlot, WarehouseIntake, NewsItem, Pickup, PickupItem } from "@shared/schema";
 import WarehouseIntakeTab from "@/components/WarehouseIntakeTab";
-import PickupsTab from "@/components/PickupsTab";
+
 import PickupIntakeModal from "@/components/PickupIntakeModal";
 import FinancialStats from "@/components/FinancialStats";
 import BillingManager from "@/pages/BillingManager";
@@ -78,7 +78,7 @@ interface ImpactStats {
   totalIntakes: number;
 }
 
-type TabKey = "calendar" | "recycling" | "referrals" | "pickups" | "warehouse" | "billing" | "news";
+type TabKey = "calendar" | "recycling" | "referrals" | "warehouse" | "billing" | "news";
 
 interface CalendarEvent {
   id: string;
@@ -1120,6 +1120,20 @@ function CalendarTab() {
   );
 }
 
+const MANUAL_SOURCE_LABELS: Record<string, string> = {
+  phone: "Phone Call",
+  soft_block_form: "Soft-Block Form",
+  walk_in: "Walk-In",
+  referral: "Referral",
+};
+const MANUAL_STATUS_LABELS: Record<string, string> = {
+  scheduled: "Scheduled",
+  in_progress: "In Progress",
+  completed: "Completed",
+  cancelled: "Cancelled",
+  no_show: "No Show",
+};
+
 type UnifiedPickupRow = {
   key: string;
   id: number;
@@ -1139,6 +1153,9 @@ type UnifiedPickupRow = {
   status: string;
   paymentStatus: string;
   amount: number;
+  pickupSource?: string;
+  pickupNotes?: string;
+  internalNotes?: string;
 };
 
 function RecyclingTab() {
@@ -1206,6 +1223,9 @@ function RecyclingTab() {
         status: p.status,
         paymentStatus: p.paymentMethod === "waived" ? "waived" : "pending",
         amount: parseFloat(p.totalAmount ?? "0"),
+        pickupSource: p.source,
+        pickupNotes: p.pickupNotes ?? undefined,
+        internalNotes: p.internalNotes ?? undefined,
       };
     });
 
@@ -1424,29 +1444,62 @@ function RecyclingTab() {
                 </div>
                 <StatusBadge status={selectedRow.status} />
               </div>
+              {selectedRow.source === "manual" && selectedRow.pickupSource && (
+                <div>
+                  <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Source</p>
+                  <p className="text-sm text-slate-700">{MANUAL_SOURCE_LABELS[selectedRow.pickupSource] ?? selectedRow.pickupSource}</p>
+                </div>
+              )}
+              {selectedRow.pickupNotes && (
+                <div>
+                  <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Pickup Notes</p>
+                  <p className="text-sm text-slate-700">{selectedRow.pickupNotes}</p>
+                </div>
+              )}
+              {selectedRow.internalNotes && (
+                <div>
+                  <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Internal Notes</p>
+                  <p className="text-sm text-slate-600 italic">{selectedRow.internalNotes}</p>
+                </div>
+              )}
             </div>
-            <div className="p-5 border-t border-slate-200 flex gap-3 flex-wrap">
-              {(selectedRow.status === "upcoming" || selectedRow.status === "scheduled") && (
-                <>
+            <div className="p-5 border-t border-slate-200 flex gap-2 flex-wrap">
+              {selectedRow.source === "manual" ? (
+                Object.entries(MANUAL_STATUS_LABELS).map(([s, label]) => (
                   <Button
-                    className="flex-1 bg-green-600 text-white border-green-600"
-                    onClick={() => handleStatusUpdate(selectedRow.id, "completed", selectedRow.source)}
-                    disabled={updateStatus.isPending}
-                    data-testid="button-mark-complete"
+                    key={s}
+                    size="sm"
+                    variant={selectedRow.status === s ? "default" : "outline"}
+                    disabled={updateStatus.isPending || selectedRow.status === s}
+                    onClick={() => handleStatusUpdate(selectedRow.id, s as any, "manual")}
+                    data-testid={`button-status-${s}-${selectedRow.id}`}
                   >
-                    {updateStatus.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle className="w-4 h-4 mr-2" />}
-                    Mark Complete
+                    {label}
                   </Button>
-                  <Button
-                    variant="outline"
-                    className="flex-1 text-red-600 border-red-300"
-                    onClick={() => handleStatusUpdate(selectedRow.id, "cancelled", selectedRow.source)}
-                    disabled={updateStatus.isPending}
-                    data-testid="button-cancel-pickup"
-                  >
-                    <XCircle className="w-4 h-4 mr-2" />Cancel
-                  </Button>
-                </>
+                ))
+              ) : (
+                (selectedRow.status === "upcoming" || selectedRow.status === "scheduled") && (
+                  <>
+                    <Button
+                      className="flex-1 bg-green-600 text-white border-green-600"
+                      onClick={() => handleStatusUpdate(selectedRow.id, "completed", selectedRow.source)}
+                      disabled={updateStatus.isPending}
+                      data-testid="button-mark-complete"
+                    >
+                      {updateStatus.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle className="w-4 h-4 mr-2" />}
+                      Mark Complete
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="flex-1 text-red-600 border-red-300"
+                      onClick={() => handleStatusUpdate(selectedRow.id, "cancelled", selectedRow.source)}
+                      disabled={updateStatus.isPending}
+                      data-testid="button-cancel-pickup"
+                    >
+                      <XCircle className="w-4 h-4 mr-2" />Cancel
+                    </Button>
+                  </>
+                )
               )}
               <Button variant="ghost" onClick={() => setSelectedRow(null)} data-testid="button-close-pickup-detail">Close</Button>
             </div>
@@ -2539,7 +2592,6 @@ const tabs: { key: TabKey; label: string; icon: typeof Calendar }[] = [
   { key: "calendar", label: "Calendar", icon: CalendarDays },
   { key: "recycling", label: "Recycling", icon: Recycle },
   { key: "referrals", label: "Referrals", icon: Building2 },
-  { key: "pickups", label: "Pickups", icon: Truck },
   { key: "warehouse", label: "Warehouse", icon: Warehouse },
   { key: "billing", label: "Billing", icon: Receipt },
   { key: "news", label: "News", icon: Newspaper },
@@ -2643,7 +2695,6 @@ export default function AdminDashboard() {
             {activeTab === "calendar" && <CalendarTab />}
             {activeTab === "recycling" && <RecyclingTab />}
             {activeTab === "referrals" && <ReferralsTab />}
-            {activeTab === "pickups" && <PickupsTab />}
             {activeTab === "news" && <NewsTab />}
             {activeTab === "warehouse" && (
               <div className="space-y-8">
