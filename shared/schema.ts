@@ -387,7 +387,6 @@ export const pickups = pgTable("pickups", {
   distanceMiles: numeric("distance_miles", { precision: 6, scale: 2 }),
 
   scheduledDate: date("scheduled_date").notNull(),
-  scheduledTime: text("scheduled_time"),
   scheduledWindow: pickupWindowEnum("scheduled_window").default("anytime").notNull(),
   pickupNotes: text("pickup_notes"),
 
