@@ -439,7 +439,8 @@ export default function WarehouseIntakeTab() {
   const totalWeightAll = intakes.reduce((s, i) => s + (i.totalWeight || 0), 0);
   const totalItemsAll = intakes.reduce((s, i) =>
     s + i.mattressTwin + i.mattressFull + i.mattressQueen + i.mattressKing
-    + i.boxspringTwin + i.boxspringFull + i.boxspringQueen + i.boxspringKing, 0);
+    + i.boxspringTwin + i.boxspringFull + i.boxspringQueen + i.boxspringKing
+    + (i.appliance ?? 0) + (i.grill ?? 0) + (i.custom ?? 0), 0);
 
   const sessionWeight = sessionItems.reduce((s, i) => s + i.weight, 0);
   const sessionBeds = sessionItems.filter(i => i.dest === "beds").length;
@@ -451,7 +452,8 @@ export default function WarehouseIntakeTab() {
       const key = intake.source === "other" ? (intake.customSource || "Other") : getSourceLabel(intake.source, warehouseSources);
       if (!map[key]) map[key] = { count: 0, weight: 0 };
       map[key].count += intake.mattressTwin + intake.mattressFull + intake.mattressQueen + intake.mattressKing
-        + intake.boxspringTwin + intake.boxspringFull + intake.boxspringQueen + intake.boxspringKing;
+        + intake.boxspringTwin + intake.boxspringFull + intake.boxspringQueen + intake.boxspringKing
+        + (intake.appliance ?? 0) + (intake.grill ?? 0) + (intake.custom ?? 0);
       map[key].weight += intake.totalWeight || 0;
     }
     return Object.entries(map).sort((a, b) => b[1].count - a[1].count);
@@ -894,7 +896,8 @@ export default function WarehouseIntakeTab() {
             <tbody className="divide-y divide-slate-100">
               {intakes.map((intake) => {
                 const items = intake.mattressTwin + intake.mattressFull + intake.mattressQueen + intake.mattressKing
-                  + intake.boxspringTwin + intake.boxspringFull + intake.boxspringQueen + intake.boxspringKing;
+                  + intake.boxspringTwin + intake.boxspringFull + intake.boxspringQueen + intake.boxspringKing
+                  + (intake.appliance ?? 0) + (intake.grill ?? 0) + (intake.custom ?? 0);
                 const displaySource = intake.source === "other" ? (intake.customSource || "Other") : getSourceLabel(intake.source, warehouseSources);
                 return (
                   <tr key={intake.id} className="hover:bg-slate-50 transition-colors" data-testid={`row-intake-${intake.intakeNumber}`}>
