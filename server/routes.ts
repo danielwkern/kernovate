@@ -1453,7 +1453,7 @@ export async function registerRoutes(
   // POST /api/billing/vendors/wm/invoice — create a Stripe invoice for WM and return a PDF
   app.post("/api/billing/vendors/wm/invoice", isAuthenticated, async (req, res) => {
     try {
-      const { billingEmail, invoiceDate, batchIds } = req.body;
+      const { billingEmail, invoiceDate, batchIds, serviceDate, contactName, contactTitle, contactPhone, loadId, carrier, origin } = req.body;
       if (!billingEmail) {
         return res.status(400).json({ message: "billingEmail is required" });
       }
@@ -1480,12 +1480,18 @@ export async function registerRoutes(
       const bol = bolNumbers.length > 0 ? bolNumbers.join(", ") : null;
 
       const breakdown = { twin: 0, full: 0, queen: 0, king: 0 };
+      let totalMattresses = 0, totalBoxSprings = 0, totalAppliances = 0, totalGrills = 0, totalCustom = 0;
       let totalPieces = 0;
       for (const intake of sourceIntakes) {
         breakdown.twin += (intake.mattressTwin || 0) + (intake.boxspringTwin || 0);
         breakdown.full += (intake.mattressFull || 0) + (intake.boxspringFull || 0);
         breakdown.queen += (intake.mattressQueen || 0) + (intake.boxspringQueen || 0);
         breakdown.king += (intake.mattressKing || 0) + (intake.boxspringKing || 0);
+        totalMattresses += (intake.mattressTwin || 0) + (intake.mattressFull || 0) + (intake.mattressQueen || 0) + (intake.mattressKing || 0);
+        totalBoxSprings += (intake.boxspringTwin || 0) + (intake.boxspringFull || 0) + (intake.boxspringQueen || 0) + (intake.boxspringKing || 0);
+        totalAppliances += (intake.appliance || 0);
+        totalGrills += (intake.grill || 0);
+        totalCustom += (intake.custom || 0);
         totalPieces +=
           (intake.mattressTwin || 0) + (intake.mattressFull || 0) + (intake.mattressQueen || 0) + (intake.mattressKing || 0) +
           (intake.boxspringTwin || 0) + (intake.boxspringFull || 0) + (intake.boxspringQueen || 0) + (intake.boxspringKing || 0) +
@@ -1496,6 +1502,15 @@ export async function registerRoutes(
       if (totalPieces === 0) {
         return res.status(400).json({ message: "Selected batches contain no items" });
       }
+
+      // Build human-readable item breakdown for the line item description
+      const breakdownParts: string[] = [];
+      if (totalMattresses > 0) breakdownParts.push(`${totalMattresses} mattress${totalMattresses !== 1 ? "es" : ""}`);
+      if (totalBoxSprings > 0) breakdownParts.push(`${totalBoxSprings} box spring${totalBoxSprings !== 1 ? "s" : ""}`);
+      if (totalAppliances > 0) breakdownParts.push(`${totalAppliances} appliance${totalAppliances !== 1 ? "s" : ""}`);
+      if (totalGrills > 0) breakdownParts.push(`${totalGrills} grill${totalGrills !== 1 ? "s" : ""}`);
+      if (totalCustom > 0) breakdownParts.push(`${totalCustom} other item${totalCustom !== 1 ? "s" : ""}`);
+      const breakdownDesc = breakdownParts.join(" + ");
 
       const stripe = await getUncachableStripeClient();
       const existingCustomers = await stripe.customers.list({ email: billingEmail, limit: 1 });
@@ -1518,10 +1533,13 @@ export async function registerRoutes(
         metadata: { vendor: "wm", invoiceDate: invoiceDate || "", bol: bol || "" },
       });
 
+      const lineDesc = carrier
+        ? `Mattress & Appliance Recycling — ${carrier} Load Intake`
+        : "Mattress & Appliance Recycling — Load Intake";
       await stripe.invoiceItems.create({
         customer: customer.id,
         invoice: invoice.id,
-        description: `Total Pieces Recycled — ${totalPieces} units @ ${rateDisplay}/unit`,
+        description: `${lineDesc} (${breakdownDesc})`,
         amount: totalAmount,
         currency: "usd",
       });
@@ -1541,10 +1559,22 @@ export async function registerRoutes(
         batchIds: sourceIntakes.map(i => i.id),
       });
 
-      const invoiceNumber = `WM-${new Date().getFullYear()}-${String(vendorInvoice.id).padStart(4, "0")}`;
-      const invoiceDateDisplay = invoiceDate
-        ? new Date(invoiceDate + "T00:00:00").toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
-        : new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+      const invoiceNumber = `INV-${new Date().getFullYear()}-${String(vendorInvoice.id).padStart(4, "0")}`;
+      const fmt = (dateStr: string | undefined | null, fallbackNow = true) => {
+        if (dateStr) {
+          const d = new Date(dateStr + "T00:00:00");
+          return d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+        }
+        return fallbackNow ? new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }) : null;
+      };
+      const invoiceDateDisplay = fmt(invoiceDate);
+      const serviceDateDisplay = fmt(serviceDate, false);
+      const dueDate = invoiceDate
+        ? new Date(invoiceDate + "T00:00:00")
+        : new Date();
+      dueDate.setDate(dueDate.getDate() + 30);
+      const dueDateDisplay = dueDate.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+
       const totalDollars = totalAmount / 100;
       const paymentUrl = finalizedInvoice.hosted_invoice_url ?? "";
 
@@ -1557,115 +1587,199 @@ export async function registerRoutes(
       // Generate QR code as PNG buffer
       let qrBuffer: Buffer | null = null;
       if (paymentUrl) {
-        qrBuffer = await QRCode.toBuffer(paymentUrl, { type: "png", width: 120, margin: 1 });
+        qrBuffer = await QRCode.toBuffer(paymentUrl, { type: "png", width: 100, margin: 1 });
       }
 
-      const doc = new PDFDocument({ margin: 50 });
+      const doc = new PDFDocument({ margin: 50, size: "letter" });
       const chunks: Buffer[] = [];
       doc.on("data", (chunk: Buffer) => chunks.push(chunk));
       doc.on("end", () => {
         const pdfBuffer = Buffer.concat(chunks);
         res.setHeader("Content-Type", "application/pdf");
-        res.setHeader("Content-Disposition", `attachment; filename="wm-invoice-${invoiceNumber}.pdf"`);
+        res.setHeader("Content-Disposition", `attachment; filename="kernovate-invoice-${invoiceNumber}.pdf"`);
         res.setHeader("Content-Length", pdfBuffer.length);
         res.status(200).send(pdfBuffer);
       });
 
-      // ── Header: logo top-left, INVOICE block top-right ──────────────────
-      const headerTop = 50;
-      doc.image(logoPath, 50, headerTop, { width: 150 });
+      // ── Layout constants ─────────────────────────────────────────────────
+      const ML = 50;          // margin left
+      const MR = 545;         // margin right (595 - 50)
+      const CW = 495;         // content width
+      const RCX = 340;        // right column X for header meta block
+      const RCW = MR - RCX;   // right column width
 
-      const invoiceBlockX = 350;
-      doc.fontSize(22).font("Helvetica-Bold").fillColor("#1B2A4A")
-        .text("INVOICE", invoiceBlockX, headerTop, { width: 195, align: "right" });
-      doc.fontSize(10).font("Helvetica").fillColor("black");
-      doc.text(`Invoice #: ${invoiceNumber}`, invoiceBlockX, doc.y, { width: 195, align: "right" });
-      doc.text(`Date: ${invoiceDateDisplay}`, invoiceBlockX, doc.y, { width: 195, align: "right" });
-      doc.text(`Payment Terms: Net 30`, invoiceBlockX, doc.y, { width: 195, align: "right" });
-      if (bol) {
-        doc.text(`BOL #: ${bol}`, invoiceBlockX, doc.y, { width: 195, align: "right" });
+      // ── HEADER: logo + branding left, INVOICE block right ────────────────
+      const hTop = 50;
+      doc.image(logoPath, ML, hTop, { width: 130 });
+
+      // "INVOICE" large
+      doc.fontSize(24).font("Helvetica-Bold").fillColor("#1B2A4A")
+        .text("INVOICE", RCX, hTop, { width: RCW, align: "right" });
+
+      // Invoice meta (right-aligned)
+      doc.fontSize(9.5).font("Helvetica").fillColor("#333333");
+      const metaY = hTop + 32;
+      doc.text(`Invoice #: ${invoiceNumber}`, RCX, metaY, { width: RCW, align: "right" });
+      doc.text(`Invoice Date: ${invoiceDateDisplay}`, RCX, doc.y, { width: RCW, align: "right" });
+      if (serviceDateDisplay) {
+        doc.text(`Service Date: ${serviceDateDisplay}`, RCX, doc.y, { width: RCW, align: "right" });
       }
+      doc.text(`Due Date: ${dueDateDisplay}`, RCX, doc.y, { width: RCW, align: "right" });
 
-      // Move below the header section (logo is ~60px tall at 150px wide)
-      doc.y = headerTop + 80;
-      doc.moveDown(0.5);
+      // Company branding below logo (left side)
+      doc.y = hTop + 95;
+      doc.fontSize(13).font("Helvetica-Bold").fillColor("#1B2A4A").text("Kernovate Inc.", ML, doc.y);
+      doc.fontSize(9.5).font("Helvetica").fillColor("#444444")
+        .text("Mattress Recycling & BEDS Program", ML, doc.y);
+      doc.text("107 Caroline St, Bloomington, IL 61701", ML, doc.y);
+      doc.text("info@kernovate.com  |  kernovate.com", ML, doc.y);
+      doc.text("EIN: 41-2681068", ML, doc.y);
 
-      doc.fontSize(14).font("Helvetica-Bold").fillColor("#1B2A4A").text("Kernovate Inc");
-      doc.fontSize(10).font("Helvetica").fillColor("black").text("107 Caroline St");
-      doc.text("Bloomington, IL 61701");
-      doc.text("309-846-1070");
-      doc.text("daniel.kern@kernovate.com");
-      doc.text("EIN: 41-2681068");
+      // ── DIVIDER ──────────────────────────────────────────────────────────
+      const divY1 = doc.y + 10;
+      doc.moveTo(ML, divY1).lineTo(MR, divY1).lineWidth(0.75).strokeColor("#CCCCCC").stroke();
+      doc.lineWidth(1).strokeColor("black");
 
-      doc.moveDown(1);
-      doc.fontSize(11).font("Helvetica-Bold").text("Bill To:");
-      doc.fontSize(10).font("Helvetica").text("WM Recycle America");
-      doc.text("Ashley Clarac");
-      doc.text("aclarac@wm.com");
+      // ── BILL TO / LOAD REFERENCE two-column block ─────────────────────────
+      const billToX = ML;
+      const loadRefX = 310;
+      const twoColTop = divY1 + 14;
 
-      doc.moveDown(1.5);
-      const tableTop = doc.y;
-      const col1 = 50;
-      const col2 = 320;
-      const col3 = 430;
+      doc.fontSize(8.5).font("Helvetica-Bold").fillColor("#888888")
+        .text("BILL TO", billToX, twoColTop)
+        .text("LOAD REFERENCE", loadRefX, twoColTop);
 
-      doc.fontSize(10).font("Helvetica-Bold").fillColor("black");
-      doc.text("Description", col1, tableTop);
-      doc.text("Qty", col2, tableTop, { width: 80, align: "right" });
-      doc.text("Amount", col3, tableTop, { width: 100, align: "right" });
+      const billToBodyY = twoColTop + 13;
+      doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A");
 
-      doc.moveTo(50, doc.y + 4).lineTo(545, doc.y + 4).stroke();
-      doc.moveDown(0.5);
+      // Bill To — left
+      if (contactName) doc.text(contactName, billToX, billToBodyY);
+      if (contactTitle) doc.text(contactTitle, billToX, doc.y, { width: 240 });
+      doc.text("Waste Management Recycle America", billToX, contactName || contactTitle ? doc.y : billToBodyY, { width: 240 });
+      doc.text(billingEmail, billToX, doc.y);
+      if (contactPhone) doc.text(contactPhone, billToX, doc.y);
 
-      const rowY = doc.y;
-      doc.font("Helvetica").fontSize(10);
-      doc.text(`Total Pieces Recycled`, col1, rowY, { width: 260 });
-      doc.text(`${totalPieces} units @ ${rateDisplay}/unit`, col2, rowY, { width: 110, align: "right" });
-      doc.text(`$${totalDollars.toFixed(2)}`, col3, rowY, { width: 100, align: "right" });
-
-      doc.moveDown(2);
-      doc.moveTo(50, doc.y).lineTo(545, doc.y).stroke();
-      doc.moveDown(0.5);
-
-      doc.font("Helvetica-Bold").fontSize(12).text(`Total Amount Due: $${totalDollars.toFixed(2)}`, { align: "right" });
-
-      doc.moveDown(2);
-
-      // ── Pay Online button + QR code ──────────────────────────────────────
-      if (paymentUrl) {
-        // Green rounded-rectangle button
-        const btnX = 50;
-        const btnY = doc.y;
-        const btnW = 200;
-        const btnH = 32;
-        doc.save()
-          .roundedRect(btnX, btnY, btnW, btnH, 6)
-          .fillColor("#16a34a")
-          .fill()
-          .restore();
-        doc.font("Helvetica-Bold").fontSize(11).fillColor("white")
-          .text("Pay Invoice Online", btnX, btnY + 9, { width: btnW, align: "center", link: paymentUrl });
-        doc.fillColor("black");
-
-        // QR code to the right of the button
-        if (qrBuffer) {
-          doc.image(qrBuffer, btnX + btnW + 20, btnY - 4, { width: 120, height: 120 });
+      // Load Reference — right (absolute Y so it aligns with bill-to top)
+      doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A");
+      let lrY = billToBodyY;
+      if (loadId) { doc.text(`Load ID: ${loadId}`, loadRefX, lrY, { width: 230 }); lrY = doc.y; }
+      if (carrier) { doc.text(`Carrier: ${carrier}`, loadRefX, lrY, { width: 230 }); lrY = doc.y; }
+      if (origin) {
+        const originLines = origin.trim().split("\n");
+        doc.text(`Origin: ${originLines[0]}`, loadRefX, lrY, { width: 230 });
+        for (let i = 1; i < originLines.length; i++) {
+          doc.text(originLines[i], loadRefX, doc.y, { width: 230 });
         }
-
-        // Advance past button/QR
-        doc.y = btnY + (qrBuffer ? 128 : btnH + 10);
-      } else {
-        doc.font("Helvetica").fontSize(10).fillColor("black").text("Payment link not available.");
       }
 
-      // ── Footer ───────────────────────────────────────────────────────────
-      doc.moveDown(1.5);
-      doc.fontSize(9).font("Helvetica").fillColor("#555555")
+      // ── DIVIDER ──────────────────────────────────────────────────────────
+      const divY2 = doc.y + 14;
+      doc.moveTo(ML, divY2).lineTo(MR, divY2).lineWidth(0.75).strokeColor("#CCCCCC").stroke();
+      doc.lineWidth(1).strokeColor("black");
+
+      // ── LINE ITEMS TABLE ──────────────────────────────────────────────────
+      const tblTop = divY2 + 12;
+      const cDesc = ML;
+      const cQty = 320;
+      const cUnit = 400;
+      const cAmt = 470;
+      const cQtyW = cUnit - cQty;
+      const cUnitW = cAmt - cUnit;
+      const cAmtW = MR - cAmt;
+
+      // Table header
+      doc.fontSize(8.5).font("Helvetica-Bold").fillColor("#888888");
+      doc.text("DESCRIPTION", cDesc, tblTop, { width: cQty - cDesc - 4 });
+      doc.text("QTY", cQty, tblTop, { width: cQtyW, align: "right" });
+      doc.text("UNIT PRICE", cUnit, tblTop, { width: cUnitW, align: "right" });
+      doc.text("AMOUNT", cAmt, tblTop, { width: cAmtW, align: "right" });
+
+      const tblHeaderBottom = tblTop + 11;
+      doc.moveTo(ML, tblHeaderBottom).lineTo(MR, tblHeaderBottom).lineWidth(0.75).strokeColor("#CCCCCC").stroke();
+      doc.lineWidth(1).strokeColor("black");
+
+      // Line item row
+      const rowTop = tblHeaderBottom + 10;
+      doc.fontSize(10).font("Helvetica-Bold").fillColor("#1A1A1A");
+      doc.text(lineDesc, cDesc, rowTop, { width: cQty - cDesc - 10 });
+
+      const rowSubY = doc.y + 2;
+      doc.fontSize(9).font("Helvetica").fillColor("#555555");
+      doc.text(`${breakdownDesc} received at Kernovate facility`, cDesc, rowSubY, { width: cQty - cDesc - 10 });
+
+      // Qty / unit price / amount aligned to the bold title row
+      doc.fontSize(10).font("Helvetica").fillColor("#1A1A1A");
+      doc.text(`${totalPieces}`, cQty, rowTop, { width: cQtyW, align: "right" });
+      doc.text(rateDisplay, cUnit, rowTop, { width: cUnitW, align: "right" });
+      doc.text(`$${totalDollars.toFixed(2)}`, cAmt, rowTop, { width: cAmtW, align: "right" });
+
+      // ── TOTALS ────────────────────────────────────────────────────────────
+      const totalsY = doc.y + 18;
+      doc.moveTo(ML, totalsY).lineTo(MR, totalsY).lineWidth(0.75).strokeColor("#CCCCCC").stroke();
+      doc.lineWidth(1).strokeColor("black");
+
+      const totLabelX = 380;
+      const totValX = cAmt;
+      let tY = totalsY + 10;
+      doc.fontSize(9.5).font("Helvetica").fillColor("#333333");
+      doc.text("Subtotal:", totLabelX, tY, { width: totValX - totLabelX - 6, align: "right" });
+      doc.text(`$${totalDollars.toFixed(2)}`, totValX, tY, { width: cAmtW, align: "right" });
+
+      tY = doc.y + 4;
+      doc.text("Tax:", totLabelX, tY, { width: totValX - totLabelX - 6, align: "right" });
+      doc.text("$0.00", totValX, tY, { width: cAmtW, align: "right" });
+
+      tY = doc.y + 8;
+      doc.moveTo(ML, tY).lineTo(MR, tY).lineWidth(1).strokeColor("#333333").stroke();
+      tY += 8;
+      doc.fontSize(12).font("Helvetica-Bold").fillColor("#1B2A4A");
+      doc.text("TOTAL DUE:", totLabelX, tY, { width: totValX - totLabelX - 6, align: "right" });
+      doc.text(`$${totalDollars.toFixed(2)}`, totValX, tY, { width: cAmtW, align: "right" });
+
+      // ── PAY ONLINE BUTTON + QR ────────────────────────────────────────────
+      if (paymentUrl) {
+        const btnY = doc.y + 22;
+        const btnX = ML;
+        const btnW = 180;
+        const btnH = 28;
+        doc.save().roundedRect(btnX, btnY, btnW, btnH, 5).fillColor("#16a34a").fill().restore();
+        doc.font("Helvetica-Bold").fontSize(10.5).fillColor("white")
+          .text("Pay Invoice Online", btnX, btnY + 8, { width: btnW, align: "center", link: paymentUrl });
+        doc.fillColor("black");
+        if (qrBuffer) {
+          doc.image(qrBuffer, btnX + btnW + 16, btnY - 4, { width: 90, height: 90 });
+        }
+        doc.y = btnY + (qrBuffer ? 96 : btnH + 10);
+      }
+
+      // ── FOOTER: two-column REMIT PAYMENT | QUESTIONS ─────────────────────
+      const footerDivY = doc.y + 18;
+      doc.moveTo(ML, footerDivY).lineTo(MR, footerDivY).lineWidth(0.75).strokeColor("#CCCCCC").stroke();
+      doc.lineWidth(1).strokeColor("black");
+
+      const footY = footerDivY + 12;
+      const footColW = 220;
+      doc.fontSize(8.5).font("Helvetica-Bold").fillColor("#888888");
+      doc.text("REMIT PAYMENT TO", ML, footY);
+      doc.text("QUESTIONS?", ML + footColW + 20, footY);
+
+      const footBodyY = footY + 13;
+      doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A");
+      doc.text("Kernovate Inc.", ML, footBodyY);
+      doc.text("Make checks payable to Kernovate Inc.", ML, doc.y, { width: footColW });
+
+      doc.text("info@kernovate.com", ML + footColW + 20, footBodyY);
+      doc.text("kernovate.com", ML + footColW + 20, doc.y);
+
+      // ── BOTTOM LEGAL LINE ─────────────────────────────────────────────────
+      const legalY = doc.y + 18;
+      doc.moveTo(ML, legalY).lineTo(MR, legalY).lineWidth(0.75).strokeColor("#CCCCCC").stroke();
+      doc.fontSize(8).font("Helvetica").fillColor("#777777")
         .text(
-          "Payment accepted by card, ACH bank transfer, or check payable to Kernovate Inc. Mail checks to: 107 Caroline St, Bloomington, IL 61701",
-          50,
-          doc.y,
-          { align: "center", width: 495 }
+          "Kernovate Inc. is a 501(c)(3) nonprofit organization. EIN: 41-2681068  |  Mattress Recycling & BEDS Program  |  Bloomington, IL",
+          ML,
+          legalY + 8,
+          { width: CW, align: "center" }
         );
 
       doc.end();

@@ -510,6 +510,13 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
   const { toast } = useToast();
   const [billingEmail, setBillingEmail] = useState("");
   const [invoiceDate, setInvoiceDate] = useState("");
+  const [serviceDate, setServiceDate] = useState("");
+  const [contactName, setContactName] = useState("");
+  const [contactTitle, setContactTitle] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+  const [loadId, setLoadId] = useState("");
+  const [carrier, setCarrier] = useState("");
+  const [origin, setOrigin] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
 
   const { data: batches = [], isLoading: batchesLoading } = useQuery<BatchRow[]>({
@@ -560,6 +567,13 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
       const res = await apiRequest("POST", `/api/billing/vendors/${source.name}/invoice`, {
         billingEmail,
         invoiceDate: invoiceDate || undefined,
+        serviceDate: serviceDate || undefined,
+        contactName: contactName || undefined,
+        contactTitle: contactTitle || undefined,
+        contactPhone: contactPhone || undefined,
+        loadId: loadId || undefined,
+        carrier: carrier || undefined,
+        origin: origin || undefined,
         batchIds: Array.from(selectedIds),
       });
       if (!res.ok) {
@@ -592,6 +606,13 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
       queryClient.invalidateQueries({ queryKey: ["/api/billing/vendors/batches", source.name] });
       setBillingEmail("");
       setInvoiceDate("");
+      setServiceDate("");
+      setContactName("");
+      setContactTitle("");
+      setContactPhone("");
+      setLoadId("");
+      setCarrier("");
+      setOrigin("");
       setSelectedIds(new Set());
     },
     onError: (err: Error) => {
@@ -723,28 +744,117 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
           <FileText className="w-4 h-4 text-[#FF6B35]" />
           Generate {source.label} Invoice
         </h3>
-        <form onSubmit={handleGenerate} className="space-y-4" data-testid={`form-generate-${source.name}-invoice`}>
-          <div className="space-y-1.5">
-            <Label className="text-white/70 text-sm">Billing Email *</Label>
-            <Input
-              type="email"
-              value={billingEmail}
-              onChange={e => setBillingEmail(e.target.value)}
-              placeholder="billing@vendor.com"
-              className="bg-slate-700 border-white/10 text-white placeholder:text-white/30"
-              data-testid={`input-${source.name}-billing-email`}
-            />
+        <form onSubmit={handleGenerate} className="space-y-5" data-testid={`form-generate-${source.name}-invoice`}>
+
+          {/* Billing basics */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <Label className="text-white/70 text-sm">Billing Email *</Label>
+              <Input
+                type="email"
+                value={billingEmail}
+                onChange={e => setBillingEmail(e.target.value)}
+                placeholder="billing@vendor.com"
+                className="bg-slate-700 border-white/10 text-white placeholder:text-white/30"
+                data-testid={`input-${source.name}-billing-email`}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-white/70 text-sm">Invoice Date</Label>
+              <Input
+                type="date"
+                value={invoiceDate}
+                onChange={e => setInvoiceDate(e.target.value)}
+                className="bg-slate-700 border-white/10 text-white"
+                data-testid={`input-${source.name}-invoice-date`}
+              />
+            </div>
           </div>
-          <div className="space-y-1.5">
-            <Label className="text-white/70 text-sm">Invoice Date (optional)</Label>
-            <Input
-              type="date"
-              value={invoiceDate}
-              onChange={e => setInvoiceDate(e.target.value)}
-              className="bg-slate-700 border-white/10 text-white"
-              data-testid={`input-${source.name}-invoice-date`}
-            />
-          </div>
+
+          {/* WM-specific fields */}
+          {source.name === "wm" && (
+            <div className="space-y-4 border-t border-white/5 pt-4">
+              <p className="text-white/50 text-xs uppercase tracking-wider">Bill To</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-white/70 text-sm">Service Date</Label>
+                  <Input
+                    type="date"
+                    value={serviceDate}
+                    onChange={e => setServiceDate(e.target.value)}
+                    className="bg-slate-700 border-white/10 text-white"
+                    data-testid="input-wm-service-date"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-white/70 text-sm">Contact Name</Label>
+                  <Input
+                    value={contactName}
+                    onChange={e => setContactName(e.target.value)}
+                    placeholder="Ashley Clarac"
+                    className="bg-slate-700 border-white/10 text-white placeholder:text-white/30"
+                    data-testid="input-wm-contact-name"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-white/70 text-sm">Contact Title</Label>
+                  <Input
+                    value={contactTitle}
+                    onChange={e => setContactTitle(e.target.value)}
+                    placeholder="WMRA Logistics Rep — Recycling Services"
+                    className="bg-slate-700 border-white/10 text-white placeholder:text-white/30"
+                    data-testid="input-wm-contact-title"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-white/70 text-sm">Contact Phone</Label>
+                  <Input
+                    value={contactPhone}
+                    onChange={e => setContactPhone(e.target.value)}
+                    placeholder="414-326-1081"
+                    className="bg-slate-700 border-white/10 text-white placeholder:text-white/30"
+                    data-testid="input-wm-contact-phone"
+                  />
+                </div>
+              </div>
+
+              <p className="text-white/50 text-xs uppercase tracking-wider pt-1">Load Reference</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-white/70 text-sm">Load ID</Label>
+                  <Input
+                    value={loadId}
+                    onChange={e => setLoadId(e.target.value)}
+                    placeholder="5231462"
+                    className="bg-slate-700 border-white/10 text-white placeholder:text-white/30"
+                    data-testid="input-wm-load-id"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-white/70 text-sm">Carrier</Label>
+                  <Input
+                    value={carrier}
+                    onChange={e => setCarrier(e.target.value)}
+                    placeholder="Schneider"
+                    className="bg-slate-700 border-white/10 text-white placeholder:text-white/30"
+                    data-testid="input-wm-carrier"
+                  />
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label className="text-white/70 text-sm">Origin (name + address)</Label>
+                  <textarea
+                    value={origin}
+                    onChange={e => setOrigin(e.target.value)}
+                    placeholder={"Amazon Center HOM1\n5606 Lindbergh Drive, Omaha, NE"}
+                    rows={2}
+                    className="w-full rounded-md bg-slate-700 border border-white/10 text-white text-sm px-3 py-2 placeholder:text-white/30 resize-none focus:outline-none focus:ring-1 focus:ring-[#FF6B35]"
+                    data-testid="input-wm-origin"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
           {selectedIds.size > 0 && (
             <div className="bg-slate-700/30 border border-white/5 rounded-lg px-4 py-3 text-sm">
               <p className="text-white/50 mb-1">Invoice will cover:</p>
@@ -754,6 +864,7 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
               </p>
             </div>
           )}
+
           <Button
             type="submit"
             disabled={generateInvoiceMutation.isPending || selectedIds.size === 0}
