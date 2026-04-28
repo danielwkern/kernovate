@@ -62,13 +62,6 @@ interface AgencyGroup {
   referrals: AgencyReferralRow[];
 }
 
-interface SourceSummary {
-  breakdown: { twin: number; full: number; queen: number; king: number };
-  totalPieces: number;
-  totalAmount: number;
-  intakeCount: number;
-  ratePerPiece: number;
-}
 
 interface VendorInvoice {
   id: number;
@@ -91,6 +84,16 @@ interface WarehouseSource {
   active: boolean;
   billable: boolean;
   billingRate: number;
+}
+
+interface BatchRow {
+  id: number;
+  intakeNumber: string;
+  date: string | null;
+  itemCount: number;
+  totalWeight: number;
+  bolNumber: string | null;
+  ratePerPieceCents: number;
 }
 
 function invoiceStatusBadge(status: string) {
@@ -507,27 +510,57 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
   const { toast } = useToast();
   const [billingEmail, setBillingEmail] = useState("");
   const [invoiceDate, setInvoiceDate] = useState("");
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
 
-  const { data: sourceData, isLoading: dataLoading } = useQuery<SourceSummary>({
-    queryKey: ["/api/billing/vendors/wm", source.name],
+  const { data: batches = [], isLoading: batchesLoading } = useQuery<BatchRow[]>({
+    queryKey: ["/api/billing/vendors/batches", source.name],
     queryFn: async () => {
-      const res = await fetch(`/api/billing/vendors/wm?source=${source.name}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch");
+      const res = await fetch(`/api/billing/vendors/batches?source=${source.name}`, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch batches");
       return res.json();
     },
+    staleTime: 0,
+    refetchOnMount: true,
   });
 
-  const { data: vendorInvoices = [], isLoading: invoicesLoading } = useQuery<VendorInvoice[]>({
+  const { data: vendorInvoices = [] } = useQuery<VendorInvoice[]>({
     queryKey: ["/api/billing/vendors/invoices"],
   });
 
   const sourceInvoices = vendorInvoices.filter(inv => inv.vendorName === source.name);
+
+  const ratePerPieceCents = batches[0]?.ratePerPieceCents ?? source.billingRate * 100;
+  const rateDisplay = `$${(ratePerPieceCents / 100).toFixed(2)}`;
+
+  const selectedBatches = batches.filter(b => selectedIds.has(b.id));
+  const selectedPieces = selectedBatches.reduce((s, b) => s + b.itemCount, 0);
+  const balanceDueCents = selectedPieces * ratePerPieceCents;
+
+  const allChecked = batches.length > 0 && batches.every(b => selectedIds.has(b.id));
+  const someChecked = batches.some(b => selectedIds.has(b.id));
+
+  const toggleAll = () => {
+    if (allChecked) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(batches.map(b => b.id)));
+    }
+  };
+
+  const toggleOne = (id: number) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
 
   const generateInvoiceMutation = useMutation({
     mutationFn: async () => {
       const res = await apiRequest("POST", `/api/billing/vendors/${source.name}/invoice`, {
         billingEmail,
         invoiceDate: invoiceDate || undefined,
+        batchIds: Array.from(selectedIds),
       });
       if (!res.ok) {
         const err = await res.json();
@@ -556,9 +589,10 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
         toast({ title: "Invoice generated", description: `${source.label} vendor invoice has been created and sent.` });
       }
       queryClient.invalidateQueries({ queryKey: ["/api/billing/vendors/invoices"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/billing/vendors/wm", source.name] });
+      queryClient.invalidateQueries({ queryKey: ["/api/billing/vendors/batches", source.name] });
       setBillingEmail("");
       setInvoiceDate("");
+      setSelectedIds(new Set());
     },
     onError: (err: Error) => {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -571,52 +605,115 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
       toast({ title: "Email required", description: `Please enter a billing email for ${source.label}.`, variant: "destructive" });
       return;
     }
+    if (selectedIds.size === 0) {
+      toast({ title: "No batches selected", description: "Select at least one batch to include on this invoice.", variant: "destructive" });
+      return;
+    }
     generateInvoiceMutation.mutate();
   };
 
-  const rateDisplay = sourceData ? `$${(sourceData.ratePerPiece / 100).toFixed(2)}` : `$${source.billingRate.toFixed(2)}`;
-
   return (
     <div className="space-y-6">
-      {/* Source Aggregation Panel */}
+      {/* Batch Selection Panel */}
       <div className="bg-slate-800 border border-white/10 rounded-xl overflow-hidden">
-        <div className="bg-slate-700/50 px-5 py-3 flex items-center gap-2">
-          <Truck className="w-4 h-4 text-[#FF6B35]" />
-          <span className="font-semibold text-white">{source.label}</span>
-          <span className="text-white/40 text-sm">— Drop-off aggregation</span>
+        <div className="bg-slate-700/50 px-5 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Truck className="w-4 h-4 text-[#FF6B35]" />
+            <span className="font-semibold text-white">{source.label}</span>
+            <span className="text-white/40 text-sm">— Select batches to invoice</span>
+          </div>
+          {batches.length > 0 && (
+            <span className="text-white/40 text-xs">{batches.length} uninvoiced batch{batches.length !== 1 ? "es" : ""}</span>
+          )}
         </div>
-        {dataLoading ? (
+
+        {batchesLoading ? (
           <div className="flex items-center justify-center py-10">
             <Loader2 className="w-6 h-6 text-white animate-spin" />
           </div>
-        ) : sourceData ? (
-          <div className="p-5 space-y-4">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              {(["twin", "full", "queen", "king"] as const).map((size) => (
-                <div key={size} className="bg-slate-700/40 rounded-lg p-3 text-center">
-                  <p className="text-white/50 text-xs uppercase tracking-wide mb-1">{size}</p>
-                  <p className="text-2xl font-bold text-white" data-testid={`text-${source.name}-${size}`}>{sourceData.breakdown[size]}</p>
-                  <p className="text-white/40 text-xs">pieces</p>
-                </div>
-              ))}
-            </div>
-            <div className="flex items-center justify-between bg-slate-700/30 rounded-lg px-4 py-3">
-              <div className="space-y-0.5">
-                <p className="text-white/60 text-sm">Total Pieces</p>
-                <p className="text-xl font-bold text-white" data-testid={`text-${source.name}-total-pieces`}>{sourceData.totalPieces}</p>
-              </div>
-              <div className="text-right space-y-0.5">
-                <p className="text-white/60 text-sm">Balance Due</p>
-                <p className="text-2xl font-bold text-green-400" data-testid={`text-${source.name}-total-amount`}>
-                  ${(sourceData.totalAmount / 100).toFixed(2)}
-                </p>
-                <p className="text-white/40 text-xs">at {rateDisplay}/piece</p>
-              </div>
-            </div>
-            <p className="text-white/40 text-xs">{sourceData.intakeCount} drop-off log{sourceData.intakeCount !== 1 ? "s" : ""} from {source.label}</p>
+        ) : batches.length === 0 ? (
+          <div className="p-6 text-center text-white/40 text-sm">
+            No uninvoiced batches for {source.label}.
           </div>
         ) : (
-          <div className="p-5 text-white/50 text-sm">No data available.</div>
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="border-b border-white/5">
+                  <tr>
+                    <th className="px-4 py-2.5 w-10">
+                      <input
+                        type="checkbox"
+                        checked={allChecked}
+                        ref={el => { if (el) el.indeterminate = !allChecked && someChecked; }}
+                        onChange={toggleAll}
+                        className="w-4 h-4 accent-[#FF6B35] cursor-pointer"
+                        data-testid={`checkbox-select-all-${source.name}`}
+                      />
+                    </th>
+                    <th className="text-left px-4 py-2.5 text-white/50 font-medium">Batch ID</th>
+                    <th className="text-left px-4 py-2.5 text-white/50 font-medium">Date</th>
+                    <th className="text-left px-4 py-2.5 text-white/50 font-medium">Items</th>
+                    <th className="text-left px-4 py-2.5 text-white/50 font-medium">Weight</th>
+                    <th className="text-left px-4 py-2.5 text-white/50 font-medium hidden sm:table-cell">BOL #</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/5">
+                  {batches.map(batch => (
+                    <tr
+                      key={batch.id}
+                      className={`transition-colors cursor-pointer ${selectedIds.has(batch.id) ? "bg-[#FF6B35]/10" : "hover:bg-slate-700/30"}`}
+                      onClick={() => toggleOne(batch.id)}
+                      data-testid={`row-batch-${batch.id}`}
+                    >
+                      <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.has(batch.id)}
+                          onChange={() => toggleOne(batch.id)}
+                          className="w-4 h-4 accent-[#FF6B35] cursor-pointer"
+                          data-testid={`checkbox-batch-${batch.id}`}
+                        />
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs text-white/80">{batch.intakeNumber}</td>
+                      <td className="px-4 py-3 text-white/60 text-xs">
+                        {batch.date
+                          ? new Date(batch.date).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric", year: "numeric" })
+                          : "—"}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="text-white font-semibold">{batch.itemCount}</span>
+                        <span className="text-white/40 text-xs ml-1">pcs</span>
+                      </td>
+                      <td className="px-4 py-3 text-white/60 text-xs">{batch.totalWeight > 0 ? `${batch.totalWeight.toLocaleString()} lbs` : "—"}</td>
+                      <td className="px-4 py-3 text-white/50 text-xs hidden sm:table-cell">{batch.bolNumber || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Selection summary bar */}
+            <div className="px-5 py-3 border-t border-white/5 flex items-center justify-between bg-slate-700/20">
+              <div>
+                {selectedIds.size === 0 ? (
+                  <span className="text-white/40 text-sm">No batches selected</span>
+                ) : (
+                  <span className="text-white/70 text-sm">
+                    <span className="text-white font-semibold">{selectedIds.size}</span> batch{selectedIds.size !== 1 ? "es" : ""} ·{" "}
+                    <span className="text-white font-semibold">{selectedPieces}</span> pieces
+                  </span>
+                )}
+              </div>
+              <div className="text-right">
+                <p className="text-white/50 text-xs">Balance Due</p>
+                <p className="text-xl font-bold text-green-400" data-testid={`text-${source.name}-balance-due`}>
+                  ${(balanceDueCents / 100).toFixed(2)}
+                </p>
+                <p className="text-white/30 text-xs">at {rateDisplay}/piece</p>
+              </div>
+            </div>
+          </>
         )}
       </div>
 
@@ -648,9 +745,18 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
               data-testid={`input-${source.name}-invoice-date`}
             />
           </div>
+          {selectedIds.size > 0 && (
+            <div className="bg-slate-700/30 border border-white/5 rounded-lg px-4 py-3 text-sm">
+              <p className="text-white/50 mb-1">Invoice will cover:</p>
+              <p className="text-white">
+                {selectedIds.size} batch{selectedIds.size !== 1 ? "es" : ""} · {selectedPieces} pieces ·{" "}
+                <span className="text-green-400 font-semibold">${(balanceDueCents / 100).toFixed(2)}</span>
+              </p>
+            </div>
+          )}
           <Button
             type="submit"
-            disabled={generateInvoiceMutation.isPending || !sourceData || sourceData.totalPieces === 0}
+            disabled={generateInvoiceMutation.isPending || selectedIds.size === 0}
             className="bg-[#FF6B35] hover:bg-[#e55a26] text-white font-semibold"
             data-testid={`button-generate-${source.name}-invoice`}
           >
@@ -682,7 +788,7 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
                 <tr>
                   <th className="text-left px-5 py-2.5 text-white/50 font-medium">Date</th>
                   <th className="text-left px-5 py-2.5 text-white/50 font-medium">BOL #</th>
-                  <th className="text-left px-5 py-2.5 text-white/50 font-medium">Pieces</th>
+                  <th className="text-left px-5 py-2.5 text-white/50 font-medium">Batches</th>
                   <th className="text-left px-5 py-2.5 text-white/50 font-medium">Amount</th>
                   <th className="text-left px-5 py-2.5 text-white/50 font-medium">Status</th>
                   <th className="text-left px-5 py-2.5 text-white/50 font-medium">Pay Link</th>
@@ -690,48 +796,47 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
-                {sourceInvoices.map((inv) => {
-                  const pieces = inv.pieceCountBreakdown
-                    ? inv.pieceCountBreakdown.twin + inv.pieceCountBreakdown.full + inv.pieceCountBreakdown.queen + inv.pieceCountBreakdown.king
-                    : "—";
-                  return (
-                    <tr
-                      key={inv.id}
-                      className="hover:bg-slate-700/30 transition-colors"
-                      data-testid={`row-vendor-invoice-${inv.id}`}
-                    >
-                      <td className="px-5 py-3 text-white/60 text-xs">{inv.billingPeriodStart || "All time"}</td>
-                      <td className="px-5 py-3 text-white/60 text-xs">{inv.bol || "—"}</td>
-                      <td className="px-5 py-3 text-white/70">{pieces}</td>
-                      <td className="px-5 py-3 text-white font-medium">${(inv.totalAmount / 100).toFixed(2)}</td>
-                      <td className="px-5 py-3">{invoiceStatusBadge(inv.invoiceStatus)}</td>
-                      <td className="px-5 py-3">
-                        {inv.hostedInvoiceUrl ? (
-                          <a
-                            href={inv.hostedInvoiceUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            data-testid={`link-vendor-invoice-${inv.id}`}
+                {sourceInvoices.map((inv) => (
+                  <tr
+                    key={inv.id}
+                    className="hover:bg-slate-700/30 transition-colors"
+                    data-testid={`row-vendor-invoice-${inv.id}`}
+                  >
+                    <td className="px-5 py-3 text-white/60 text-xs">{inv.billingPeriodStart || "—"}</td>
+                    <td className="px-5 py-3 text-white/60 text-xs">{inv.bol || "—"}</td>
+                    <td className="px-5 py-3 text-white/70 text-xs">
+                      {(inv as any).batchIds?.length > 0
+                        ? `${(inv as any).batchIds.length} batch${(inv as any).batchIds.length !== 1 ? "es" : ""}`
+                        : "—"}
+                    </td>
+                    <td className="px-5 py-3 text-white font-medium">${(inv.totalAmount / 100).toFixed(2)}</td>
+                    <td className="px-5 py-3">{invoiceStatusBadge(inv.invoiceStatus)}</td>
+                    <td className="px-5 py-3">
+                      {inv.hostedInvoiceUrl ? (
+                        <a
+                          href={inv.hostedInvoiceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          data-testid={`link-vendor-invoice-${inv.id}`}
+                        >
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="border-white/20 text-white/70 hover:text-white text-xs h-7 px-3 flex items-center gap-1"
                           >
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="border-white/20 text-white/70 hover:text-white text-xs h-7 px-3 flex items-center gap-1"
-                            >
-                              <ExternalLink className="w-3 h-3" />
-                              Open
-                            </Button>
-                          </a>
-                        ) : (
-                          <span className="text-white/30 text-xs">—</span>
-                        )}
-                      </td>
-                      <td className="px-5 py-3">
-                        <InvoiceActionButtons inv={inv} />
-                      </td>
-                    </tr>
-                  );
-                })}
+                            <ExternalLink className="w-3 h-3" />
+                            Open
+                          </Button>
+                        </a>
+                      ) : (
+                        <span className="text-white/30 text-xs">—</span>
+                      )}
+                    </td>
+                    <td className="px-5 py-3">
+                      <InvoiceActionButtons inv={inv} />
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>

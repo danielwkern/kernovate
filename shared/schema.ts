@@ -273,6 +273,7 @@ export const vendorInvoices = pgTable("vendor_invoices", {
   billingPeriodEnd: text("billing_period_end"),
   hostedInvoiceUrl: text("hosted_invoice_url"),
   bol: text("bol"),
+  batchIds: integer("batch_ids").array(),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

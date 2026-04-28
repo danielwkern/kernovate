@@ -1372,6 +1372,54 @@ export async function registerRoutes(
     }
   });
 
+  // GET /api/billing/vendors/batches?source=X — list uninvoiced batches for a billable source
+  app.get("/api/billing/vendors/batches", isAuthenticated, async (req, res) => {
+    try {
+      const sourceSlug = (req.query.source as string) || "";
+      if (!sourceSlug) return res.status(400).json({ message: "source is required" });
+
+      const [allIntakes, allInvoices, sources] = await Promise.all([
+        storage.getWarehouseIntakes(),
+        storage.getVendorInvoices(),
+        storage.getAllWarehouseSources(),
+      ]);
+
+      const sourceRecord = sources.find(s => s.name === sourceSlug);
+      const ratePerPieceCents = (sourceRecord?.billingRate ?? 0) * 100;
+
+      // Collect all batch IDs already linked to an invoice
+      const invoicedIds = new Set<number>();
+      for (const inv of allInvoices) {
+        if (inv.batchIds) {
+          for (const id of inv.batchIds) invoicedIds.add(id);
+        }
+      }
+
+      const sourceIntakes = allIntakes.filter(i => i.source === sourceSlug && !invoicedIds.has(i.id));
+
+      const batches = sourceIntakes.map(i => {
+        const itemCount =
+          (i.mattressTwin || 0) + (i.mattressFull || 0) + (i.mattressQueen || 0) + (i.mattressKing || 0) +
+          (i.boxspringTwin || 0) + (i.boxspringFull || 0) + (i.boxspringQueen || 0) + (i.boxspringKing || 0) +
+          (i.appliance || 0) + (i.grill || 0) + (i.custom || 0);
+        return {
+          id: i.id,
+          intakeNumber: i.intakeNumber,
+          date: i.createdAt ? i.createdAt.toISOString() : null,
+          itemCount,
+          totalWeight: i.totalWeight ?? 0,
+          bolNumber: i.bolNumber ?? null,
+          ratePerPieceCents,
+        };
+      });
+
+      res.json(batches);
+    } catch (error) {
+      console.error("Error fetching vendor batches:", error);
+      res.status(500).json({ message: "Failed to fetch vendor batches" });
+    }
+  });
+
   // GET /api/billing/vendors/wm — aggregate warehouse intakes for a source (supports ?source= query param)
   app.get("/api/billing/vendors/wm", isAuthenticated, async (req, res) => {
     try {
@@ -1405,9 +1453,12 @@ export async function registerRoutes(
   // POST /api/billing/vendors/wm/invoice — create a Stripe invoice for WM and return a PDF
   app.post("/api/billing/vendors/wm/invoice", isAuthenticated, async (req, res) => {
     try {
-      const { billingEmail, invoiceDate } = req.body;
+      const { billingEmail, invoiceDate, batchIds } = req.body;
       if (!billingEmail) {
         return res.status(400).json({ message: "billingEmail is required" });
+      }
+      if (!batchIds || !Array.isArray(batchIds) || batchIds.length === 0) {
+        return res.status(400).json({ message: "At least one batch must be selected" });
       }
 
       const sources = await storage.getAllWarehouseSources();
@@ -1417,29 +1468,33 @@ export async function registerRoutes(
       const sourceName = sourceRecord?.label ?? "Waste Management";
 
       const intakes = await storage.getWarehouseIntakes();
-      const cutoff = invoiceDate ? new Date(invoiceDate + "T23:59:59Z") : null;
-      const sourceIntakes = intakes.filter(i => {
-        if (i.source !== "wm") return false;
-        if (cutoff && i.createdAt && i.createdAt > cutoff) return false;
-        return true;
-      });
+      const selectedIds = new Set<number>(batchIds.map(Number));
+      const sourceIntakes = intakes.filter(i => i.source === "wm" && selectedIds.has(i.id));
+
+      if (sourceIntakes.length === 0) {
+        return res.status(400).json({ message: "None of the selected batches were found" });
+      }
 
       // Collect distinct non-null BOL numbers from intakes (trim each for robustness)
       const bolNumbers = [...new Set(sourceIntakes.map(i => i.bolNumber?.trim()).filter((b): b is string => Boolean(b)))];
       const bol = bolNumbers.length > 0 ? bolNumbers.join(", ") : null;
 
       const breakdown = { twin: 0, full: 0, queen: 0, king: 0 };
+      let totalPieces = 0;
       for (const intake of sourceIntakes) {
         breakdown.twin += (intake.mattressTwin || 0) + (intake.boxspringTwin || 0);
         breakdown.full += (intake.mattressFull || 0) + (intake.boxspringFull || 0);
         breakdown.queen += (intake.mattressQueen || 0) + (intake.boxspringQueen || 0);
         breakdown.king += (intake.mattressKing || 0) + (intake.boxspringKing || 0);
+        totalPieces +=
+          (intake.mattressTwin || 0) + (intake.mattressFull || 0) + (intake.mattressQueen || 0) + (intake.mattressKing || 0) +
+          (intake.boxspringTwin || 0) + (intake.boxspringFull || 0) + (intake.boxspringQueen || 0) + (intake.boxspringKing || 0) +
+          (intake.appliance || 0) + (intake.grill || 0) + (intake.custom || 0);
       }
-      const totalPieces = breakdown.twin + breakdown.full + breakdown.queen + breakdown.king;
       const totalAmount = totalPieces * ratePerPiece;
 
       if (totalPieces === 0) {
-        return res.status(400).json({ message: "No intakes found for the specified period" });
+        return res.status(400).json({ message: "Selected batches contain no items" });
       }
 
       const stripe = await getUncachableStripeClient();
@@ -1483,6 +1538,7 @@ export async function registerRoutes(
         billingPeriodEnd: invoiceDate || null,
         hostedInvoiceUrl: finalizedInvoice.hosted_invoice_url ?? null,
         bol: bol || null,
+        batchIds: sourceIntakes.map(i => i.id),
       });
 
       const invoiceNumber = `WM-${new Date().getFullYear()}-${String(vendorInvoice.id).padStart(4, "0")}`;
@@ -1623,10 +1679,13 @@ export async function registerRoutes(
   app.post("/api/billing/vendors/:source/invoice", isAuthenticated, async (req, res) => {
     try {
       const sourceSlug = req.params.source;
-      const { billingEmail, invoiceDate } = req.body;
+      const { billingEmail, invoiceDate, batchIds } = req.body;
 
       if (!billingEmail) {
         return res.status(400).json({ message: "billingEmail is required" });
+      }
+      if (!batchIds || !Array.isArray(batchIds) || batchIds.length === 0) {
+        return res.status(400).json({ message: "At least one batch must be selected" });
       }
 
       const sources = await storage.getAllWarehouseSources();
@@ -1642,29 +1701,33 @@ export async function registerRoutes(
       const sourceName = sourceRecord.label;
 
       const intakes = await storage.getWarehouseIntakes();
-      const cutoff = invoiceDate ? new Date(invoiceDate + "T23:59:59Z") : null;
-      const sourceIntakes = intakes.filter(i => {
-        if (i.source !== sourceSlug) return false;
-        if (cutoff && i.createdAt && i.createdAt > cutoff) return false;
-        return true;
-      });
+      const selectedIds = new Set<number>(batchIds.map(Number));
+      const sourceIntakes = intakes.filter(i => i.source === sourceSlug && selectedIds.has(i.id));
+
+      if (sourceIntakes.length === 0) {
+        return res.status(400).json({ message: "None of the selected batches were found" });
+      }
 
       // Collect distinct non-null BOL numbers from intakes (trim each for robustness)
       const bolNumbers = [...new Set(sourceIntakes.map(i => i.bolNumber?.trim()).filter((b): b is string => Boolean(b)))];
       const bol = bolNumbers.length > 0 ? bolNumbers.join(", ") : null;
 
       const breakdown = { twin: 0, full: 0, queen: 0, king: 0 };
+      let totalPieces = 0;
       for (const intake of sourceIntakes) {
         breakdown.twin += (intake.mattressTwin || 0) + (intake.boxspringTwin || 0);
         breakdown.full += (intake.mattressFull || 0) + (intake.boxspringFull || 0);
         breakdown.queen += (intake.mattressQueen || 0) + (intake.boxspringQueen || 0);
         breakdown.king += (intake.mattressKing || 0) + (intake.boxspringKing || 0);
+        totalPieces +=
+          (intake.mattressTwin || 0) + (intake.mattressFull || 0) + (intake.mattressQueen || 0) + (intake.mattressKing || 0) +
+          (intake.boxspringTwin || 0) + (intake.boxspringFull || 0) + (intake.boxspringQueen || 0) + (intake.boxspringKing || 0) +
+          (intake.appliance || 0) + (intake.grill || 0) + (intake.custom || 0);
       }
-      const totalPieces = breakdown.twin + breakdown.full + breakdown.queen + breakdown.king;
       const totalAmount = totalPieces * ratePerPiece;
 
       if (totalPieces === 0) {
-        return res.status(400).json({ message: "No intakes found for this source" });
+        return res.status(400).json({ message: "Selected batches contain no items" });
       }
 
       const stripe = await getUncachableStripeClient();
@@ -1717,6 +1780,7 @@ export async function registerRoutes(
         billingPeriodEnd: invoiceDate || null,
         hostedInvoiceUrl: sentInvoice.hosted_invoice_url ?? null,
         bol: bol || null,
+        batchIds: sourceIntakes.map(i => i.id),
       });
 
       res.status(201).json(vendorInvoice);
