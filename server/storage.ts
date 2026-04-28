@@ -298,6 +298,14 @@ export class DatabaseStorage implements IStorage {
     return intake || null;
   }
 
+  async updateWarehouseIntakeBolFile(id: number, bolFilePath: string): Promise<WarehouseIntake | null> {
+    const [updated] = await db.update(warehouseIntakes)
+      .set({ bolFilePath })
+      .where(eq(warehouseIntakes.id, id))
+      .returning();
+    return updated || null;
+  }
+
   // Blocked slots
   async getBlockedSlots(): Promise<BlockedSlot[]> {
     return await db.select().from(blockedSlots).orderBy(blockedSlots.date, blockedSlots.time);

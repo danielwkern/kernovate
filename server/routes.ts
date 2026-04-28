@@ -5,6 +5,8 @@ import PDFDocument from "pdfkit";
 import QRCode from "qrcode";
 import * as fs from "fs";
 import * as path from "path";
+import multer from "multer";
+import archiver from "archiver";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { insertAgencySchema, insertBlockedSlotSchema, insertNewsItemSchema, createPickupWithItemsSchema, type BlockedSlot } from "@shared/schema";
@@ -1290,6 +1292,88 @@ export async function registerRoutes(
     }
   });
 
+  // ── BOL file upload / download endpoints ────────────────────────────────────
+  const bolUploadDir = path.join(process.cwd(), "uploads", "bol");
+  if (!fs.existsSync(bolUploadDir)) fs.mkdirSync(bolUploadDir, { recursive: true });
+
+  const bolStorage = multer.diskStorage({
+    destination: (_req, _file, cb) => cb(null, bolUploadDir),
+    filename: (req, file, cb) => {
+      const ext = path.extname(file.originalname) || ".jpg";
+      cb(null, `bol-intake-${req.params.id}-${Date.now()}${ext}`);
+    },
+  });
+  const bolUpload = multer({
+    storage: bolStorage,
+    limits: { fileSize: 20 * 1024 * 1024 }, // 20 MB
+    fileFilter: (_req, file, cb) => {
+      const allowed = ["image/jpeg", "image/png", "image/webp", "image/heic", "application/pdf"];
+      cb(null, allowed.includes(file.mimetype));
+    },
+  });
+
+  // POST /api/warehouse-intake/:id/bol — attach a BOL scan to an intake
+  app.post("/api/warehouse-intake/:id/bol", isAuthenticated, bolUpload.single("bolFile"), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      if (!req.file) return res.status(400).json({ message: "No file uploaded or unsupported format" });
+      const intake = await storage.updateWarehouseIntakeBolFile(id, req.file.filename);
+      if (!intake) return res.status(404).json({ message: "Intake not found" });
+      res.json({ filePath: req.file.filename });
+    } catch (err) {
+      console.error("Error uploading BOL file:", err);
+      res.status(500).json({ message: "Failed to upload BOL file" });
+    }
+  });
+
+  // GET /api/warehouse-intake/:id/bol — download the BOL file for an intake
+  app.get("/api/warehouse-intake/:id/bol", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      const intake = await storage.getWarehouseIntakeById(id);
+      if (!intake || !intake.bolFilePath) return res.status(404).json({ message: "No BOL file for this intake" });
+      const filePath = path.join(bolUploadDir, intake.bolFilePath);
+      if (!fs.existsSync(filePath)) return res.status(404).json({ message: "BOL file not found on disk" });
+      res.download(filePath, intake.bolFilePath);
+    } catch (err) {
+      console.error("Error downloading BOL file:", err);
+      res.status(500).json({ message: "Failed to download BOL file" });
+    }
+  });
+
+  // GET /api/billing/vendors/batches/bols?batchIds=1,2,3 — download a ZIP of BOL files for selected batches
+  app.get("/api/billing/vendors/batches/bols", isAuthenticated, async (req, res) => {
+    try {
+      const raw = req.query.batchIds as string | undefined;
+      if (!raw) return res.status(400).json({ message: "batchIds query param required" });
+      const ids = raw.split(",").map(s => parseInt(s.trim(), 10)).filter(n => !isNaN(n));
+      if (ids.length === 0) return res.status(400).json({ message: "No valid batch IDs provided" });
+
+      const intakes = await Promise.all(ids.map(id => storage.getWarehouseIntakeById(id)));
+      const withFiles = intakes.filter((i): i is NonNullable<typeof i> => !!i && !!i.bolFilePath);
+
+      if (withFiles.length === 0) return res.status(404).json({ message: "No BOL files found for selected batches" });
+
+      res.setHeader("Content-Type", "application/zip");
+      res.setHeader("Content-Disposition", `attachment; filename="kernovate-bols-${Date.now()}.zip"`);
+
+      const archive = archiver("zip", { zlib: { level: 6 } });
+      archive.pipe(res);
+
+      for (const intake of withFiles) {
+        const filePath = path.join(bolUploadDir, intake.bolFilePath!);
+        if (fs.existsSync(filePath)) {
+          archive.file(filePath, { name: `BOL-${intake.intakeNumber}${path.extname(intake.bolFilePath!)}` });
+        }
+      }
+
+      await archive.finalize();
+    } catch (err) {
+      console.error("Error zipping BOL files:", err);
+      if (!res.headersSent) res.status(500).json({ message: "Failed to create BOL archive" });
+    }
+  });
+
   // ==========================================
   // FINANCIAL OVERVIEW (admin only)
   // ==========================================
@@ -1409,6 +1493,7 @@ export async function registerRoutes(
           itemCount,
           totalWeight: i.totalWeight ?? 0,
           bolNumber: i.bolNumber ?? null,
+          hasBolFile: !!i.bolFilePath,
           ratePerPieceCents,
         };
       });

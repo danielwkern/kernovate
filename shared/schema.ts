@@ -244,6 +244,7 @@ export const warehouseIntakes = pgTable("warehouse_intakes", {
   grill: integer("grill").default(0).notNull(),
   custom: integer("custom").default(0).notNull(),
   totalWeight: integer("total_weight"),
+  bolFilePath: text("bol_file_path"),
   notes: text("notes"),
   loggedBy: text("logged_by"),
   status: text("status").default("completed").notNull(),

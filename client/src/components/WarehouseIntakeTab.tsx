@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, Trash2, Printer, Warehouse, ClipboardList, Scale, RotateCcw, CheckCircle, Scan } from "lucide-react";
+import { Loader2, Trash2, Printer, Warehouse, ClipboardList, Scale, RotateCcw, CheckCircle, Scan, Paperclip, Upload, Download, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import JsBarcode from "jsbarcode";
 import type { WarehouseIntake } from "@shared/schema";
@@ -178,6 +178,13 @@ export default function WarehouseIntakeTab() {
   const [notes, setNotes] = useState("");
   const [sourceError, setSourceError] = useState(false);
 
+  // BOL file upload state
+  const [lastSavedIntakeId, setLastSavedIntakeId] = useState<number | null>(null);
+  const [bolFile, setBolFile] = useState<File | null>(null);
+  const [bolUploading, setBolUploading] = useState(false);
+  const [bolUploaded, setBolUploaded] = useState(false);
+  const bolFileInputRef = useRef<HTMLInputElement>(null);
+
   // 3-tap drilldown
   const [drillStep, setDrillStep] = useState<"size" | "type" | "dest">("size");
   const [pendingSize, setPendingSize] = useState<ItemSize | null>(null);
@@ -238,7 +245,7 @@ export default function WarehouseIntakeTab() {
       const totalWeight = sessionItems.reduce((s, i) => s + i.weight, 0);
 
       // POST warehouse intake (server syncs all items to to_recycle)
-      await apiRequest("POST", "/api/warehouse-intake", {
+      const intakeRes = await apiRequest("POST", "/api/warehouse-intake", {
         source,
         customSource: source === "other" ? customSource : null,
         bolNumber: bolNumber.trim() || null,
@@ -248,6 +255,7 @@ export default function WarehouseIntakeTab() {
         status: "completed",
         ...counts,
       });
+      const savedIntake = await intakeRes.json().catch(() => null) as { id: number } | null;
 
       // Re-route BEDS items: add to rehome_ready, subtract from to_recycle
       const bedsItems = sessionItems.filter(i => i.dest === "beds");
@@ -265,9 +273,9 @@ export default function WarehouseIntakeTab() {
         await adjustInventory(type, size, "to_recycle", -count);
       }
 
-      return sessionItems;
+      return { items: sessionItems, intakeId: savedIntake?.id ?? null };
     },
-    onSuccess: (processedItems) => {
+    onSuccess: ({ items: processedItems, intakeId }) => {
       queryClient.invalidateQueries({ queryKey: ["/api/warehouse-intake"] });
       queryClient.invalidateQueries({ queryKey: ["/api/inventory"] });
       queryClient.invalidateQueries({ queryKey: ["/api/impact-stats"] });
@@ -280,8 +288,16 @@ export default function WarehouseIntakeTab() {
 
       toast({
         title: "Batch processed",
-        description: `${processedItems.length} item${processedItems.length !== 1 ? "s" : ""} saved to inventory.`,
+        description: `${processedItems.length} item${processedItems.length !== 1 ? "s" : ""} saved. Attach a BOL scan below.`,
       });
+
+      // Offer BOL file upload after successful save
+      if (intakeId) {
+        setLastSavedIntakeId(intakeId);
+        setBolFile(null);
+        setBolUploaded(false);
+      }
+
       resetSession();
     },
     onError: (err: any) => {
@@ -429,6 +445,32 @@ export default function WarehouseIntakeTab() {
     beep(440, 200);
     toast({ title: "Unrecognized scan", description: `Code: ${code}`, variant: "destructive" });
   }, [addItem, toast]);
+
+  // ── BOL file upload handler ───────────────────────────────────────────────
+  const uploadBolFile = useCallback(async (intakeId: number, file: File) => {
+    setBolUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("bolFile", file);
+      const res = await fetch(`/api/warehouse-intake/${intakeId}/bol`, {
+        method: "POST",
+        credentials: "include",
+        body: fd,
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error((err as any).message || "Upload failed");
+      }
+      setBolUploaded(true);
+      setBolFile(null);
+      queryClient.invalidateQueries({ queryKey: ["/api/warehouse-intake"] });
+      toast({ title: "BOL attached", description: "Bill of Lading saved to this batch." });
+    } catch (err: any) {
+      toast({ title: "Upload failed", description: err.message, variant: "destructive" });
+    } finally {
+      setBolUploading(false);
+    }
+  }, [toast]);
 
   // ── Derived: selected source info ─────────────────────────────────────────
   const selectedSource = warehouseSources.find(s => s.name === source);
@@ -873,6 +915,90 @@ export default function WarehouseIntakeTab() {
         </Card>
       </div>
 
+      {/* ── BOL file upload panel (shown after a batch is saved) ─────────── */}
+      {lastSavedIntakeId && !bolUploaded && (
+        <Card className="bg-amber-50 border border-amber-200 p-4">
+          <div className="flex items-start gap-3">
+            <div className="flex-shrink-0 w-8 h-8 bg-amber-100 rounded-full flex items-center justify-center">
+              <Paperclip className="w-4 h-4 text-amber-600" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="font-semibold text-amber-800 text-sm">Attach Bill of Lading (optional)</p>
+              <p className="text-xs text-amber-600 mt-0.5">Upload a photo or scan of the signed BOL for Batch #{lastSavedIntakeId}.</p>
+              <div className="mt-3 flex items-center gap-2 flex-wrap">
+                <input
+                  ref={bolFileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/heic,application/pdf"
+                  className="hidden"
+                  data-testid="input-bol-file"
+                  onChange={e => setBolFile(e.target.files?.[0] ?? null)}
+                />
+                {!bolFile ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="border-amber-300 text-amber-700 hover:bg-amber-100"
+                    onClick={() => bolFileInputRef.current?.click()}
+                    data-testid="button-choose-bol-file"
+                  >
+                    <Upload className="w-3.5 h-3.5 mr-1.5" />
+                    Choose File
+                  </Button>
+                ) : (
+                  <>
+                    <span className="text-xs text-amber-700 truncate max-w-[160px]">{bolFile.name}</span>
+                    <Button
+                      size="sm"
+                      className="bg-amber-600 hover:bg-amber-700 text-white"
+                      disabled={bolUploading}
+                      onClick={() => uploadBolFile(lastSavedIntakeId, bolFile)}
+                      data-testid="button-upload-bol-file"
+                    >
+                      {bolUploading ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Upload className="w-3.5 h-3.5 mr-1.5" />}
+                      {bolUploading ? "Uploading…" : "Upload BOL"}
+                    </Button>
+                    <button
+                      className="text-amber-500 hover:text-amber-700 p-1"
+                      onClick={() => setBolFile(null)}
+                      data-testid="button-clear-bol-file"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </>
+                )}
+                <button
+                  className="text-amber-400 hover:text-amber-600 text-xs underline ml-auto"
+                  onClick={() => setLastSavedIntakeId(null)}
+                  data-testid="button-dismiss-bol-upload"
+                >
+                  Skip
+                </button>
+              </div>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {lastSavedIntakeId && bolUploaded && (
+        <Card className="bg-green-50 border border-green-200 p-4">
+          <div className="flex items-center gap-3">
+            <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0" />
+            <div className="flex-1">
+              <p className="font-semibold text-green-800 text-sm">BOL attached successfully</p>
+              <p className="text-xs text-green-600 mt-0.5">The signed Bill of Lading is saved to Batch #{lastSavedIntakeId}.</p>
+            </div>
+            <button
+              className="text-green-400 hover:text-green-600 p-1"
+              onClick={() => setLastSavedIntakeId(null)}
+              data-testid="button-dismiss-bol-success"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </Card>
+      )}
+
       {/* ── Intake log table ─────────────────────────────────────────────── */}
       <Card className="bg-white overflow-visible">
         <div className="px-4 pt-4 pb-2">
@@ -891,6 +1017,7 @@ export default function WarehouseIntakeTab() {
                 <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-4 py-3 hidden md:table-cell">Weight</th>
                 <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-4 py-3 hidden lg:table-cell">Logged By</th>
                 <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-4 py-3">Date</th>
+                <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-4 py-3">BOL</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -927,6 +1054,35 @@ export default function WarehouseIntakeTab() {
                       <span className="text-sm text-slate-600">
                         {intake.createdAt ? new Date(intake.createdAt).toLocaleDateString("en-US", { timeZone: "America/Chicago" }) : "—"}
                       </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      {intake.bolFilePath ? (
+                        <a
+                          href={`/api/warehouse-intake/${intake.id}/bol`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800 font-medium"
+                          data-testid={`link-bol-download-${intake.id}`}
+                          onClick={e => e.stopPropagation()}
+                        >
+                          <Download className="w-3 h-3" />
+                          BOL
+                        </a>
+                      ) : (
+                        <button
+                          className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-amber-600 transition-colors"
+                          data-testid={`button-attach-bol-${intake.id}`}
+                          onClick={() => {
+                            setLastSavedIntakeId(intake.id);
+                            setBolUploaded(false);
+                            setBolFile(null);
+                            window.scrollTo({ top: 0, behavior: "smooth" });
+                          }}
+                        >
+                          <Paperclip className="w-3 h-3" />
+                          Attach
+                        </button>
+                      )}
                     </td>
                   </tr>
                 );

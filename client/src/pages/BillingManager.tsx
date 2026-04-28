@@ -20,6 +20,8 @@ import {
   DollarSign,
   Pencil,
   Trash2,
+  Paperclip,
+  Download,
 } from "lucide-react";
 import {
   Dialog,
@@ -93,6 +95,7 @@ interface BatchRow {
   itemCount: number;
   totalWeight: number;
   bolNumber: string | null;
+  hasBolFile: boolean;
   ratePerPieceCents: number;
 }
 
@@ -677,6 +680,7 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
                     <th className="text-left px-4 py-2.5 text-white/50 font-medium">Items</th>
                     <th className="text-left px-4 py-2.5 text-white/50 font-medium">Weight</th>
                     <th className="text-left px-4 py-2.5 text-white/50 font-medium hidden sm:table-cell">BOL #</th>
+                    <th className="text-left px-4 py-2.5 text-white/50 font-medium">BOL File</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5">
@@ -708,6 +712,22 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
                       </td>
                       <td className="px-4 py-3 text-white/60 text-xs">{batch.totalWeight > 0 ? `${batch.totalWeight.toLocaleString()} lbs` : "—"}</td>
                       <td className="px-4 py-3 text-white/50 text-xs hidden sm:table-cell">{batch.bolNumber || "—"}</td>
+                      <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
+                        {batch.hasBolFile ? (
+                          <a
+                            href={`/api/warehouse-intake/${batch.id}/bol`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs text-blue-400 hover:text-blue-300 font-medium"
+                            data-testid={`link-billing-bol-${batch.id}`}
+                          >
+                            <Paperclip className="w-3 h-3" />
+                            View
+                          </a>
+                        ) : (
+                          <span className="text-white/25 text-xs">—</span>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -715,8 +735,8 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
             </div>
 
             {/* Selection summary bar */}
-            <div className="px-5 py-3 border-t border-white/5 flex items-center justify-between bg-slate-700/20">
-              <div>
+            <div className="px-5 py-3 border-t border-white/5 flex items-center justify-between gap-4 bg-slate-700/20 flex-wrap">
+              <div className="flex items-center gap-3 flex-wrap">
                 {selectedIds.size === 0 ? (
                   <span className="text-white/40 text-sm">No batches selected</span>
                 ) : (
@@ -724,6 +744,18 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
                     <span className="text-white font-semibold">{selectedIds.size}</span> batch{selectedIds.size !== 1 ? "es" : ""} ·{" "}
                     <span className="text-white font-semibold">{selectedPieces}</span> pieces
                   </span>
+                )}
+                {selectedIds.size > 0 && batches.some(b => selectedIds.has(b.id) && b.hasBolFile) && (
+                  <a
+                    href={`/api/billing/vendors/batches/bols?batchIds=${Array.from(selectedIds).join(",")}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs bg-blue-600/20 border border-blue-500/30 text-blue-300 hover:bg-blue-600/30 px-2.5 py-1 rounded-md transition-colors font-medium"
+                    data-testid={`button-download-bols-${source.name}`}
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Download BOLs
+                  </a>
                 )}
               </div>
               <div className="text-right">
