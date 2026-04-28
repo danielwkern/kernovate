@@ -7,7 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, Trash2, Printer, Warehouse, ClipboardList, Scale, RotateCcw, CheckCircle, Scan, Paperclip, Upload, Download, X } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Loader2, Trash2, Printer, Warehouse, ClipboardList, Scale, RotateCcw, CheckCircle, Scan, Paperclip, Upload, Download, X, Pencil, AlertTriangle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import JsBarcode from "jsbarcode";
 import type { WarehouseIntake } from "@shared/schema";
@@ -184,6 +187,19 @@ export default function WarehouseIntakeTab() {
   const [bolUploading, setBolUploading] = useState(false);
   const [bolUploaded, setBolUploaded] = useState(false);
   const bolFileInputRef = useRef<HTMLInputElement>(null);
+
+  // Edit / Delete state
+  const [editingIntake, setEditingIntake] = useState<WarehouseIntake | null>(null);
+  const [deletingIntake, setDeletingIntake] = useState<WarehouseIntake | null>(null);
+  const [editForm, setEditForm] = useState<Record<string, any>>({});
+
+  // Invoiced batch IDs — fetched so we can disable edit/delete on invoiced batches
+  const { data: invoicedIds = [] } = useQuery<number[]>({
+    queryKey: ["/api/warehouse-intake/invoiced-ids"],
+    staleTime: 30_000,
+    refetchOnMount: true,
+  });
+  const invoicedSet = useMemo(() => new Set(invoicedIds), [invoicedIds]);
 
   // 3-tap drilldown
   const [drillStep, setDrillStep] = useState<"size" | "type" | "dest">("size");
@@ -445,6 +461,86 @@ export default function WarehouseIntakeTab() {
     beep(440, 200);
     toast({ title: "Unrecognized scan", description: `Code: ${code}`, variant: "destructive" });
   }, [addItem, toast]);
+
+  // ── Edit / Delete mutations ───────────────────────────────────────────────
+  const editMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: number; data: Record<string, any> }) => {
+      const res = await apiRequest("PATCH", `/api/warehouse-intake/${id}`, data);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error((err as any).message || "Failed to update batch");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/warehouse-intake"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/billing/vendors/batches"] });
+      setEditingIntake(null);
+      toast({ title: "Batch updated", description: "The batch has been saved." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await apiRequest("DELETE", `/api/warehouse-intake/${id}`);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error((err as any).message || "Failed to delete batch");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/warehouse-intake"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/billing/vendors/batches"] });
+      setDeletingIntake(null);
+      toast({ title: "Batch deleted", description: "The batch and its BOL file have been removed." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const openEditModal = useCallback((intake: WarehouseIntake) => {
+    setEditForm({
+      source: intake.source,
+      customSource: intake.customSource || "",
+      bolNumber: intake.bolNumber || "",
+      mattressTwin: intake.mattressTwin,
+      mattressFull: intake.mattressFull,
+      mattressQueen: intake.mattressQueen,
+      mattressKing: intake.mattressKing,
+      boxspringTwin: intake.boxspringTwin,
+      boxspringFull: intake.boxspringFull,
+      boxspringQueen: intake.boxspringQueen,
+      boxspringKing: intake.boxspringKing,
+      appliance: intake.appliance,
+      grill: intake.grill,
+      custom: intake.custom,
+      totalWeight: intake.totalWeight ?? "",
+      loggedBy: intake.loggedBy || "",
+      notes: intake.notes || "",
+    });
+    setEditingIntake(intake);
+  }, []);
+
+  const handleEditSave = useCallback(() => {
+    if (!editingIntake) return;
+    const data: Record<string, any> = { ...editForm };
+    // Coerce number fields
+    const numFields = [
+      "mattressTwin","mattressFull","mattressQueen","mattressKing",
+      "boxspringTwin","boxspringFull","boxspringQueen","boxspringKing",
+      "appliance","grill","custom","totalWeight",
+    ];
+    for (const f of numFields) {
+      data[f] = data[f] === "" || data[f] === undefined ? null : Number(data[f]);
+    }
+    if (data.source !== "other") data.customSource = null;
+    editMutation.mutate({ id: editingIntake.id, data });
+  }, [editingIntake, editForm, editMutation]);
 
   // ── BOL file upload handler ───────────────────────────────────────────────
   const uploadBolFile = useCallback(async (intakeId: number, file: File) => {
@@ -1018,6 +1114,7 @@ export default function WarehouseIntakeTab() {
                 <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-4 py-3 hidden lg:table-cell">Logged By</th>
                 <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-4 py-3">Date</th>
                 <th className="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-4 py-3">BOL</th>
+                <th className="text-right text-xs font-medium text-slate-500 uppercase tracking-wider px-4 py-3">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -1084,6 +1181,55 @@ export default function WarehouseIntakeTab() {
                         </button>
                       )}
                     </td>
+                    {/* Edit / Delete actions */}
+                    <td className="px-4 py-3">
+                      <div className="flex items-center justify-end gap-1.5">
+                        {invoicedSet.has(intake.id) ? (
+                          <TooltipProvider delayDuration={100}>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className="inline-flex items-center gap-1 text-xs text-slate-300 cursor-not-allowed px-2 py-1 rounded border border-slate-200">
+                                  <Pencil className="w-3 h-3" /> Edit
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent side="top" className="max-w-[220px] text-center text-xs">
+                                This batch cannot be modified because it has already been invoiced
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        ) : (
+                          <button
+                            onClick={() => openEditModal(intake)}
+                            className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-[#1B2A4A] hover:bg-slate-100 px-2 py-1 rounded transition-colors"
+                            data-testid={`button-edit-intake-${intake.id}`}
+                          >
+                            <Pencil className="w-3 h-3" /> Edit
+                          </button>
+                        )}
+                        {invoicedSet.has(intake.id) ? (
+                          <TooltipProvider delayDuration={100}>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className="inline-flex items-center gap-1 text-xs text-slate-300 cursor-not-allowed px-2 py-1 rounded border border-slate-200">
+                                  <Trash2 className="w-3 h-3" /> Delete
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent side="top" className="max-w-[220px] text-center text-xs">
+                                This batch cannot be modified because it has already been invoiced
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        ) : (
+                          <button
+                            onClick={() => setDeletingIntake(intake)}
+                            className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-red-600 hover:bg-red-50 px-2 py-1 rounded transition-colors"
+                            data-testid={`button-delete-intake-${intake.id}`}
+                          >
+                            <Trash2 className="w-3 h-3" /> Delete
+                          </button>
+                        )}
+                      </div>
+                    </td>
                   </tr>
                 );
               })}
@@ -1098,6 +1244,198 @@ export default function WarehouseIntakeTab() {
           </div>
         )}
       </Card>
+
+      {/* ── Edit Batch Modal ──────────────────────────────────────────────── */}
+      <Dialog open={!!editingIntake} onOpenChange={open => { if (!open) setEditingIntake(null); }}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Batch — {editingIntake?.intakeNumber}</DialogTitle>
+          </DialogHeader>
+
+          {editingIntake && (
+            <div className="space-y-5 py-2">
+              {/* Source */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium">Source</Label>
+                  <Select
+                    value={editForm.source}
+                    onValueChange={v => setEditForm(f => ({ ...f, source: v }))}
+                  >
+                    <SelectTrigger data-testid="select-edit-source">
+                      <SelectValue placeholder="Select source" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {warehouseSources.map(s => (
+                        <SelectItem key={s.name} value={s.name}>{s.label}</SelectItem>
+                      ))}
+                      <SelectItem value="other">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {editForm.source === "other" && (
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-medium">Custom Source</Label>
+                    <Input
+                      value={editForm.customSource}
+                      onChange={e => setEditForm(f => ({ ...f, customSource: e.target.value }))}
+                      placeholder="Describe the source"
+                      data-testid="input-edit-custom-source"
+                    />
+                  </div>
+                )}
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium">BOL #</Label>
+                  <Input
+                    value={editForm.bolNumber}
+                    onChange={e => setEditForm(f => ({ ...f, bolNumber: e.target.value }))}
+                    placeholder="e.g. 5231462"
+                    data-testid="input-edit-bol-number"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium">Total Weight (lbs)</Label>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={editForm.totalWeight}
+                    onChange={e => setEditForm(f => ({ ...f, totalWeight: e.target.value }))}
+                    placeholder="e.g. 1240"
+                    data-testid="input-edit-total-weight"
+                  />
+                </div>
+              </div>
+
+              {/* Item counts — Mattress */}
+              <div>
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Mattresses</p>
+                <div className="grid grid-cols-4 gap-3">
+                  {(["Twin","Full","Queen","King"] as const).map(size => (
+                    <div key={size} className="space-y-1">
+                      <Label className="text-xs text-slate-500">{size}</Label>
+                      <Input
+                        type="number" min={0}
+                        value={editForm[`mattress${size}`]}
+                        onChange={e => setEditForm(f => ({ ...f, [`mattress${size}`]: e.target.value }))}
+                        data-testid={`input-edit-mattress-${size.toLowerCase()}`}
+                        className="h-8 text-sm"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Item counts — Box Spring */}
+              <div>
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Box Springs</p>
+                <div className="grid grid-cols-4 gap-3">
+                  {(["Twin","Full","Queen","King"] as const).map(size => (
+                    <div key={size} className="space-y-1">
+                      <Label className="text-xs text-slate-500">{size}</Label>
+                      <Input
+                        type="number" min={0}
+                        value={editForm[`boxspring${size}`]}
+                        onChange={e => setEditForm(f => ({ ...f, [`boxspring${size}`]: e.target.value }))}
+                        data-testid={`input-edit-boxspring-${size.toLowerCase()}`}
+                        className="h-8 text-sm"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Item counts — Other */}
+              <div>
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Other Items</p>
+                <div className="grid grid-cols-3 gap-3">
+                  {(["appliance","grill","custom"] as const).map(type => (
+                    <div key={type} className="space-y-1">
+                      <Label className="text-xs text-slate-500 capitalize">{type}</Label>
+                      <Input
+                        type="number" min={0}
+                        value={editForm[type]}
+                        onChange={e => setEditForm(f => ({ ...f, [type]: e.target.value }))}
+                        data-testid={`input-edit-${type}`}
+                        className="h-8 text-sm"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Metadata */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium">Logged By</Label>
+                  <Input
+                    value={editForm.loggedBy}
+                    onChange={e => setEditForm(f => ({ ...f, loggedBy: e.target.value }))}
+                    placeholder="Staff name"
+                    data-testid="input-edit-logged-by"
+                  />
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label className="text-sm font-medium">Notes</Label>
+                  <Textarea
+                    value={editForm.notes}
+                    onChange={e => setEditForm(f => ({ ...f, notes: e.target.value }))}
+                    rows={2}
+                    data-testid="input-edit-notes"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditingIntake(null)}>Cancel</Button>
+            <Button
+              onClick={handleEditSave}
+              disabled={editMutation.isPending}
+              className="bg-[#1B2A4A] hover:bg-[#1B2A4A]/90 text-white"
+              data-testid="button-save-edit-intake"
+            >
+              {editMutation.isPending ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Saving…</> : "Save Changes"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Delete Confirmation Dialog ────────────────────────────────────── */}
+      <Dialog open={!!deletingIntake} onOpenChange={open => { if (!open) setDeletingIntake(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-red-600">
+              <AlertTriangle className="w-5 h-5" />
+              Delete Batch
+            </DialogTitle>
+          </DialogHeader>
+          <div className="py-3 space-y-3">
+            <p className="text-slate-700">
+              Are you sure you want to delete batch{" "}
+              <span className="font-mono font-semibold">{deletingIntake?.intakeNumber}</span>?
+            </p>
+            {deletingIntake?.bolFilePath && (
+              <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-800">
+                <Paperclip className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                <span>The attached BOL file will also be permanently deleted.</span>
+              </div>
+            )}
+            <p className="text-sm text-slate-500">This action cannot be undone.</p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeletingIntake(null)}>Cancel</Button>
+            <Button
+              variant="destructive"
+              onClick={() => deletingIntake && deleteMutation.mutate(deletingIntake.id)}
+              disabled={deleteMutation.isPending}
+              data-testid="button-confirm-delete-intake"
+            >
+              {deleteMutation.isPending ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Deleting…</> : "Delete Batch"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -1292,6 +1292,71 @@ export async function registerRoutes(
     }
   });
 
+  // PATCH /api/warehouse-intake/:id — edit a warehouse intake (blocked if invoiced)
+  app.patch("/api/warehouse-intake/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      const invoicedIds = await storage.getInvoicedIntakeIds();
+      if (invoicedIds.has(id)) {
+        return res.status(409).json({ message: "This batch cannot be modified because it has already been invoiced" });
+      }
+      const allowedFields = [
+        "source", "customSource", "bolNumber",
+        "mattressTwin", "mattressFull", "mattressQueen", "mattressKing",
+        "boxspringTwin", "boxspringFull", "boxspringQueen", "boxspringKing",
+        "appliance", "grill", "custom",
+        "totalWeight", "loggedBy", "notes", "status",
+      ];
+      const patch: Record<string, any> = {};
+      for (const key of allowedFields) {
+        if (key in req.body) patch[key] = req.body[key];
+      }
+      const updated = await storage.updateWarehouseIntake(id, patch);
+      if (!updated) return res.status(404).json({ message: "Intake not found" });
+      res.json(updated);
+    } catch (err) {
+      console.error("Error updating warehouse intake:", err);
+      res.status(500).json({ message: "Failed to update intake" });
+    }
+  });
+
+  // DELETE /api/warehouse-intake/:id — delete a warehouse intake (blocked if invoiced)
+  app.delete("/api/warehouse-intake/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      const invoicedIds = await storage.getInvoicedIntakeIds();
+      if (invoicedIds.has(id)) {
+        return res.status(409).json({ message: "This batch cannot be modified because it has already been invoiced" });
+      }
+      const intake = await storage.getWarehouseIntakeById(id);
+      if (!intake) return res.status(404).json({ message: "Intake not found" });
+      // Delete BOL file from disk if it exists
+      if (intake.bolFilePath) {
+        const bolDir = path.join(process.cwd(), "uploads", "bol");
+        const filePath = path.join(bolDir, intake.bolFilePath);
+        if (fs.existsSync(filePath)) {
+          try { fs.unlinkSync(filePath); } catch {}
+        }
+      }
+      await storage.deleteWarehouseIntake(id);
+      res.json({ success: true });
+    } catch (err) {
+      console.error("Error deleting warehouse intake:", err);
+      res.status(500).json({ message: "Failed to delete intake" });
+    }
+  });
+
+  // GET /api/warehouse-intake/invoiced-ids — list all intake IDs referenced by a vendor invoice
+  app.get("/api/warehouse-intake/invoiced-ids", isAuthenticated, async (req, res) => {
+    try {
+      const ids = await storage.getInvoicedIntakeIds();
+      res.json(Array.from(ids));
+    } catch (err) {
+      console.error("Error fetching invoiced IDs:", err);
+      res.status(500).json({ message: "Failed to fetch invoiced IDs" });
+    }
+  });
+
   // ── BOL file upload / download endpoints ────────────────────────────────────
   const bolUploadDir = path.join(process.cwd(), "uploads", "bol");
   if (!fs.existsSync(bolUploadDir)) fs.mkdirSync(bolUploadDir, { recursive: true });

@@ -306,6 +306,30 @@ export class DatabaseStorage implements IStorage {
     return updated || null;
   }
 
+  async updateWarehouseIntake(id: number, patch: Partial<Omit<WarehouseIntake, "id" | "intakeNumber" | "createdAt" | "bolFilePath">>): Promise<WarehouseIntake | null> {
+    const [updated] = await db.update(warehouseIntakes)
+      .set(patch)
+      .where(eq(warehouseIntakes.id, id))
+      .returning();
+    return updated || null;
+  }
+
+  async deleteWarehouseIntake(id: number): Promise<WarehouseIntake | null> {
+    const [deleted] = await db.delete(warehouseIntakes)
+      .where(eq(warehouseIntakes.id, id))
+      .returning();
+    return deleted || null;
+  }
+
+  async getInvoicedIntakeIds(): Promise<Set<number>> {
+    const invoices = await db.select({ batchIds: vendorInvoices.batchIds }).from(vendorInvoices);
+    const ids = new Set<number>();
+    for (const inv of invoices) {
+      if (inv.batchIds) for (const id of inv.batchIds) ids.add(id);
+    }
+    return ids;
+  }
+
   // Blocked slots
   async getBlockedSlots(): Promise<BlockedSlot[]> {
     return await db.select().from(blockedSlots).orderBy(blockedSlots.date, blockedSlots.time);
