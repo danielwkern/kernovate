@@ -1809,6 +1809,10 @@ export async function registerRoutes(
       doc.text(billingEmail, billToX, doc.y);
       if (contactPhone) doc.text(contactPhone, billToX, doc.y);
 
+      // Capture left-column bottom BEFORE rendering the right column (which
+      // uses absolute Y and will reset doc.y to a lower position).
+      const billToBottom = doc.y;
+
       // Load Reference — right (absolute Y so it aligns with bill-to top)
       doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A");
       let lrY = billToBodyY;
@@ -1821,9 +1825,10 @@ export async function registerRoutes(
           doc.text(originLines[i], loadRefX, doc.y, { width: 230 });
         }
       }
+      const loadRefBottom = doc.y;
 
-      // ── DIVIDER ──────────────────────────────────────────────────────────
-      const divY2 = doc.y + 14;
+      // ── DIVIDER — placed below whichever column is taller ────────────────
+      const divY2 = Math.max(billToBottom, loadRefBottom) + 14;
       doc.moveTo(ML, divY2).lineTo(MR, divY2).lineWidth(0.75).strokeColor("#CCCCCC").stroke();
       doc.lineWidth(1).strokeColor("black");
 
