@@ -276,6 +276,15 @@ export const vendorInvoices = pgTable("vendor_invoices", {
   bol: text("bol"),
   batchIds: integer("batch_ids").array(),
   createdAt: timestamp("created_at").defaultNow(),
+  // Contact / load-reference fields stored so PDFs can be re-generated
+  billingEmail: text("billing_email"),
+  serviceDate: text("service_date"),
+  contactName: text("contact_name"),
+  contactTitle: text("contact_title"),
+  contactPhone: text("contact_phone"),
+  loadId: text("load_id"),
+  carrier: text("carrier"),
+  origin: text("origin"),
 });
 
 export const insertVendorInvoiceSchema = createInsertSchema(vendorInvoices).omit({

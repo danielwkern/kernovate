@@ -77,6 +77,14 @@ interface VendorInvoice {
   hostedInvoiceUrl: string | null;
   bol: string | null;
   createdAt: string | null;
+  billingEmail: string | null;
+  serviceDate: string | null;
+  contactName: string | null;
+  contactTitle: string | null;
+  contactPhone: string | null;
+  loadId: string | null;
+  carrier: string | null;
+  origin: string | null;
 }
 
 interface WarehouseSource {
@@ -258,6 +266,14 @@ function EditInvoiceModal({ invoice, open, onClose }: { invoice: VendorInvoice; 
   const [pieces, setPieces] = useState(originalPieces.toString());
   const [bol, setBol] = useState(invoice.bol ?? "");
   const [invoiceDate, setInvoiceDate] = useState(invoice.billingPeriodStart ?? "");
+  const [serviceDate, setServiceDate] = useState(invoice.serviceDate ?? "");
+  const [billingEmail, setBillingEmail] = useState(invoice.billingEmail ?? "");
+  const [contactName, setContactName] = useState(invoice.contactName ?? "");
+  const [contactTitle, setContactTitle] = useState(invoice.contactTitle ?? "");
+  const [contactPhone, setContactPhone] = useState(invoice.contactPhone ?? "");
+  const [loadId, setLoadId] = useState(invoice.loadId ?? "");
+  const [carrier, setCarrier] = useState(invoice.carrier ?? "");
+  const [origin, setOrigin] = useState(invoice.origin ?? "");
 
   const parsedPieces = parseInt(pieces);
   const derivedAmount = !isNaN(parsedPieces) && parsedPieces > 0
@@ -273,6 +289,14 @@ function EditInvoiceModal({ invoice, open, onClose }: { invoice: VendorInvoice; 
         pieces: parsedPieces,
         bol: bol || undefined,
         invoiceDate: invoiceDate || undefined,
+        serviceDate: serviceDate || undefined,
+        billingEmail: billingEmail || undefined,
+        contactName: contactName || undefined,
+        contactTitle: contactTitle || undefined,
+        contactPhone: contactPhone || undefined,
+        loadId: loadId || undefined,
+        carrier: carrier || undefined,
+        origin: origin || undefined,
       });
       if (!res.ok) {
         const err = await res.json();
@@ -290,54 +314,101 @@ function EditInvoiceModal({ invoice, open, onClose }: { invoice: VendorInvoice; 
     },
   });
 
+  const inputCls = "bg-slate-800 border-white/10 text-white placeholder:text-white/30";
+
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="bg-slate-900 border-white/10 text-white max-w-sm">
+      <DialogContent className="bg-slate-900 border-white/10 text-white max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-white">Edit Invoice #{invoice.id}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-1">
-          <div className="space-y-1.5">
-            <Label className="text-white/70 text-sm">Date</Label>
-            <Input
-              type="date"
-              value={invoiceDate}
-              onChange={e => setInvoiceDate(e.target.value)}
-              className="bg-slate-800 border-white/10 text-white"
-              data-testid="input-edit-invoice-date"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-white/70 text-sm">BOL #</Label>
-            <Input
-              value={bol}
-              onChange={e => setBol(e.target.value)}
-              placeholder="Bill of Lading number"
-              className="bg-slate-800 border-white/10 text-white placeholder:text-white/30"
-              data-testid="input-edit-invoice-bol"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-white/70 text-sm">Pieces</Label>
-            <Input
-              type="number"
-              min={1}
-              value={pieces}
-              onChange={e => setPieces(e.target.value)}
-              className="bg-slate-800 border-white/10 text-white"
-              data-testid="input-edit-invoice-pieces"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-white/70 text-sm">Amount (calculated)</Label>
-            <div
-              className="h-10 px-3 flex items-center rounded-md bg-slate-700/40 border border-white/5 text-white/60 text-sm"
-              data-testid="text-edit-invoice-amount"
-            >
-              ${derivedAmount}
+
+          <p className="text-white/40 text-xs uppercase tracking-wider font-semibold">Invoice Details</p>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label className="text-white/70 text-sm">Invoice Date</Label>
+              <Input type="date" value={invoiceDate} onChange={e => setInvoiceDate(e.target.value)}
+                className={inputCls} data-testid="input-edit-invoice-date" />
             </div>
-            <p className="text-white/30 text-xs">${(ratePerPieceCents / 100).toFixed(2)}/piece</p>
+            <div className="space-y-1.5">
+              <Label className="text-white/70 text-sm">Service Date</Label>
+              <Input type="date" value={serviceDate} onChange={e => setServiceDate(e.target.value)}
+                className={inputCls} data-testid="input-edit-invoice-servicedate" />
+            </div>
           </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label className="text-white/70 text-sm">BOL #</Label>
+              <Input value={bol} onChange={e => setBol(e.target.value)} placeholder="Bill of Lading #"
+                className={inputCls} data-testid="input-edit-invoice-bol" />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-white/70 text-sm">Load ID</Label>
+              <Input value={loadId} onChange={e => setLoadId(e.target.value)} placeholder="Load ID"
+                className={inputCls} data-testid="input-edit-invoice-loadid" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label className="text-white/70 text-sm">Pieces</Label>
+              <Input type="number" min={1} value={pieces} onChange={e => setPieces(e.target.value)}
+                className={inputCls} data-testid="input-edit-invoice-pieces" />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-white/70 text-sm">Amount (calculated)</Label>
+              <div className="h-10 px-3 flex items-center rounded-md bg-slate-700/40 border border-white/5 text-white/60 text-sm"
+                data-testid="text-edit-invoice-amount">
+                ${derivedAmount}
+              </div>
+              <p className="text-white/30 text-xs">${(ratePerPieceCents / 100).toFixed(2)}/piece</p>
+            </div>
+          </div>
+
+          <p className="text-white/40 text-xs uppercase tracking-wider font-semibold pt-1">Bill To Contact</p>
+
+          <div className="space-y-1.5">
+            <Label className="text-white/70 text-sm">Billing Email</Label>
+            <Input value={billingEmail} onChange={e => setBillingEmail(e.target.value)} placeholder="billing@example.com"
+              className={inputCls} data-testid="input-edit-invoice-billingemail" />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label className="text-white/70 text-sm">Contact Name</Label>
+              <Input value={contactName} onChange={e => setContactName(e.target.value)} placeholder="Full name"
+                className={inputCls} data-testid="input-edit-invoice-contactname" />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-white/70 text-sm">Phone</Label>
+              <Input value={contactPhone} onChange={e => setContactPhone(e.target.value)} placeholder="Phone"
+                className={inputCls} data-testid="input-edit-invoice-contactphone" />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-white/70 text-sm">Title / Department</Label>
+            <Input value={contactTitle} onChange={e => setContactTitle(e.target.value)} placeholder="Title or department"
+              className={inputCls} data-testid="input-edit-invoice-contacttitle" />
+          </div>
+
+          <p className="text-white/40 text-xs uppercase tracking-wider font-semibold pt-1">Load Reference</p>
+
+          <div className="space-y-1.5">
+            <Label className="text-white/70 text-sm">Carrier</Label>
+            <Input value={carrier} onChange={e => setCarrier(e.target.value)} placeholder="Carrier name"
+              className={inputCls} data-testid="input-edit-invoice-carrier" />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-white/70 text-sm">Origin Address</Label>
+            <Input value={origin} onChange={e => setOrigin(e.target.value)} placeholder="Street, City, State ZIP"
+              className={inputCls} data-testid="input-edit-invoice-origin" />
+          </div>
+
           {isOpenStatus && (
             <p className="text-amber-400 text-xs bg-amber-900/30 border border-amber-400/20 rounded px-3 py-2">
               This invoice is open. Saving will void it in Stripe and create a new one.
@@ -456,9 +527,41 @@ function InvoiceActionButtons({ inv }: { inv: VendorInvoice }) {
     ? "Voided invoices are retained for audit"
     : undefined;
 
+  const handleDownloadPdf = async () => {
+    const res = await fetch(`/api/billing/vendors/invoices/${inv.id}/pdf`, { credentials: "include" });
+    if (!res.ok) { alert("Failed to download PDF"); return; }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const disposition = res.headers.get("Content-Disposition") ?? "";
+    const match = disposition.match(/filename="([^"]+)"/);
+    a.href = url;
+    a.download = match ? match[1] : `kernovate-invoice-${inv.id}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="flex items-center gap-0.5">
       <TooltipProvider>
+        {inv.vendorName === "wm" && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={handleDownloadPdf}
+                className="h-7 w-7 p-0 text-blue-400/60 hover:text-blue-400"
+                data-testid={`button-download-pdf-${inv.id}`}
+              >
+                <Download className="w-3.5 h-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="text-xs">Download PDF</TooltipContent>
+          </Tooltip>
+        )}
         <Tooltip>
           <TooltipTrigger asChild>
             <span tabIndex={-1} aria-disabled={editDisabled}>
