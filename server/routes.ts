@@ -1863,14 +1863,18 @@ export async function registerRoutes(
       doc.fontSize(9).font("Helvetica").fillColor("#555555");
       doc.text(`${breakdownDesc} received at Kernovate facility`, cDesc, rowSubY, { width: cQty - cDesc - 10 });
 
+      // Capture description column bottom BEFORE rendering right-side columns
+      // (which use absolute rowTop Y and reset doc.y back up).
+      const descBottom = doc.y;
+
       // Qty / unit price / amount aligned to the bold title row
       doc.fontSize(10).font("Helvetica").fillColor("#1A1A1A");
       doc.text(`${totalPieces}`, cQty, rowTop, { width: cQtyW, align: "right" });
       doc.text(rateDisplay, cUnit, rowTop, { width: cUnitW, align: "right" });
       doc.text(`$${totalDollars.toFixed(2)}`, cAmt, rowTop, { width: cAmtW, align: "right" });
 
-      // ── TOTALS ────────────────────────────────────────────────────────────
-      const totalsY = doc.y + 18;
+      // ── TOTALS — placed below whichever column is taller ──────────────────
+      const totalsY = Math.max(descBottom, doc.y) + 18;
       doc.moveTo(ML, totalsY).lineTo(MR, totalsY).lineWidth(0.75).strokeColor("#CCCCCC").stroke();
       doc.lineWidth(1).strokeColor("black");
 
