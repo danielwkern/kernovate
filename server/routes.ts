@@ -1816,6 +1816,7 @@ export async function registerRoutes(
       // Load Reference — right (absolute Y so it aligns with bill-to top)
       doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A");
       let lrY = billToBodyY;
+      if (bol) { doc.text(`BOL #: ${bol}`, loadRefX, lrY, { width: 230 }); lrY = doc.y; }
       if (loadId) { doc.text(`Load ID: ${loadId}`, loadRefX, lrY, { width: 230 }); lrY = doc.y; }
       if (carrier) { doc.text(`Carrier: ${carrier}`, loadRefX, lrY, { width: 230 }); lrY = doc.y; }
       if (origin) {
