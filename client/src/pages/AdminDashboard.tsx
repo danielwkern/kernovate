@@ -463,7 +463,7 @@ function CalendarTab() {
         console.warn(`[Calendar] Skipping event ${evt.id} — invalid date from time string: "${evt.time}"`);
         continue;
       }
-      const durationHours = evt.type === "recycling" ? 1 : 2;
+      const durationHours = (evt.type === "recycling" || evt.type === "dropoff") ? 1 : 2;
       const end = new Date(start.getTime() + durationHours * 60 * 60 * 1000);
 
       let title = "";
@@ -954,7 +954,7 @@ function CalendarTab() {
                 </div>
               </div>
 
-              {selectedEvent.type === "recycling" && (
+              {(selectedEvent.type === "recycling" || selectedEvent.type === "dropoff") && (
                 <>
                   <div>
                     <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Customer</p>
