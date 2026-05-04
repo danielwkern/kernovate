@@ -82,7 +82,7 @@ type TabKey = "calendar" | "recycling" | "referrals" | "warehouse" | "billing" |
 
 interface CalendarEvent {
   id: string;
-  type: "recycling" | "delivery";
+  type: "recycling" | "dropoff" | "delivery" | "agency_pickup";
   title: string;
   date: string;
   time: string;
@@ -467,25 +467,38 @@ function CalendarTab() {
       const end = new Date(start.getTime() + durationHours * 60 * 60 * 1000);
 
       let title = "";
+      const paymentStatus = evt.details?.paymentStatus || "pending";
       if (evt.type === "recycling") {
         const customerName = evt.details?.fullName || "Unknown";
         const itemCount = getItemCount(evt.details || {});
-        const paymentStatus = evt.details?.paymentStatus || "pending";
         title = `REC: ${customerName} (${itemCount} pcs) - [${paymentStatus}]`;
+      } else if (evt.type === "dropoff") {
+        const customerName = evt.details?.fullName || "Unknown";
+        const itemCount = getItemCount(evt.details || {});
+        title = `DROP-OFF: ${customerName} (${itemCount} pcs) - [${paymentStatus}]`;
+      } else if (evt.type === "agency_pickup") {
+        const agencyName = evt.details?.agencyName || "Agency";
+        title = `AGENCY PICKUP: ${agencyName} - [${paymentStatus}]`;
       } else {
+        // delivery
         const clientName = evt.details?.clientName || "Unknown";
         const piecesSummary = getReferralPiecesCompact(evt.details || {});
-        const paymentStatus = evt.details?.paymentStatus || "pending";
         title = `BEDS: ${clientName} (${piecesSummary}) - [${paymentStatus}]`;
       }
+
+      const bgColor =
+        evt.type === "recycling" ? "#FF6B35" :
+        evt.type === "dropoff"   ? "#2F6F4E" :
+        evt.type === "agency_pickup" ? "#6B46C1" :
+        "#1B2A4A";
 
       result.push({
         id: evt.id,
         title,
         start,
         end,
-        backgroundColor: evt.type === "recycling" ? "#FF6B35" : "#1B2A4A",
-        borderColor: evt.type === "recycling" ? "#FF6B35" : "#1B2A4A",
+        backgroundColor: bgColor,
+        borderColor: bgColor,
         textColor: "#ffffff",
         extendedProps: { calendarEvent: evt },
       });
@@ -607,7 +620,7 @@ function CalendarTab() {
       const numericId = parseInt(evt.id.replace("intake-", ""));
       await apiRequest("PATCH", `/api/pickups/${numericId}/status`, { status });
       queryClient.invalidateQueries({ queryKey: ["/api/pickups"] });
-    } else if (evt.type === "recycling") {
+    } else if (evt.type === "recycling" || evt.type === "dropoff") {
       const numericId = parseInt(evt.id.replace("pickup-", ""));
       await updatePickupStatus.mutateAsync({ id: numericId, status });
     } else {
@@ -902,11 +915,18 @@ function CalendarTab() {
                     className={`no-default-hover-elevate no-default-active-elevate ${
                       selectedEvent.type === "recycling"
                         ? "bg-orange-100 text-orange-700 border-orange-200"
+                        : selectedEvent.type === "dropoff"
+                        ? "bg-green-100 text-green-700 border-green-200"
+                        : selectedEvent.type === "agency_pickup"
+                        ? "bg-purple-100 text-purple-700 border-purple-200"
                         : "bg-blue-100 text-blue-700 border-blue-200"
                     }`}
                   >
                     {selectedEvent.type === "recycling" ? <Recycle className="w-3 h-3 mr-1" /> : <Building2 className="w-3 h-3 mr-1" />}
-                    {selectedEvent.type === "recycling" ? "Recycling" : "Delivery"}
+                    {selectedEvent.type === "recycling" ? "Recycling Pickup" :
+                     selectedEvent.type === "dropoff" ? "Drop-Off" :
+                     selectedEvent.type === "agency_pickup" ? "Agency Pickup" :
+                     "BEDS Delivery"}
                   </Badge>
                   <StatusBadge status={selectedEvent.status} />
                 </div>
