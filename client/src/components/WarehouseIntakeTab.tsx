@@ -334,7 +334,7 @@ export default function WarehouseIntakeTab() {
     if (printTriggerRef.current && printItems.length > 0) {
       printTriggerRef.current = false;
       // Small delay so SVGs render before printing
-      setTimeout(() => window.print(), 400);
+      setTimeout(() => window.print(), 700);
     }
   }, [printItems]);
 
@@ -621,9 +621,24 @@ export default function WarehouseIntakeTab() {
     <div className="space-y-4">
       {/* ── Print stylesheet injected into <head> ────────────────────────── */}
       <style>{`
+        #label-print-area {
+          position: fixed;
+          left: -9999px;
+          top: 0;
+          width: 4in;
+          background: white;
+        }
         @media print {
           body > * { visibility: hidden !important; }
-          #label-print-area { display: block !important; position: fixed; top: 0; left: 0; width: 4in; background: white; }
+          #label-print-area {
+            visibility: visible !important;
+            display: block !important;
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 4in !important;
+            background: white !important;
+          }
           #label-print-area * { visibility: visible !important; }
           @page { size: 4in 6in; margin: 0; }
           .label-page {
@@ -638,7 +653,7 @@ export default function WarehouseIntakeTab() {
       `}</style>
 
       {/* ── Off-screen print area (NOT display:none — SVGs need layout to render) */}
-      <div id="label-print-area" style={{ position: "fixed", left: "-9999px", top: 0, width: "4in", background: "white" }}>
+      <div id="label-print-area">
         {printItems.map(item => <BarcodeLabel key={item.localId} item={item} />)}
       </div>
 
