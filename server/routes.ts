@@ -2599,6 +2599,52 @@ export async function registerRoutes(
     }
   });
 
+  // ——— Admin User Management ———
+
+  // GET /api/admin/users — list all admin users
+  app.get("/api/admin/users", isAuthenticated, async (req: any, res) => {
+    try {
+      const users = await storage.getAdminUsers();
+      res.json(users);
+    } catch (error) {
+      console.error("Error fetching admin users:", error);
+      res.status(500).json({ message: "Failed to fetch admin users" });
+    }
+  });
+
+  // POST /api/admin/users — add a new admin user
+  app.post("/api/admin/users", isAuthenticated, async (req: any, res) => {
+    try {
+      const { email } = z.object({ email: z.string().email() }).parse(req.body);
+      const addedBy = req.user?.claims?.email || "unknown";
+      const user = await storage.createAdminUser({ email: email.toLowerCase().trim(), addedBy });
+      res.status(201).json(user);
+    } catch (error: any) {
+      if (error?.code === "23505") {
+        return res.status(409).json({ message: "This email is already an admin" });
+      }
+      if (error?.name === "ZodError") {
+        return res.status(400).json({ message: "Invalid email address" });
+      }
+      console.error("Error adding admin user:", error);
+      res.status(500).json({ message: "Failed to add admin user" });
+    }
+  });
+
+  // DELETE /api/admin/users/:id — remove an admin user
+  app.delete("/api/admin/users/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });
+      const deleted = await storage.deleteAdminUser(id);
+      if (!deleted) return res.status(404).json({ message: "Admin user not found" });
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting admin user:", error);
+      res.status(500).json({ message: "Failed to remove admin user" });
+    }
+  });
+
   // Protected: create news item
   app.post("/api/news", isAuthenticated, async (req, res) => {
     try {

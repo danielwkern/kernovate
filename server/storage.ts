@@ -13,6 +13,7 @@ import {
   newsItems,
   pickups,
   pickupItems,
+  adminUsers,
   type InsertContactMessage,
   type ContactMessage,
   type FullPickupRequest,
@@ -35,9 +36,17 @@ import {
   type Pickup,
   type PickupItem,
   type CreatePickupWithItems,
+  type AdminUser,
+  type InsertAdminUser,
 } from "@shared/schema";
 
 export interface IStorage {
+  // Admin users
+  getAdminUsers(): Promise<AdminUser[]>;
+  createAdminUser(data: InsertAdminUser): Promise<AdminUser>;
+  deleteAdminUser(id: number): Promise<boolean>;
+  isAdminEmail(email: string): Promise<boolean>;
+
   // Contact messages
   createContactMessage(message: InsertContactMessage): Promise<ContactMessage>;
 
@@ -455,6 +464,26 @@ export class DatabaseStorage implements IStorage {
       .where(eq(pickups.id, id))
       .returning();
     return updated || null;
+  }
+
+  // Admin users
+  async getAdminUsers(): Promise<AdminUser[]> {
+    return await db.select().from(adminUsers).orderBy(adminUsers.createdAt);
+  }
+
+  async createAdminUser(data: InsertAdminUser): Promise<AdminUser> {
+    const [user] = await db.insert(adminUsers).values(data).returning();
+    return user;
+  }
+
+  async deleteAdminUser(id: number): Promise<boolean> {
+    const result = await db.delete(adminUsers).where(eq(adminUsers.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async isAdminEmail(email: string): Promise<boolean> {
+    const [found] = await db.select().from(adminUsers).where(eq(adminUsers.email, email.toLowerCase().trim()));
+    return !!found;
   }
 }
 

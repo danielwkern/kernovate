@@ -78,7 +78,7 @@ interface ImpactStats {
   totalIntakes: number;
 }
 
-type TabKey = "calendar" | "recycling" | "referrals" | "warehouse" | "billing" | "news";
+type TabKey = "calendar" | "recycling" | "referrals" | "warehouse" | "billing" | "news" | "settings";
 
 interface CalendarEvent {
   id: string;
@@ -2608,6 +2608,137 @@ function NewsTab() {
   );
 }
 
+function SettingsTab() {
+  const { toast } = useToast();
+  const [newEmail, setNewEmail] = useState("");
+
+  const { data: adminUsersList = [], isLoading } = useQuery<{ id: number; email: string; addedBy: string | null; createdAt: string | null }[]>({
+    queryKey: ["/api/admin/users"],
+  });
+
+  const addMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/admin/users", { email: newEmail.trim() });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || "Failed to add admin");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      toast({ title: "Admin added", description: `${newEmail.trim()} can now access the admin dashboard.` });
+      setNewEmail("");
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const removeMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await apiRequest("DELETE", `/api/admin/users/${id}`);
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || "Failed to remove admin");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      toast({ title: "Admin removed" });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const handleAdd = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newEmail.trim()) return;
+    addMutation.mutate();
+  };
+
+  return (
+    <div className="space-y-6 max-w-2xl">
+      <div>
+        <h2 className="text-xl font-bold text-white mb-1">Admin Users</h2>
+        <p className="text-sm text-white/50">
+          Add or remove people who can log in to the admin dashboard. They must have a Replit account with the email you enter here.
+        </p>
+      </div>
+
+      <Card className="bg-slate-800 border-white/10 p-5 space-y-4">
+        <p className="text-xs font-semibold text-white/40 uppercase tracking-wider">Add New Admin</p>
+        <form onSubmit={handleAdd} className="flex gap-2">
+          <Input
+            type="email"
+            placeholder="name@example.com"
+            value={newEmail}
+            onChange={e => setNewEmail(e.target.value)}
+            className="bg-slate-700 border-white/10 text-white placeholder:text-white/30 flex-1"
+            data-testid="input-new-admin-email"
+          />
+          <Button
+            type="submit"
+            disabled={addMutation.isPending || !newEmail.trim()}
+            className="bg-[#2F6F4E] hover:bg-[#245a3e] text-white shrink-0"
+            data-testid="button-add-admin"
+          >
+            {addMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Plus className="w-4 h-4 mr-1.5" />Add Admin</>}
+          </Button>
+        </form>
+      </Card>
+
+      <Card className="bg-slate-800 border-white/10 p-5 space-y-3">
+        <p className="text-xs font-semibold text-white/40 uppercase tracking-wider">Current Admins (Database)</p>
+        {isLoading ? (
+          <div className="flex items-center gap-2 text-white/50 text-sm py-2">
+            <Loader2 className="w-4 h-4 animate-spin" /> Loading…
+          </div>
+        ) : adminUsersList.length === 0 ? (
+          <p className="text-white/40 text-sm py-2">No additional admins added yet. Admins from the environment variable are always active.</p>
+        ) : (
+          <div className="divide-y divide-white/5">
+            {adminUsersList.map(u => (
+              <div key={u.id} className="flex items-center justify-between py-2.5 gap-3" data-testid={`row-admin-user-${u.id}`}>
+                <div className="min-w-0">
+                  <p className="text-white text-sm font-medium truncate" data-testid={`text-admin-email-${u.id}`}>{u.email}</p>
+                  {u.addedBy && (
+                    <p className="text-white/30 text-xs truncate">Added by {u.addedBy}{u.createdAt ? ` · ${new Date(u.createdAt).toLocaleDateString()}` : ""}</p>
+                  )}
+                </div>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => removeMutation.mutate(u.id)}
+                  disabled={removeMutation.isPending}
+                  className="text-red-400/60 hover:text-red-400 hover:bg-red-400/10 shrink-0"
+                  data-testid={`button-remove-admin-${u.id}`}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <Card className="bg-slate-700/30 border-white/5 p-4">
+        <div className="flex gap-2.5 items-start">
+          <Key className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
+          <div className="space-y-1">
+            <p className="text-white/70 text-sm font-medium">Environment Variable Admins</p>
+            <p className="text-white/40 text-xs leading-relaxed">
+              Admins listed in the <code className="bg-white/10 px-1 rounded text-white/60">ADMIN_EMAILS</code> environment variable always have access and do not appear in this list. They cannot be removed from here.
+            </p>
+          </div>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
 const tabs: { key: TabKey; label: string; icon: typeof Calendar }[] = [
   { key: "calendar", label: "Calendar", icon: CalendarDays },
   { key: "recycling", label: "Recycling", icon: Recycle },
@@ -2615,6 +2746,7 @@ const tabs: { key: TabKey; label: string; icon: typeof Calendar }[] = [
   { key: "warehouse", label: "Warehouse", icon: Warehouse },
   { key: "billing", label: "Billing", icon: Receipt },
   { key: "news", label: "News", icon: Newspaper },
+  { key: "settings", label: "Settings", icon: Shield },
 ];
 
 export default function AdminDashboard() {
@@ -2716,6 +2848,7 @@ export default function AdminDashboard() {
             {activeTab === "recycling" && <RecyclingTab />}
             {activeTab === "referrals" && <ReferralsTab />}
             {activeTab === "news" && <NewsTab />}
+            {activeTab === "settings" && <SettingsTab />}
             {activeTab === "warehouse" && (
               <div className="space-y-8">
                 <WarehouseIntakeTab />

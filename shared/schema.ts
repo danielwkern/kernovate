@@ -463,3 +463,17 @@ export type InsertPickup = typeof pickups.$inferInsert;
 export type PickupItem = typeof pickupItems.$inferSelect;
 export type InsertPickupItem = typeof pickupItems.$inferInsert;
 export type CreatePickupWithItems = z.infer<typeof createPickupWithItemsSchema>;
+
+// ==========================================
+// ADMIN USERS TABLE
+// ==========================================
+export const adminUsers = pgTable("admin_users", {
+  id: serial("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  addedBy: text("added_by"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertAdminUserSchema = createInsertSchema(adminUsers).omit({ id: true, createdAt: true });
+export type AdminUser = typeof adminUsers.$inferSelect;
+export type InsertAdminUser = z.infer<typeof insertAdminUserSchema>;

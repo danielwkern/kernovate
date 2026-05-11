@@ -131,10 +131,33 @@ export async function setupAuth(app: Express) {
   });
 }
 
-const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "")
+const ENV_ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "")
   .split(",")
   .map((e) => e.trim().toLowerCase())
   .filter(Boolean);
+
+// Simple in-memory cache for DB admin emails (refreshed every 60s)
+let dbAdminEmailsCache: string[] = [];
+let dbAdminEmailsCacheTime = 0;
+
+async function isAuthorizedAdmin(email: string): Promise<boolean> {
+  const normalizedEmail = email.toLowerCase().trim();
+  if (ENV_ADMIN_EMAILS.includes(normalizedEmail)) return true;
+
+  const now = Date.now();
+  if (now - dbAdminEmailsCacheTime > 60_000) {
+    try {
+      const { db } = await import("../../db");
+      const { adminUsers } = await import("@shared/schema");
+      const rows = await db.select({ email: adminUsers.email }).from(adminUsers);
+      dbAdminEmailsCache = rows.map((r) => r.email.toLowerCase().trim());
+      dbAdminEmailsCacheTime = now;
+    } catch {
+      // If DB check fails, fall through to cache
+    }
+  }
+  return dbAdminEmailsCache.includes(normalizedEmail);
+}
 
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
   const user = req.user as any;
@@ -144,7 +167,7 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
   }
 
   const email = user.claims?.email?.toLowerCase();
-  if (ADMIN_EMAILS.length === 0 || !email || !ADMIN_EMAILS.includes(email)) {
+  if (!email || !(await isAuthorizedAdmin(email))) {
     return res.status(403).json({ message: "Forbidden: not an authorized admin" });
   }
 
