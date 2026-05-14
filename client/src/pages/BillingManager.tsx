@@ -623,6 +623,8 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
   const [loadId, setLoadId] = useState("");
   const [carrier, setCarrier] = useState("");
   const [origin, setOrigin] = useState("");
+  const [plasticBagFee, setPlasticBagFee] = useState("");
+  const [depositPaid, setDepositPaid] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
 
   const { data: batches = [], isLoading: batchesLoading } = useQuery<BatchRow[]>({
@@ -680,6 +682,8 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
         loadId: loadId || undefined,
         carrier: carrier || undefined,
         origin: origin || undefined,
+        plasticBagFee: plasticBagFee.trim() || undefined,
+        depositPaid: depositPaid.trim() || undefined,
         batchIds: Array.from(selectedIds),
       });
       if (!res.ok) {
@@ -719,6 +723,8 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
       setLoadId("");
       setCarrier("");
       setOrigin("");
+      setPlasticBagFee("");
+      setDepositPaid("");
       setSelectedIds(new Set());
     },
     onError: (err: Error) => {
@@ -990,12 +996,62 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
             </div>
           )}
 
+          {/* Plastic bag disposal + deposit credit — non-WM sources only */}
+          {source.name !== "wm" && (
+            <div className="space-y-4 border-t border-white/5 pt-4">
+              <p className="text-white/50 text-xs uppercase tracking-wider">Additional Line Items</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-white/70 text-sm">Plastic Bag Disposal ($)</Label>
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="e.g. 85.00"
+                    value={plasticBagFee}
+                    onChange={e => setPlasticBagFee(e.target.value)}
+                    className="bg-slate-700 border-white/10 text-white placeholder:text-white/30"
+                    data-testid={`input-${source.name}-plastic-bag-fee`}
+                  />
+                  <p className="text-white/30 text-xs">Flat rate — leave blank to exclude</p>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-white/70 text-sm">Deposit Paid ($)</Label>
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="e.g. 50.00"
+                    value={depositPaid}
+                    onChange={e => setDepositPaid(e.target.value)}
+                    className="bg-slate-700 border-white/10 text-white placeholder:text-white/30"
+                    data-testid={`input-${source.name}-deposit-paid`}
+                  />
+                  <p className="text-white/30 text-xs">Credit — deducted from total due</p>
+                </div>
+              </div>
+            </div>
+          )}
+
           {selectedIds.size > 0 && (
-            <div className="bg-slate-700/30 border border-white/5 rounded-lg px-4 py-3 text-sm">
+            <div className="bg-slate-700/30 border border-white/5 rounded-lg px-4 py-3 text-sm space-y-1">
               <p className="text-white/50 mb-1">Invoice will cover:</p>
               <p className="text-white">
                 {selectedIds.size} batch{selectedIds.size !== 1 ? "es" : ""} · {selectedPieces} pieces ·{" "}
-                <span className="text-green-400 font-semibold">${(balanceDueCents / 100).toFixed(2)}</span>
+                <span className="text-white/60">${(balanceDueCents / 100).toFixed(2)} at piece rate</span>
+              </p>
+              {source.name !== "wm" && plasticBagFee.trim() && parseFloat(plasticBagFee) > 0 && (
+                <p className="text-amber-300 text-xs">+ ${parseFloat(plasticBagFee).toFixed(2)} plastic bag disposal</p>
+              )}
+              {source.name !== "wm" && depositPaid.trim() && parseFloat(depositPaid) > 0 && (
+                <p className="text-blue-300 text-xs">− ${parseFloat(depositPaid).toFixed(2)} deposit credit</p>
+              )}
+              <p className="text-green-400 font-semibold text-base pt-0.5">
+                Total: ${(
+                  (balanceDueCents +
+                    (source.name !== "wm" && plasticBagFee.trim() ? Math.round(parseFloat(plasticBagFee) * 100) : 0) -
+                    (source.name !== "wm" && depositPaid.trim() ? Math.round(parseFloat(depositPaid) * 100) : 0)) / 100
+                ).toFixed(2)}
               </p>
             </div>
           )}

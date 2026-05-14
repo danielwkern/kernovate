@@ -1084,8 +1084,10 @@ export async function registerRoutes(
         { name: "wm", label: "WM / Waste Management", active: true, billable: true, billingRate: 1500 },
         { name: "drop_off", label: "Drop-Off", active: true, billable: false, billingRate: 0 },
         { name: "pickup", label: "Scheduled Pickup", active: true, billable: false, billingRate: 0 },
+        { name: "5_star_drop_off", label: "5 Star — Drop Off", active: true, billable: true, billingRate: 700 },
+        { name: "5_star_pickup", label: "5 Star — Pickup", active: true, billable: true, billingRate: 1000 },
       ];
-      const obsoleteNames = ["citizens", "sleep_number", "kernovate", "waste_management"];
+      const obsoleteNames = ["citizens", "sleep_number", "kernovate", "waste_management", "5_star"];
       const existing = await storage.getAllWarehouseSources();
       // Remove obsolete entries
       for (const src of existing) {
@@ -1961,7 +1963,7 @@ export async function registerRoutes(
   app.post("/api/billing/vendors/:source/invoice", isAuthenticated, async (req, res) => {
     try {
       const sourceSlug = req.params.source;
-      const { billingEmail, invoiceDate, batchIds } = req.body;
+      const { billingEmail, invoiceDate, batchIds, plasticBagFee, depositPaid } = req.body;
 
       if (!billingEmail) {
         return res.status(400).json({ message: "billingEmail is required" });
@@ -1981,6 +1983,10 @@ export async function registerRoutes(
 
       const ratePerPiece = sourceRecord.billingRate * 100; // dollars → cents for Stripe
       const sourceName = sourceRecord.label;
+
+      // Parse optional flat-fee fields (frontend sends dollars as string or number)
+      const plasticBagFeeCents = plasticBagFee ? Math.round(parseFloat(plasticBagFee) * 100) : 0;
+      const depositPaidCents = depositPaid ? Math.round(parseFloat(depositPaid) * 100) : 0;
 
       const intakes = await storage.getWarehouseIntakes();
       const selectedIds = new Set<number>(batchIds.map(Number));
@@ -2005,10 +2011,12 @@ export async function registerRoutes(
           (intake.mattressTwin || 0) + (intake.mattressFull || 0) + (intake.mattressQueen || 0) + (intake.mattressKing || 0) +
           (intake.boxspringTwin || 0) + (intake.boxspringFull || 0) + (intake.boxspringQueen || 0) + (intake.boxspringKing || 0) +
           (intake.appliance || 0) + (intake.grill || 0) + (intake.custom || 0);
+        // Note: plasticBags intentionally excluded from per-piece billing
       }
-      const totalAmount = totalPieces * ratePerPiece;
+      const piecesAmount = totalPieces * ratePerPiece;
+      const totalAmount = piecesAmount + plasticBagFeeCents - depositPaidCents;
 
-      if (totalPieces === 0) {
+      if (totalPieces === 0 && plasticBagFeeCents === 0) {
         return res.status(400).json({ message: "Selected batches contain no items" });
       }
 
@@ -2038,6 +2046,8 @@ export async function registerRoutes(
       if (breakdown.full > 0) lineItems.push({ description: `Full pieces (${breakdown.full} × ${rateDisplay})`, amount: breakdown.full * ratePerPiece });
       if (breakdown.queen > 0) lineItems.push({ description: `Queen pieces (${breakdown.queen} × ${rateDisplay})`, amount: breakdown.queen * ratePerPiece });
       if (breakdown.king > 0) lineItems.push({ description: `King pieces (${breakdown.king} × ${rateDisplay})`, amount: breakdown.king * ratePerPiece });
+      if (plasticBagFeeCents > 0) lineItems.push({ description: "Plastic Bag Disposal (flat rate)", amount: plasticBagFeeCents });
+      if (depositPaidCents > 0) lineItems.push({ description: "Deposit Credit", amount: -depositPaidCents });
 
       for (const item of lineItems) {
         await stripe.invoiceItems.create({
@@ -2073,6 +2083,8 @@ export async function registerRoutes(
         loadId: lId || null,
         carrier: cCarrier || null,
         origin: cOrigin || null,
+        plasticBagFeeCents,
+        depositPaidCents,
       });
 
       res.status(201).json(vendorInvoice);

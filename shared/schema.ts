@@ -286,6 +286,8 @@ export const vendorInvoices = pgTable("vendor_invoices", {
   loadId: text("load_id"),
   carrier: text("carrier"),
   origin: text("origin"),
+  plasticBagFeeCents: integer("plastic_bag_fee_cents").default(0).notNull(),
+  depositPaidCents: integer("deposit_paid_cents").default(0).notNull(),
 });
 
 export const insertVendorInvoiceSchema = createInsertSchema(vendorInvoices).omit({
