@@ -242,6 +242,7 @@ export const warehouseIntakes = pgTable("warehouse_intakes", {
   boxspringKing: integer("boxspring_king").default(0).notNull(),
   appliance: integer("appliance").default(0).notNull(),
   grill: integer("grill").default(0).notNull(),
+  plasticBags: integer("plastic_bags").default(0).notNull(),
   custom: integer("custom").default(0).notNull(),
   totalWeight: integer("total_weight"),
   bolFilePath: text("bol_file_path"),

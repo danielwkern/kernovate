@@ -18,7 +18,7 @@ import type { WarehouseIntake } from "@shared/schema";
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 type ItemSize = "Twin" | "Full" | "Queen" | "King";
-type ItemType = "mattress" | "boxspring" | "appliance" | "grill" | "custom";
+type ItemType = "mattress" | "boxspring" | "appliance" | "grill" | "plasticBags" | "custom";
 type ItemDest = "recycle" | "beds";
 
 const WEIGHTS: Record<ItemSize, number> = { Twin: 45, Full: 55, Queen: 65, King: 75 };
@@ -250,11 +250,11 @@ export default function WarehouseIntakeTab() {
       const counts: Record<string, number> = {
         mattressTwin: 0, mattressFull: 0, mattressQueen: 0, mattressKing: 0,
         boxspringTwin: 0, boxspringFull: 0, boxspringQueen: 0, boxspringKing: 0,
-        appliance: 0, grill: 0, custom: 0,
+        appliance: 0, grill: 0, plasticBags: 0, custom: 0,
       };
 
       for (const item of sessionItems) {
-        if (item.type === "appliance" || item.type === "grill" || item.type === "custom") {
+        if (item.type === "appliance" || item.type === "grill" || item.type === "plasticBags" || item.type === "custom") {
           counts[item.type] = (counts[item.type] ?? 0) + 1;
         } else {
           const key = `${item.type}${item.size}` as keyof typeof counts;
@@ -539,6 +539,7 @@ export default function WarehouseIntakeTab() {
       boxspringKing: intake.boxspringKing,
       appliance: intake.appliance,
       grill: intake.grill,
+      plasticBags: intake.plasticBags ?? 0,
       custom: intake.custom,
       totalWeight: intake.totalWeight ?? "",
       loggedBy: intake.loggedBy || "",
@@ -599,7 +600,7 @@ export default function WarehouseIntakeTab() {
   const totalItemsAll = intakes.reduce((s, i) =>
     s + i.mattressTwin + i.mattressFull + i.mattressQueen + i.mattressKing
     + i.boxspringTwin + i.boxspringFull + i.boxspringQueen + i.boxspringKing
-    + (i.appliance ?? 0) + (i.grill ?? 0) + (i.custom ?? 0), 0);
+    + (i.appliance ?? 0) + (i.grill ?? 0) + (i.plasticBags ?? 0) + (i.custom ?? 0), 0);
 
   const sessionWeight = sessionItems.reduce((s, i) => s + i.weight, 0);
   const sessionBeds = sessionItems.filter(i => i.dest === "beds").length;
@@ -612,7 +613,7 @@ export default function WarehouseIntakeTab() {
       if (!map[key]) map[key] = { count: 0, weight: 0 };
       map[key].count += intake.mattressTwin + intake.mattressFull + intake.mattressQueen + intake.mattressKing
         + intake.boxspringTwin + intake.boxspringFull + intake.boxspringQueen + intake.boxspringKing
-        + (intake.appliance ?? 0) + (intake.grill ?? 0) + (intake.custom ?? 0);
+        + (intake.appliance ?? 0) + (intake.grill ?? 0) + (intake.plasticBags ?? 0) + (intake.custom ?? 0);
       map[key].weight += intake.totalWeight || 0;
     }
     return Object.entries(map).sort((a, b) => b[1].count - a[1].count);
@@ -868,6 +869,21 @@ export default function WarehouseIntakeTab() {
                 <span className="text-xs mt-1">Grill</span>
                 {otherQty > 1 && <span className="text-xs opacity-70">×{otherQty}</span>}
               </button>
+              <button
+                onClick={() => {
+                  const newItems: SessionItem[] = Array.from({ length: Math.max(1, otherQty) }, () => ({ localId: uid(), size: "Twin" as ItemSize, type: "plasticBags" as ItemType, dest: "recycle" as ItemDest, weight: 0, trackingId: genTrackingId("Twin", "plasticBags", "recycle"), scannedCode: undefined }));
+                  setSessionItems(prev => [...prev, ...newItems]);
+                  beep();
+                  setFlashGreen(true);
+                  setTimeout(() => setFlashGreen(false), 600);
+                }}
+                className="flex flex-col items-center justify-center h-16 w-24 rounded-xl border-2 border-blue-300 bg-blue-50 hover:bg-blue-600 hover:border-blue-600 hover:text-white transition-all duration-150 active:scale-95 cursor-pointer"
+                data-testid="button-add-plastic-bags"
+              >
+                <span className="text-sm font-bold">🛍️</span>
+                <span className="text-xs mt-1">Plastic Bags</span>
+                {otherQty > 1 && <span className="text-xs opacity-70">×{otherQty}</span>}
+              </button>
               <div className="flex items-center gap-1">
                 <input
                   type="text"
@@ -1038,7 +1054,9 @@ export default function WarehouseIntakeTab() {
                             ? (item.scannedCode || "Custom")
                             : item.type === "appliance"
                               ? "Appliance"
-                              : "Grill"
+                              : item.type === "plasticBags"
+                                ? "Plastic Bags"
+                                : "Grill"
                         }
                       </p>
                       <p className="text-xs text-slate-500">
