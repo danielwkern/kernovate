@@ -205,6 +205,10 @@ export default function WarehouseIntakeTab() {
   const [drillStep, setDrillStep] = useState<"size" | "type" | "dest">("size");
   const [pendingSize, setPendingSize] = useState<ItemSize | null>(null);
   const [pendingType, setPendingType] = useState<ItemType | null>(null);
+  const [pendingQty, setPendingQty] = useState(1);
+
+  // Other-items quantity
+  const [otherQty, setOtherQty] = useState(1);
 
   // session items
   const [sessionItems, setSessionItems] = useState<SessionItem[]>([]);
@@ -338,7 +342,7 @@ export default function WarehouseIntakeTab() {
     }
   }, [printItems]);
 
-  // ── Add item to session ───────────────────────────────────────────────────
+  // ── Add item(s) to session ────────────────────────────────────────────────
   const addItem = useCallback((size: ItemSize, type: ItemType, dest: ItemDest, scannedCode?: string) => {
     const item: SessionItem = {
       localId: uid(),
@@ -350,6 +354,22 @@ export default function WarehouseIntakeTab() {
       scannedCode,
     };
     setSessionItems(prev => [...prev, item]);
+    beep();
+    setFlashGreen(true);
+    setTimeout(() => setFlashGreen(false), 600);
+  }, []);
+
+  const addItems = useCallback((size: ItemSize, type: ItemType, dest: ItemDest, count: number, scannedCode?: string) => {
+    const newItems: SessionItem[] = Array.from({ length: Math.max(1, count) }, () => ({
+      localId: uid(),
+      size,
+      type,
+      dest,
+      weight: WEIGHTS[size],
+      trackingId: genTrackingId(size, type, dest),
+      scannedCode,
+    }));
+    setSessionItems(prev => [...prev, ...newItems]);
     beep();
     setFlashGreen(true);
     setTimeout(() => setFlashGreen(false), 600);
@@ -368,7 +388,7 @@ export default function WarehouseIntakeTab() {
 
   const handleDestSelect = (dest: ItemDest) => {
     if (pendingSize && pendingType) {
-      addItem(pendingSize, pendingType, dest);
+      addItems(pendingSize, pendingType, dest, pendingQty);
     }
     resetDrill();
   };
@@ -377,6 +397,7 @@ export default function WarehouseIntakeTab() {
     setDrillStep("size");
     setPendingSize(null);
     setPendingType(null);
+    setPendingQty(1);
   };
 
   const resetSession = () => {
@@ -750,23 +771,43 @@ export default function WarehouseIntakeTab() {
 
             {/* Destination step */}
             {drillStep === "dest" && (
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  onClick={() => handleDestSelect("recycle")}
-                  data-testid="button-dest-recycle"
-                  className="flex flex-col items-center justify-center h-20 rounded-xl border-2 border-[#FF6B35] bg-orange-50 hover:bg-[#FF6B35] hover:text-white transition-all duration-150 active:scale-95 cursor-pointer"
-                >
-                  <span className="text-xl font-bold">♻️</span>
-                  <span className="text-sm font-semibold mt-1">Recycle</span>
-                </button>
-                <button
-                  onClick={() => handleDestSelect("beds")}
-                  data-testid="button-dest-beds"
-                  className="flex flex-col items-center justify-center h-20 rounded-xl border-2 border-[#1B2A4A] bg-blue-50 hover:bg-[#1B2A4A] hover:text-white transition-all duration-150 active:scale-95 cursor-pointer"
-                >
-                  <span className="text-xl font-bold">🛏</span>
-                  <span className="text-sm font-semibold mt-1">Route to BEDS</span>
-                </button>
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <label className="text-sm font-semibold text-slate-600 whitespace-nowrap">Qty:</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={9999}
+                    value={pendingQty}
+                    onChange={e => setPendingQty(Math.max(1, parseInt(e.target.value) || 1))}
+                    className="w-24 h-9 px-3 rounded-lg border-2 border-slate-300 bg-white text-slate-800 text-sm font-bold text-center focus:border-[#2F6F4E] focus:outline-none"
+                    data-testid="input-pending-qty"
+                    autoFocus
+                  />
+                  <span className="text-xs text-slate-400">
+                    {pendingSize} {pendingType} {pendingQty > 1 ? `× ${pendingQty}` : ""}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    onClick={() => handleDestSelect("recycle")}
+                    data-testid="button-dest-recycle"
+                    className="flex flex-col items-center justify-center h-20 rounded-xl border-2 border-[#FF6B35] bg-orange-50 hover:bg-[#FF6B35] hover:text-white transition-all duration-150 active:scale-95 cursor-pointer"
+                  >
+                    <span className="text-xl font-bold">♻️</span>
+                    <span className="text-sm font-semibold mt-1">Recycle</span>
+                    {pendingQty > 1 && <span className="text-xs opacity-75">×{pendingQty}</span>}
+                  </button>
+                  <button
+                    onClick={() => handleDestSelect("beds")}
+                    data-testid="button-dest-beds"
+                    className="flex flex-col items-center justify-center h-20 rounded-xl border-2 border-[#1B2A4A] bg-blue-50 hover:bg-[#1B2A4A] hover:text-white transition-all duration-150 active:scale-95 cursor-pointer"
+                  >
+                    <span className="text-xl font-bold">🛏</span>
+                    <span className="text-sm font-semibold mt-1">Route to BEDS</span>
+                    {pendingQty > 1 && <span className="text-xs opacity-75">×{pendingQty}</span>}
+                  </button>
+                </div>
               </div>
             )}
 
@@ -781,12 +822,26 @@ export default function WarehouseIntakeTab() {
 
           {/* ── Other item types ─────────────────────────────────────────── */}
           <Card className="p-4 bg-white">
-            <h3 className="font-semibold text-slate-800 mb-3">Other Items</h3>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-semibold text-slate-800">Other Items</h3>
+              <div className="flex items-center gap-1.5">
+                <label className="text-xs font-semibold text-slate-500">Qty:</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={9999}
+                  value={otherQty}
+                  onChange={e => setOtherQty(Math.max(1, parseInt(e.target.value) || 1))}
+                  className="w-16 h-7 px-2 rounded-md border border-slate-300 bg-white text-slate-800 text-sm font-bold text-center focus:border-[#2F6F4E] focus:outline-none"
+                  data-testid="input-other-qty"
+                />
+              </div>
+            </div>
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => {
-                  const item: SessionItem = { localId: uid(), size: "Twin", type: "appliance", dest: "recycle", weight: 0, trackingId: genTrackingId("Twin", "appliance", "recycle"), scannedCode: undefined };
-                  setSessionItems(prev => [...prev, item]);
+                  const newItems: SessionItem[] = Array.from({ length: Math.max(1, otherQty) }, () => ({ localId: uid(), size: "Twin" as ItemSize, type: "appliance" as ItemType, dest: "recycle" as ItemDest, weight: 0, trackingId: genTrackingId("Twin", "appliance", "recycle"), scannedCode: undefined }));
+                  setSessionItems(prev => [...prev, ...newItems]);
                   beep();
                   setFlashGreen(true);
                   setTimeout(() => setFlashGreen(false), 600);
@@ -796,11 +851,12 @@ export default function WarehouseIntakeTab() {
               >
                 <span className="text-sm font-bold">🏠</span>
                 <span className="text-xs mt-1">Appliance</span>
+                {otherQty > 1 && <span className="text-xs opacity-70">×{otherQty}</span>}
               </button>
               <button
                 onClick={() => {
-                  const item: SessionItem = { localId: uid(), size: "Twin", type: "grill", dest: "recycle", weight: 0, trackingId: genTrackingId("Twin", "grill", "recycle"), scannedCode: undefined };
-                  setSessionItems(prev => [...prev, item]);
+                  const newItems: SessionItem[] = Array.from({ length: Math.max(1, otherQty) }, () => ({ localId: uid(), size: "Twin" as ItemSize, type: "grill" as ItemType, dest: "recycle" as ItemDest, weight: 0, trackingId: genTrackingId("Twin", "grill", "recycle"), scannedCode: undefined }));
+                  setSessionItems(prev => [...prev, ...newItems]);
                   beep();
                   setFlashGreen(true);
                   setTimeout(() => setFlashGreen(false), 600);
@@ -810,6 +866,7 @@ export default function WarehouseIntakeTab() {
               >
                 <span className="text-sm font-bold">🔥</span>
                 <span className="text-xs mt-1">Grill</span>
+                {otherQty > 1 && <span className="text-xs opacity-70">×{otherQty}</span>}
               </button>
               <div className="flex items-center gap-1">
                 <input
