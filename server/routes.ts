@@ -2243,7 +2243,7 @@ export async function registerRoutes(
       if (depositPaidCents > 0) {
         tY = doc.y + 4;
         doc.text("Deposit Credit:", totLabelX, tY, { width: totValX - totLabelX - 6, align: "right" });
-        doc.fillColor("#1a5ca8").text(`($${(depositPaidCents / 100).toFixed(2)})`, totValX, tY, { width: cAmtW, align: "right" });
+        doc.fillColor("#1a5ca8").text(`($${(Math.round(depositPaidCents) / 100).toFixed(2)})`, totValX, tY, { width: cAmtW, align: "right" });
         doc.fillColor("#333333");
       }
       tY = doc.y + 8;
@@ -2251,7 +2251,7 @@ export async function registerRoutes(
       tY += 8;
       doc.fontSize(12).font("Helvetica-Bold").fillColor("#1B2A4A");
       doc.text("TOTAL DUE:", totLabelX, tY, { width: totValX - totLabelX - 6, align: "right" });
-      doc.text(`$${(totalAmount / 100).toFixed(2)}`, totValX, tY, { width: cAmtW, align: "right" });
+      doc.text(`$${(Math.round(totalAmount) / 100).toFixed(2)}`, totValX, tY, { width: cAmtW, align: "right" });
 
       // Payment instructions — ACH/check (no Stripe button for non-WM)
       const pmtDivY = doc.y + 22;
@@ -2660,7 +2660,7 @@ export async function registerRoutes(
         if (depositPaidCents > 0) {
           tY = doc.y + 4;
           doc.text("Deposit Credit:", totLabelX, tY, { width: totValX - totLabelX - 6, align: "right" });
-          doc.fillColor("#1a5ca8").text(`($${(depositPaidCents / 100).toFixed(2)})`, totValX, tY, { width: cAmtW, align: "right" });
+          doc.fillColor("#1a5ca8").text(`($${(Math.round(depositPaidCents) / 100).toFixed(2)})`, totValX, tY, { width: cAmtW, align: "right" });
           doc.fillColor("#333333");
         }
         tY = doc.y + 8;
@@ -2668,7 +2668,7 @@ export async function registerRoutes(
         tY += 8;
         doc.fontSize(12).font("Helvetica-Bold").fillColor("#1B2A4A");
         doc.text("TOTAL DUE:", totLabelX, tY, { width: totValX - totLabelX - 6, align: "right" });
-        doc.text(`$${totalDollars.toFixed(2)}`, totValX, tY, { width: cAmtW, align: "right" });
+        doc.text(`$${(Math.round(inv.totalAmount) / 100).toFixed(2)}`, totValX, tY, { width: cAmtW, align: "right" });
 
         // ACH/check payment instructions — no Stripe button for non-WM
         const pmtDivY = doc.y + 22;
