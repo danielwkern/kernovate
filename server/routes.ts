@@ -1227,7 +1227,7 @@ export async function registerRoutes(
       const countFields = [
         input.mattressTwin, input.mattressFull, input.mattressQueen, input.mattressKing,
         input.boxspringTwin, input.boxspringFull, input.boxspringQueen, input.boxspringKing,
-        input.appliance, input.grill, input.custom,
+        input.appliance, input.grill, input.custom, input.plasticBags,
       ];
       for (const c of countFields) {
         if (c !== undefined && c !== null && c < 0) {
