@@ -2778,6 +2778,7 @@ export async function registerRoutes(
           const newDraft = await stripe.invoices.create({
             customer: customerId,
             collection_method: "send_invoice",
+            auto_advance: false,
             days_until_due: 30,
             metadata: { vendor: invoice.vendorName, invoiceDate: invoiceDate ?? "", bol: bol ?? "" },
           });
