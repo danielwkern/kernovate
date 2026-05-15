@@ -2199,9 +2199,6 @@ export async function registerRoutes(
       if (plasticBagFeeCents > 0) {
         pdfLineItems.push({ desc: "Plastic Bag Disposal", sub: "Flat rate", amount: plasticBagFeeCents });
       }
-      if (depositPaidCents > 0) {
-        pdfLineItems.push({ desc: "Deposit Received", sub: "Credit applied", amount: -depositPaidCents });
-      }
 
       let currentRowY = tblHeaderBottom + 10;
       for (const item of pdfLineItems) {
@@ -2619,9 +2616,6 @@ export async function registerRoutes(
         }
         if (plasticBagFeeCents > 0) {
           pdfLineItems.push({ desc: "Plastic Bag Disposal", sub: "Flat rate", amount: plasticBagFeeCents });
-        }
-        if (depositPaidCents > 0) {
-          pdfLineItems.push({ desc: "Deposit Received", sub: "Credit applied", amount: -depositPaidCents });
         }
 
         let currentRowY = tblHeaderBottom + 10;
