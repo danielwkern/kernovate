@@ -2185,14 +2185,14 @@ export async function registerRoutes(
       doc.moveTo(ML, tblHeaderBottom).lineTo(MR, tblHeaderBottom).lineWidth(0.75).strokeColor("#CCCCCC").stroke();
       doc.lineWidth(1).strokeColor("black");
 
-      const rateDisplay = `$${(ratePerPiece / 100).toFixed(2)}`;
+      const pdfRateDisplay = `$${(ratePerPiece / 100).toFixed(2)}`;
       const pdfLineItems: Array<{ desc: string; sub?: string; qty?: number; unit?: string; amount: number }> = [];
       if (totalPieces > 0) {
         pdfLineItems.push({
           desc: "Mattresses Recycled",
           sub: `${totalPieces} piece${totalPieces !== 1 ? "s" : ""} received at Kernovate facility`,
           qty: totalPieces,
-          unit: rateDisplay,
+          unit: pdfRateDisplay,
           amount: piecesAmount,
         });
       }
