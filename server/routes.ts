@@ -2716,10 +2716,12 @@ export async function registerRoutes(
     const authReq = req as AuthenticatedRequest;
     try {
       const id = parseInt(authReq.params.id);
-      const { pieces, bol, invoiceDate } = z.object({
+      const { pieces, bol, invoiceDate, plasticBagFee, depositPaid } = z.object({
         pieces: z.number().int().min(1),
         bol: z.string().optional(),
         invoiceDate: z.string().optional(),
+        plasticBagFee: z.string().optional(),
+        depositPaid: z.string().optional(),
       }).parse(authReq.body);
 
       const invoice = await storage.getVendorInvoiceById(id);
@@ -2737,9 +2739,13 @@ export async function registerRoutes(
       const allSources = await storage.getAllWarehouseSources();
       const sourceRecord = allSources.find(s => s.name === invoice.vendorName);
       const ratePerPieceCents = sourceRecord ? sourceRecord.billingRate * 100 : 1000;
-      const existingPlasticBagFeeCents = invoice.plasticBagFeeCents ?? 0;
-      const existingDepositPaidCents = invoice.depositPaidCents ?? 0;
-      const newTotalAmount = Math.round(pieces * ratePerPieceCents) + existingPlasticBagFeeCents - existingDepositPaidCents;
+      const newPlasticBagFeeCents = plasticBagFee !== undefined
+        ? Math.round(parseFloat(plasticBagFee) * 100)
+        : (invoice.plasticBagFeeCents ?? 0);
+      const newDepositPaidCents = depositPaid !== undefined
+        ? Math.round(parseFloat(depositPaid) * 100)
+        : (invoice.depositPaidCents ?? 0);
+      const newTotalAmount = Math.round(pieces * ratePerPieceCents) + newPlasticBagFeeCents - newDepositPaidCents;
 
       let newStripeInvoiceId = invoice.stripeInvoiceId;
       let newHostedInvoiceUrl = invoice.hostedInvoiceUrl;
@@ -2796,6 +2802,8 @@ export async function registerRoutes(
         invoiceStatus: newInvoiceStatus,
         stripeInvoiceId: newStripeInvoiceId,
         hostedInvoiceUrl: newHostedInvoiceUrl,
+        plasticBagFeeCents: newPlasticBagFeeCents,
+        depositPaidCents: newDepositPaidCents,
       };
       if (bol !== undefined) patch.bol = bol;
       if (invoiceDate !== undefined) patch.billingPeriodStart = invoiceDate;

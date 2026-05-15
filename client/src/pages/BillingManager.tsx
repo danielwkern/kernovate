@@ -85,6 +85,8 @@ interface VendorInvoice {
   loadId: string | null;
   carrier: string | null;
   origin: string | null;
+  plasticBagFeeCents: number | null;
+  depositPaidCents: number | null;
 }
 
 interface WarehouseSource {
@@ -274,11 +276,23 @@ function EditInvoiceModal({ invoice, open, onClose }: { invoice: VendorInvoice; 
   const [loadId, setLoadId] = useState(invoice.loadId ?? "");
   const [carrier, setCarrier] = useState(invoice.carrier ?? "");
   const [origin, setOrigin] = useState(invoice.origin ?? "");
+  const [plasticBagFee, setPlasticBagFee] = useState(
+    invoice.plasticBagFeeCents && invoice.plasticBagFeeCents > 0
+      ? (invoice.plasticBagFeeCents / 100).toFixed(2) : ""
+  );
+  const [depositPaid, setDepositPaid] = useState(
+    invoice.depositPaidCents && invoice.depositPaidCents > 0
+      ? (invoice.depositPaidCents / 100).toFixed(2) : ""
+  );
 
+  const isNonWm = invoice.vendorName !== "wm";
   const parsedPieces = parseInt(pieces);
-  const derivedAmount = !isNaN(parsedPieces) && parsedPieces > 0
-    ? (Math.round(parsedPieces * ratePerPieceCents) / 100).toFixed(2)
-    : "—";
+  const parsedPlasticBag = plasticBagFee.trim() ? Math.round(parseFloat(plasticBagFee) * 100) : 0;
+  const parsedDeposit = depositPaid.trim() ? Math.round(parseFloat(depositPaid) * 100) : 0;
+  const derivedAmountCents = !isNaN(parsedPieces) && parsedPieces > 0
+    ? Math.round(parsedPieces * ratePerPieceCents) + (isNonWm ? parsedPlasticBag - parsedDeposit : 0)
+    : null;
+  const derivedAmount = derivedAmountCents !== null ? (derivedAmountCents / 100).toFixed(2) : "—";
 
   const isOpenStatus = invoice.invoiceStatus === "open" || invoice.invoiceStatus === "pending";
   const submitLabel = isOpenStatus ? "Void & Regenerate" : "Save";
@@ -297,6 +311,8 @@ function EditInvoiceModal({ invoice, open, onClose }: { invoice: VendorInvoice; 
         loadId: loadId || undefined,
         carrier: carrier || undefined,
         origin: origin || undefined,
+        plasticBagFee: isNonWm && plasticBagFee.trim() ? plasticBagFee : undefined,
+        depositPaid: isNonWm && depositPaid.trim() ? depositPaid : undefined,
       });
       if (!res.ok) {
         const err = await res.json();
@@ -367,6 +383,32 @@ function EditInvoiceModal({ invoice, open, onClose }: { invoice: VendorInvoice; 
               <p className="text-white/30 text-xs">${(ratePerPieceCents / 100).toFixed(2)}/piece</p>
             </div>
           </div>
+
+          {isNonWm && (
+            <>
+              <p className="text-white/40 text-xs uppercase tracking-wider font-semibold pt-1">Additional Line Items</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-white/70 text-sm">Plastic Bag Disposal ($)</Label>
+                  <Input
+                    type="number" min="0" step="0.01" placeholder="e.g. 85.00"
+                    value={plasticBagFee} onChange={e => setPlasticBagFee(e.target.value)}
+                    className={inputCls} data-testid="input-edit-invoice-plastic-bag-fee"
+                  />
+                  <p className="text-white/30 text-xs">Leave blank to exclude</p>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-white/70 text-sm">Deposit Already Paid ($)</Label>
+                  <Input
+                    type="number" min="0" step="0.01" placeholder="e.g. 50.00"
+                    value={depositPaid} onChange={e => setDepositPaid(e.target.value)}
+                    className={inputCls} data-testid="input-edit-invoice-deposit-paid"
+                  />
+                  <p className="text-white/30 text-xs">Credit — deducted from total due</p>
+                </div>
+              </div>
+            </>
+          )}
 
           <p className="text-white/40 text-xs uppercase tracking-wider font-semibold pt-1">Bill To Contact</p>
 
