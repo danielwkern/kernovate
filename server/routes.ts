@@ -2838,6 +2838,35 @@ export async function registerRoutes(
     }
   });
 
+  // POST /api/admin/invoices/:id/reset-pending — force-reset a paid invoice back to pending
+  // Used when a void-and-regenerate accidentally auto-charged a customer via Stripe auto_advance.
+  app.post("/api/admin/invoices/:id/reset-pending", isAuthenticated, async (req: any, res) => {
+    const authReq = req as AuthenticatedRequest;
+    try {
+      const id = parseInt(authReq.params.id);
+      const invoice = await storage.getVendorInvoiceById(id);
+      if (!invoice) return res.status(404).json({ message: "Invoice not found" });
+      if (invoice.invoiceStatus === "voided") {
+        return res.status(403).json({ message: "Voided invoices cannot be reset" });
+      }
+      const updated = await storage.updateVendorInvoice(id, {
+        invoiceStatus: "pending",
+        stripeInvoiceId: null,
+        hostedInvoiceUrl: null,
+      });
+      console.log("[audit] invoice.reset-pending", {
+        invoiceId: id,
+        previousStatus: invoice.invoiceStatus,
+        previousStripeInvoiceId: invoice.stripeInvoiceId,
+        userId: authReq.user.claims.sub,
+      });
+      res.json(updated);
+    } catch (err) {
+      console.error("Error resetting vendor invoice:", err);
+      res.status(500).json({ message: "Failed to reset vendor invoice" });
+    }
+  });
+
   // DELETE /api/admin/invoices/:id — delete or void a vendor invoice
   app.delete("/api/admin/invoices/:id", isAuthenticated, async (req: any, res) => {
     const authReq = req as AuthenticatedRequest;

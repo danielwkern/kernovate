@@ -22,6 +22,7 @@ import {
   Trash2,
   Paperclip,
   Download,
+  RotateCcw,
 } from "lucide-react";
 import {
   Dialog,
@@ -550,8 +551,10 @@ function DeleteInvoiceDialog({ invoice, open, onClose }: { invoice: VendorInvoic
 }
 
 function InvoiceActionButtons({ inv }: { inv: VendorInvoice }) {
+  const { toast } = useToast();
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
 
   const isPaid = inv.invoiceStatus === "paid";
   const isVoided = inv.invoiceStatus === "voided";
@@ -559,7 +562,7 @@ function InvoiceActionButtons({ inv }: { inv: VendorInvoice }) {
   const deleteDisabled = isPaid || isVoided;
 
   const editTooltip = isPaid
-    ? "Paid invoices cannot be edited"
+    ? "Paid invoices cannot be edited — use Reset to Pending first"
     : isVoided
     ? "Voided invoices cannot be edited"
     : undefined;
@@ -568,6 +571,25 @@ function InvoiceActionButtons({ inv }: { inv: VendorInvoice }) {
     : isVoided
     ? "Voided invoices are retained for audit"
     : undefined;
+
+  const resetMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", `/api/admin/invoices/${inv.id}/reset-pending`, {});
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || "Failed to reset invoice");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/billing/vendors/invoices"] });
+      toast({ title: "Invoice reset to pending" });
+      setResetConfirmOpen(false);
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
 
   const handleDownloadPdf = async () => {
     const res = await fetch(`/api/billing/vendors/invoices/${inv.id}/pdf`, { credentials: "include" });
@@ -602,6 +624,26 @@ function InvoiceActionButtons({ inv }: { inv: VendorInvoice }) {
           </TooltipTrigger>
           <TooltipContent side="top" className="text-xs">Download PDF</TooltipContent>
         </Tooltip>
+
+        {isPaid && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setResetConfirmOpen(true)}
+                className="h-7 w-7 p-0 text-amber-400/70 hover:text-amber-400"
+                data-testid={`button-reset-pending-${inv.id}`}
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="text-xs max-w-[200px]">
+              Reset to Pending — unlinks Stripe, allows re-edit
+            </TooltipContent>
+          </Tooltip>
+        )}
+
         <Tooltip>
           <TooltipTrigger asChild>
             <span tabIndex={-1} aria-disabled={editDisabled}>
@@ -618,7 +660,7 @@ function InvoiceActionButtons({ inv }: { inv: VendorInvoice }) {
             </span>
           </TooltipTrigger>
           {editTooltip && (
-            <TooltipContent side="top" className="text-xs max-w-[180px]">{editTooltip}</TooltipContent>
+            <TooltipContent side="top" className="text-xs max-w-[200px]">{editTooltip}</TooltipContent>
           )}
         </Tooltip>
         <Tooltip>
@@ -648,6 +690,41 @@ function InvoiceActionButtons({ inv }: { inv: VendorInvoice }) {
       {deleteOpen && (
         <DeleteInvoiceDialog invoice={inv} open={deleteOpen} onClose={() => setDeleteOpen(false)} />
       )}
+
+      <Dialog open={resetConfirmOpen} onOpenChange={(o) => { if (!o) setResetConfirmOpen(false); }}>
+        <DialogContent className="bg-slate-900 border-white/10 text-white max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-white">Reset Invoice to Pending?</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-1">
+            <p className="text-white/70 text-sm">
+              This will unlink the Stripe invoice and set the status back to <span className="text-amber-400 font-medium">pending</span> so you can re-edit and regenerate it.
+            </p>
+            <p className="text-white/40 text-xs bg-amber-900/20 border border-amber-400/20 rounded px-3 py-2">
+              Note: If the customer was charged in Stripe, you must handle any refund separately in the Stripe dashboard before reissuing.
+            </p>
+          </div>
+          <DialogFooter className="gap-2">
+            <Button
+              variant="ghost"
+              className="text-white/60"
+              onClick={() => setResetConfirmOpen(false)}
+              data-testid={`button-reset-cancel-${inv.id}`}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() => resetMutation.mutate()}
+              disabled={resetMutation.isPending}
+              className="bg-amber-600 hover:bg-amber-700 text-white"
+              data-testid={`button-reset-confirm-${inv.id}`}
+            >
+              {resetMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <RotateCcw className="w-4 h-4 mr-2" />}
+              Reset to Pending
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
