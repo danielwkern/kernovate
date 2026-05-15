@@ -2222,7 +2222,9 @@ export async function registerRoutes(
         }
         doc.fontSize(10).font("Helvetica").fillColor(item.amount < 0 ? "#1a5ca8" : "#1A1A1A");
         doc.text(
-          `${item.amount < 0 ? "−$" : "$"}${Math.abs(item.amount / 100).toFixed(2)}`,
+          item.amount < 0
+            ? `($${Math.abs(item.amount / 100).toFixed(2)})`
+            : `$${(item.amount / 100).toFixed(2)}`,
           cAmt, currentRowY, { width: cAmtW, align: "right" }
         );
         currentRowY = Math.max(rowBottom, doc.y) + 8;
@@ -2238,17 +2240,13 @@ export async function registerRoutes(
       const totLabelX = 380, totValX = cAmt;
       let tY = totalsY + 10;
       doc.fontSize(9.5).font("Helvetica").fillColor("#333333");
+      const subtotalCents = piecesAmount + plasticBagFeeCents;
       doc.text("Subtotal:", totLabelX, tY, { width: totValX - totLabelX - 6, align: "right" });
-      doc.text(`$${(piecesAmount / 100).toFixed(2)}`, totValX, tY, { width: cAmtW, align: "right" });
-      if (plasticBagFeeCents > 0) {
-        tY = doc.y + 4;
-        doc.text("Plastic Bag Disposal:", totLabelX, tY, { width: totValX - totLabelX - 6, align: "right" });
-        doc.text(`+$${(plasticBagFeeCents / 100).toFixed(2)}`, totValX, tY, { width: cAmtW, align: "right" });
-      }
+      doc.text(`$${(subtotalCents / 100).toFixed(2)}`, totValX, tY, { width: cAmtW, align: "right" });
       if (depositPaidCents > 0) {
         tY = doc.y + 4;
         doc.text("Deposit Credit:", totLabelX, tY, { width: totValX - totLabelX - 6, align: "right" });
-        doc.fillColor("#1a5ca8").text(`−$${(depositPaidCents / 100).toFixed(2)}`, totValX, tY, { width: cAmtW, align: "right" });
+        doc.fillColor("#1a5ca8").text(`($${(depositPaidCents / 100).toFixed(2)})`, totValX, tY, { width: cAmtW, align: "right" });
         doc.fillColor("#333333");
       }
       tY = doc.y + 8;
@@ -2645,7 +2643,9 @@ export async function registerRoutes(
           }
           doc.fontSize(10).font("Helvetica").fillColor(item.amount < 0 ? "#1a5ca8" : "#1A1A1A");
           doc.text(
-            `${item.amount < 0 ? "−$" : "$"}${Math.abs(item.amount / 100).toFixed(2)}`,
+            item.amount < 0
+              ? `($${Math.abs(item.amount / 100).toFixed(2)})`
+              : `$${(item.amount / 100).toFixed(2)}`,
             cAmt, currentRowY, { width: cAmtW, align: "right" }
           );
           currentRowY = Math.max(rowBottom, doc.y) + 8;
@@ -2660,17 +2660,13 @@ export async function registerRoutes(
         const totLabelX = 380, totValX = cAmt;
         let tY = totalsY + 10;
         doc.fontSize(9.5).font("Helvetica").fillColor("#333333");
+        const subtotalCents = piecesAmountCents + plasticBagFeeCents;
         doc.text("Subtotal:", totLabelX, tY, { width: totValX - totLabelX - 6, align: "right" });
-        doc.text(`$${(piecesAmountCents / 100).toFixed(2)}`, totValX, tY, { width: cAmtW, align: "right" });
-        if (plasticBagFeeCents > 0) {
-          tY = doc.y + 4;
-          doc.text("Plastic Bag Disposal:", totLabelX, tY, { width: totValX - totLabelX - 6, align: "right" });
-          doc.text(`+$${(plasticBagFeeCents / 100).toFixed(2)}`, totValX, tY, { width: cAmtW, align: "right" });
-        }
+        doc.text(`$${(subtotalCents / 100).toFixed(2)}`, totValX, tY, { width: cAmtW, align: "right" });
         if (depositPaidCents > 0) {
           tY = doc.y + 4;
           doc.text("Deposit Credit:", totLabelX, tY, { width: totValX - totLabelX - 6, align: "right" });
-          doc.fillColor("#1a5ca8").text(`−$${(depositPaidCents / 100).toFixed(2)}`, totValX, tY, { width: cAmtW, align: "right" });
+          doc.fillColor("#1a5ca8").text(`($${(depositPaidCents / 100).toFixed(2)})`, totValX, tY, { width: cAmtW, align: "right" });
           doc.fillColor("#333333");
         }
         tY = doc.y + 8;

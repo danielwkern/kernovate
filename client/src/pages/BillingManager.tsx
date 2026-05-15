@@ -546,22 +546,20 @@ function InvoiceActionButtons({ inv }: { inv: VendorInvoice }) {
   return (
     <div className="flex items-center gap-0.5">
       <TooltipProvider>
-        {inv.vendorName === "wm" && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={handleDownloadPdf}
-                className="h-7 w-7 p-0 text-blue-400/60 hover:text-blue-400"
-                data-testid={`button-download-pdf-${inv.id}`}
-              >
-                <Download className="w-3.5 h-3.5" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="top" className="text-xs">Download PDF</TooltipContent>
-          </Tooltip>
-        )}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={handleDownloadPdf}
+              className="h-7 w-7 p-0 text-blue-400/60 hover:text-blue-400"
+              data-testid={`button-download-pdf-${inv.id}`}
+            >
+              <Download className="w-3.5 h-3.5" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="top" className="text-xs">Download PDF</TooltipContent>
+        </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
             <span tabIndex={-1} aria-disabled={editDisabled}>
