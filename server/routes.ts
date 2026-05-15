@@ -2732,13 +2732,14 @@ export async function registerRoutes(
         return res.status(403).json({ message: "Voided invoices cannot be edited" });
       }
 
-      // Derive per-piece rate from existing invoice (in cents)
-      const breakdown = invoice.pieceCountBreakdown as Record<string, number> | null;
-      const originalPieces = breakdown
-        ? Object.values(breakdown).reduce((s, n) => s + n, 0)
-        : 0;
-      const ratePerPieceCents = originalPieces > 0 ? invoice.totalAmount / originalPieces : 1500;
-      const newTotalAmount = Math.round(pieces * ratePerPieceCents);
+      // Look up the actual per-piece billing rate from the warehouse source (not derived from
+      // totalAmount, which is net of plastic-bag fees and deposit and would give a wrong rate).
+      const allSources = await storage.getAllWarehouseSources();
+      const sourceRecord = allSources.find(s => s.name === invoice.vendorName);
+      const ratePerPieceCents = sourceRecord ? sourceRecord.billingRate * 100 : 1000;
+      const existingPlasticBagFeeCents = invoice.plasticBagFeeCents ?? 0;
+      const existingDepositPaidCents = invoice.depositPaidCents ?? 0;
+      const newTotalAmount = Math.round(pieces * ratePerPieceCents) + existingPlasticBagFeeCents - existingDepositPaidCents;
 
       let newStripeInvoiceId = invoice.stripeInvoiceId;
       let newHostedInvoiceUrl = invoice.hostedInvoiceUrl;
@@ -2783,7 +2784,7 @@ export async function registerRoutes(
           const finalized = await stripe.invoices.finalizeInvoice(newDraft.id);
           newStripeInvoiceId = finalized.id;
           newHostedInvoiceUrl = finalized.hosted_invoice_url ?? null;
-          newInvoiceStatus = finalized.status ?? "open";
+          newInvoiceStatus = "pending";
         }
       }
 
