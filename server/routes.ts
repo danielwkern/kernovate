@@ -1084,8 +1084,8 @@ export async function registerRoutes(
         { name: "wm", label: "WM / Waste Management", active: true, billable: true, billingRate: 1500 },
         { name: "drop_off", label: "Drop-Off", active: true, billable: false, billingRate: 0 },
         { name: "pickup", label: "Scheduled Pickup", active: true, billable: false, billingRate: 0 },
-        { name: "5_star_drop_off", label: "5 Star — Drop Off", active: true, billable: true, billingRate: 700 },
-        { name: "5_star_pickup", label: "5 Star — Pickup", active: true, billable: true, billingRate: 1000 },
+        { name: "5_star_drop_off", label: "5 Star American Services — Drop Off", active: true, billable: true, billingRate: 700 },
+        { name: "5_star_pickup", label: "5 Star American Services — Pickup", active: true, billable: true, billingRate: 1000 },
       ];
       const obsoleteNames = ["citizens", "sleep_number", "kernovate", "waste_management", "5_star"];
       const existing = await storage.getAllWarehouseSources();
