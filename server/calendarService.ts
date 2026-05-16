@@ -226,8 +226,13 @@ Access Type: ${pickup.accessType}${pickup.gateCode ? `\nGate Code: ${pickup.gate
 
     console.log(`Google Tasks task created for pickup ${pickup.confirmationNumber}`);
     return response.data.id || null;
-  } catch (error) {
-    throw error;
+  } catch (error: any) {
+    if (error?.code === 'TASKS_CONNECTOR_UNAVAILABLE') {
+      console.warn(`[TASKS DISABLED] Google Tasks connector not configured — skipping task creation for pickup ${pickup.confirmationNumber}. Add a google-tasks connector in Replit integrations to enable this.`);
+    } else {
+      console.error('Failed to create pickup task:', error);
+    }
+    return null;
   }
 }
 
@@ -272,8 +277,12 @@ Items: ${manifest}${referral.deliveryChallenges && referral.deliveryChallenges.l
 
     console.log(`Google Tasks task created for referral ${referral.confirmationNumber}`);
     return response.data.id || null;
-  } catch (error) {
-    console.error('Failed to create referral task:', error);
+  } catch (error: any) {
+    if (error?.code === 'TASKS_CONNECTOR_UNAVAILABLE') {
+      console.warn(`[TASKS DISABLED] Google Tasks connector not configured — skipping task creation for referral ${referral.confirmationNumber}. Add a google-tasks connector in Replit integrations to enable this.`);
+    } else {
+      console.error('Failed to create referral task:', error);
+    }
     return null;
   }
 }

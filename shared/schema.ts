@@ -1,5 +1,5 @@
-import { pgTable, pgEnum, text, serial, timestamp, integer, boolean, jsonb, uuid, numeric, date } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
+import { pgTable, pgEnum, serial, text, integer, boolean, timestamp, jsonb, numeric, date, uuid } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 

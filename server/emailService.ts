@@ -19,6 +19,7 @@ function getItemsList(request: PickupRequest): string[] {
 function createPickupConfirmationEmail(pickup: PickupRequest): string {
   const items = getItemsList(pickup);
 
+
   return `
 <!DOCTYPE html>
 <html>
@@ -125,7 +126,7 @@ function createPickupConfirmationEmail(pickup: PickupRequest): string {
             <td style="background-color: #f8f9fa; padding: 30px; text-align: center; border-top: 1px solid #eeeeee;">
               <p style="color: #666666; margin: 0 0 10px 0; font-size: 14px;">
                 Need to reschedule? Contact us at<br>
-                <a href="mailto:info@kernovate.org" style="color: #2F6F4E; text-decoration: none; font-weight: 600;">info@kernovate.org</a>
+                <a href="mailto:info@kernovate.com" style="color: #2F6F4E; text-decoration: none; font-weight: 600;">info@kernovate.com</a>
               </p>
               <p style="color: #999999; margin: 20px 0 0 0; font-size: 12px;">
                 Kernovate • McLean County, Illinois<br>
@@ -345,7 +346,7 @@ function createReferralConfirmationEmail(referral: AgencyReferral, stripeInvoice
             <td style="background-color: #f8f9fa; padding: 30px; text-align: center; border-top: 1px solid #eeeeee;">
               <p style="color: #666666; margin: 0 0 10px 0; font-size: 14px;">
                 Questions? Contact us at<br>
-                <a href="mailto:info@kernovate.org" style="color: #2F6F4E; text-decoration: none; font-weight: 600;">info@kernovate.org</a>
+                <a href="mailto:info@kernovate.com" style="color: #2F6F4E; text-decoration: none; font-weight: 600;">info@kernovate.com</a>
               </p>
               <p style="color: #999999; margin: 20px 0 0 0; font-size: 12px;">
                 Kernovate • McLean County, Illinois<br>
