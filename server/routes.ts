@@ -18,7 +18,7 @@ import {
   getStripePublishableKey,
 } from "./stripeClient";
 
-import { sendPickupConfirmationEmail, sendReferralConfirmationEmail } from "./emailService";
+import { sendPickupConfirmationEmail, sendReferralConfirmationEmail, sendManualPickupStripeEmail, sendManualPickupConfirmationEmail } from "./emailService";
 import { createPickupCalendarEvent, createReferralCalendarEvent, createPickupTask, createReferralTask } from "./calendarService";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 
@@ -3140,6 +3140,52 @@ export async function registerRoutes(
         return res.status(400).json({ message: "Invalid pickup data", errors: parsed.error.issues });
       }
       const pickup = await storage.createPickupWithItems(parsed.data);
+
+      const confirmMethod = parsed.data.confirmationMethod ?? "none";
+      const wantEmail = confirmMethod === "email" || confirmMethod === "both";
+
+      if (parsed.data.paymentMethod === "stripe_link" && pickup.customerEmail) {
+        try {
+          const stripe = await getUncachableStripeClient();
+          const totalCents = Math.round(parseFloat(pickup.totalAmount) * 100);
+          const appUrl = process.env.REPLIT_DOMAINS
+            ? `https://${process.env.REPLIT_DOMAINS.split(",")[0]}`
+            : "http://localhost:5000";
+          const session = await stripe.checkout.sessions.create({
+            mode: "payment",
+            customer_email: pickup.customerEmail,
+            line_items: [{
+              price_data: {
+                currency: "usd",
+                product_data: { name: `Kernovate Mattress Pickup` },
+                unit_amount: totalCents,
+              },
+              quantity: 1,
+            }],
+            success_url: `${appUrl}/`,
+            cancel_url: `${appUrl}/`,
+            metadata: { manual_pickup_id: pickup.id },
+          });
+          if (session.url) {
+            await storage.updatePickupStripePaymentLink(pickup.id, session.url);
+          }
+          if (wantEmail) {
+            await sendManualPickupStripeEmail(
+              { ...pickup, stripePaymentLink: session.url },
+              session.url!
+            );
+          }
+        } catch (err) {
+          console.error("[ManualPickup] Stripe/email error:", err);
+        }
+      } else if (wantEmail && pickup.customerEmail) {
+        try {
+          await sendManualPickupConfirmationEmail(pickup);
+        } catch (err) {
+          console.error("[ManualPickup] Email error:", err);
+        }
+      }
+
       res.status(201).json(pickup);
     } catch (error) {
       console.error("Error creating pickup:", error);

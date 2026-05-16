@@ -1,5 +1,5 @@
 import { getUncachableGmailClient } from './gmailClient';
-import type { PickupRequest, AgencyReferral } from '@shared/schema';
+import type { PickupRequest, AgencyReferral, Pickup, PickupItem } from '@shared/schema';
 
 function formatDate(dateStr: string): string {
   const date = new Date(dateStr + "T12:00:00");
@@ -416,6 +416,185 @@ export async function sendReferralConfirmationEmail(referral: AgencyReferral): P
     return true;
   } catch (error) {
     console.error('Failed to send referral confirmation email:', error);
+    return false;
+  }
+}
+
+function formatWindowLabel(window: string): string {
+  if (window === 'morning') return 'Morning (9 AM – 12 PM)';
+  if (window === 'afternoon') return 'Afternoon (1 PM – 5 PM)';
+  if (window === 'anytime') return 'Anytime';
+  return window;
+}
+
+function createManualPickupPaymentEmail(pickup: Pickup & { items: PickupItem[] }, stripeUrl: string): string {
+  const itemsList = pickup.items.map(i =>
+    `${i.size.replace(/_/g, ' ')} ${i.itemType.replace(/_/g, ' ')}`
+      .replace(/\b\w/g, c => c.toUpperCase())
+  ).join(', ');
+
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pickup Scheduled – Payment Required</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f5f5f5;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f5f5; padding: 20px 0;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+          <tr>
+            <td style="background-color: #2F6F4E; padding: 30px; text-align: center;">
+              <h1 style="color: #ffffff; margin: 0; font-size: 28px; font-weight: 600;">Kernovate</h1>
+              <p style="color: #D8CFC4; margin: 8px 0 0 0; font-size: 14px;">Mattress Recycling & BEDS Program</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 40px 30px 20px 30px; text-align: center;">
+              <div style="display: inline-block; background-color: #C6A64F; border-radius: 50%; width: 80px; height: 80px; line-height: 80px;">
+                <span style="color: #ffffff; font-size: 40px;">💳</span>
+              </div>
+              <h2 style="color: #333333; margin: 20px 0 10px 0; font-size: 24px;">Pickup Scheduled – Payment Due</h2>
+              <p style="color: #666666; margin: 0; font-size: 16px;">Hi ${pickup.customerName}, your mattress pickup has been booked. Please complete your payment to confirm.</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 0 30px 20px 30px;">
+              <table width="100%" cellpadding="0" cellspacing="0" style="border: 1px solid #eeeeee; border-radius: 8px;">
+                <tr><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee;"><span style="color: #666; font-size: 13px;">📅 Date</span></td><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee; text-align: right;"><span style="color: #333; font-size: 14px; font-weight: 600;">${formatDate(pickup.scheduledDate)}</span></td></tr>
+                <tr><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee;"><span style="color: #666; font-size: 13px;">🕐 Window</span></td><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee; text-align: right;"><span style="color: #333; font-size: 14px; font-weight: 600;">${formatWindowLabel(pickup.scheduledWindow)}</span></td></tr>
+                <tr><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee;"><span style="color: #666; font-size: 13px;">📍 Address</span></td><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee; text-align: right;"><span style="color: #333; font-size: 14px; font-weight: 600;">${pickup.pickupAddressLine1}${pickup.pickupAddressLine2 ? ', ' + pickup.pickupAddressLine2 : ''}<br>${pickup.pickupCity}, ${pickup.pickupState} ${pickup.pickupZip}</span></td></tr>
+                <tr><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee;"><span style="color: #666; font-size: 13px;">📦 Items</span></td><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee; text-align: right;"><span style="color: #333; font-size: 14px; font-weight: 600;">${itemsList}</span></td></tr>
+                <tr><td style="padding: 12px 16px;"><span style="color: #666; font-size: 13px;">💰 Total Due</span></td><td style="padding: 12px 16px; text-align: right;"><span style="color: #2F6F4E; font-size: 20px; font-weight: 700;">$${parseFloat(pickup.totalAmount).toFixed(2)}</span></td></tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 0 30px 30px 30px; text-align: center;">
+              <a href="${stripeUrl}" style="display: inline-block; background-color: #2F6F4E; color: #ffffff; text-decoration: none; font-size: 18px; font-weight: 700; padding: 16px 40px; border-radius: 8px;">Pay Now →</a>
+              <p style="color: #999999; margin: 16px 0 0 0; font-size: 12px;">Secure payment powered by Stripe. This link expires in 24 hours.</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="background-color: #f8f9fa; padding: 24px 30px; text-align: center; border-top: 1px solid #eeeeee;">
+              <p style="color: #666666; margin: 0 0 6px 0; font-size: 14px;">Questions? Contact us at <a href="mailto:info@kernovate.com" style="color: #2F6F4E; text-decoration: none; font-weight: 600;">info@kernovate.com</a></p>
+              <p style="color: #999999; margin: 0; font-size: 12px;">Kernovate • McLean County, Illinois</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+  `.trim();
+}
+
+function createManualPickupConfirmationEmail(pickup: Pickup & { items: PickupItem[] }): string {
+  const itemsList = pickup.items.map(i =>
+    `${i.size.replace(/_/g, ' ')} ${i.itemType.replace(/_/g, ' ')}`
+      .replace(/\b\w/g, c => c.toUpperCase())
+  ).join(', ');
+
+  const paymentLabel: Record<string, string> = {
+    cash_on_pickup: 'Cash on Pickup',
+    invoice: 'Invoice',
+    waived: 'Waived',
+    stripe_link: 'Card (link to follow)',
+  };
+
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pickup Scheduled – Kernovate</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f5f5f5;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f5f5; padding: 20px 0;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+          <tr>
+            <td style="background-color: #2F6F4E; padding: 30px; text-align: center;">
+              <h1 style="color: #ffffff; margin: 0; font-size: 28px; font-weight: 600;">Kernovate</h1>
+              <p style="color: #D8CFC4; margin: 8px 0 0 0; font-size: 14px;">Mattress Recycling & BEDS Program</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 40px 30px 20px 30px; text-align: center;">
+              <div style="display: inline-block; background-color: #2F6F4E; border-radius: 50%; width: 80px; height: 80px; line-height: 80px;">
+                <span style="color: #ffffff; font-size: 40px;">✓</span>
+              </div>
+              <h2 style="color: #333333; margin: 20px 0 10px 0; font-size: 24px;">Pickup Scheduled!</h2>
+              <p style="color: #666666; margin: 0; font-size: 16px;">Hi ${pickup.customerName}, your mattress pickup has been confirmed.</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 0 30px 30px 30px;">
+              <table width="100%" cellpadding="0" cellspacing="0" style="border: 1px solid #eeeeee; border-radius: 8px;">
+                <tr><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee;"><span style="color: #666; font-size: 13px;">📅 Date</span></td><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee; text-align: right;"><span style="color: #333; font-size: 14px; font-weight: 600;">${formatDate(pickup.scheduledDate)}</span></td></tr>
+                <tr><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee;"><span style="color: #666; font-size: 13px;">🕐 Window</span></td><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee; text-align: right;"><span style="color: #333; font-size: 14px; font-weight: 600;">${formatWindowLabel(pickup.scheduledWindow)}</span></td></tr>
+                <tr><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee;"><span style="color: #666; font-size: 13px;">📍 Address</span></td><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee; text-align: right;"><span style="color: #333; font-size: 14px; font-weight: 600;">${pickup.pickupAddressLine1}${pickup.pickupAddressLine2 ? ', ' + pickup.pickupAddressLine2 : ''}<br>${pickup.pickupCity}, ${pickup.pickupState} ${pickup.pickupZip}</span></td></tr>
+                <tr><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee;"><span style="color: #666; font-size: 13px;">📦 Items</span></td><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee; text-align: right;"><span style="color: #333; font-size: 14px; font-weight: 600;">${itemsList}</span></td></tr>
+                <tr><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee;"><span style="color: #666; font-size: 13px;">💳 Payment</span></td><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee; text-align: right;"><span style="color: #333; font-size: 14px; font-weight: 600;">${paymentLabel[pickup.paymentMethod] ?? pickup.paymentMethod}</span></td></tr>
+                <tr><td style="padding: 12px 16px;"><span style="color: #666; font-size: 13px;">💰 Total</span></td><td style="padding: 12px 16px; text-align: right;"><span style="color: #2F6F4E; font-size: 20px; font-weight: 700;">$${parseFloat(pickup.totalAmount).toFixed(2)}</span></td></tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="background-color: #f8f9fa; padding: 24px 30px; text-align: center; border-top: 1px solid #eeeeee;">
+              <p style="color: #666666; margin: 0 0 6px 0; font-size: 14px;">Questions? Contact us at <a href="mailto:info@kernovate.com" style="color: #2F6F4E; text-decoration: none; font-weight: 600;">info@kernovate.com</a></p>
+              <p style="color: #999999; margin: 0; font-size: 12px;">Kernovate • McLean County, Illinois</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+  `.trim();
+}
+
+export async function sendManualPickupStripeEmail(pickup: Pickup & { items: PickupItem[] }, stripeUrl: string): Promise<boolean> {
+  try {
+    if (!pickup.customerEmail) return false;
+    const gmail = await getUncachableGmailClient();
+    const htmlContent = createManualPickupPaymentEmail(pickup, stripeUrl);
+    const rawEmail = createRawEmail(
+      pickup.customerEmail,
+      `Payment Required – Pickup Scheduled | Kernovate`,
+      htmlContent
+    );
+    await gmail.users.messages.send({ userId: 'me', requestBody: { raw: rawEmail } });
+    console.log(`[ManualPickup] Stripe payment email sent to ${pickup.customerEmail}`);
+    return true;
+  } catch (error) {
+    console.error('[ManualPickup] Failed to send Stripe payment email:', error);
+    return false;
+  }
+}
+
+export async function sendManualPickupConfirmationEmail(pickup: Pickup & { items: PickupItem[] }): Promise<boolean> {
+  try {
+    if (!pickup.customerEmail) return false;
+    const gmail = await getUncachableGmailClient();
+    const htmlContent = createManualPickupConfirmationEmail(pickup);
+    const rawEmail = createRawEmail(
+      pickup.customerEmail,
+      `Pickup Confirmed | Kernovate`,
+      htmlContent
+    );
+    await gmail.users.messages.send({ userId: 'me', requestBody: { raw: rawEmail } });
+    console.log(`[ManualPickup] Confirmation email sent to ${pickup.customerEmail}`);
+    return true;
+  } catch (error) {
+    console.error('[ManualPickup] Failed to send confirmation email:', error);
     return false;
   }
 }

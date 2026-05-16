@@ -116,6 +116,7 @@ export interface IStorage {
   getPickupsWithItems(): Promise<(Pickup & { items: PickupItem[] })[]>;
   getPickupWithItemsById(id: string): Promise<(Pickup & { items: PickupItem[] }) | null>;
   updatePickupIntakeStatus(id: string, status: string): Promise<Pickup | null>;
+  updatePickupStripePaymentLink(id: string, url: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -455,6 +456,10 @@ export class DatabaseStorage implements IStorage {
     if (!pickup) return null;
     const items = await db.select().from(pickupItems).where(eq(pickupItems.pickupId, id));
     return { ...pickup, items };
+  }
+
+  async updatePickupStripePaymentLink(id: string, url: string): Promise<void> {
+    await db.update(pickups).set({ stripePaymentLink: url, updatedAt: new Date() }).where(eq(pickups.id, id));
   }
 
   async updatePickupIntakeStatus(id: string, status: string): Promise<Pickup | null> {
