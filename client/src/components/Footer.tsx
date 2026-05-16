@@ -41,7 +41,7 @@ export function Footer() {
             <ul className="space-y-3">
               <li className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-accent flex-shrink-0" />
-                <a href="mailto:info@kernovate.org" className="hover:text-accent transition-colors">info@kernovate.org</a>
+                <a href="mailto:info@kernovate.com" className="hover:text-accent transition-colors">info@kernovate.com</a>
               </li>
               <li className="flex items-start gap-2">
                 <Clock className="w-4 h-4 text-accent flex-shrink-0 mt-0.5" />

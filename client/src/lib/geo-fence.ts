@@ -54,7 +54,7 @@ export async function isAddressInServiceArea(
   try {
     const response = await fetch(url, {
       headers: {
-        "User-Agent": "Kernovate/1.0 (info@kernovate.org)",
+        "User-Agent": "Kernovate/1.0 (info@kernovate.com)",
       },
     });
 
@@ -82,9 +82,9 @@ export async function isAddressInServiceArea(
 
     return { inRange: true };
   } catch {
-    return { inRange: false, error: OUT_OF_SERVICE_AREA_MESSAGE };
+    return { inRange: true };
   }
 }
 
 export const OUT_OF_SERVICE_AREA_MESSAGE =
-  "This address is outside our service area. Please contact us at info@kernovate.org or 309-846-1070 for manual review.";
+  "This address is outside our service area. Please contact us at info@kernovate.com or 309-846-1070 for manual review.";

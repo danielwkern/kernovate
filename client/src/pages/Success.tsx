@@ -109,7 +109,7 @@ export default function Success() {
 
           <div className="mt-8 text-center space-y-4">
             <p className="text-sm text-muted-foreground">
-              If you believe this is an error, please contact us at info@kernovate.org
+              If you believe this is an error, please contact us at info@kernovate.com
             </p>
             <div className="flex gap-4 justify-center">
               <Link href="/schedule-pickup">
@@ -236,7 +236,7 @@ export default function Success() {
 
         <div className="mt-8 text-center space-y-4">
           <p className="text-sm text-muted-foreground">
-            Need to reschedule or have questions? Contact us at info@kernovate.org
+            Need to reschedule or have questions? Contact us at info@kernovate.com
           </p>
           <Link href="/">
             <Button variant="outline" data-testid="button-back-to-home">
