@@ -44,7 +44,9 @@ export async function createPickupCalendarEvent(pickup: PickupRequest): Promise<
     const endTimeStr = `${dateStr}T${endHour.toString().padStart(2, '0')}:00:00`;
 
     const event = {
-      summary: `Mattress Pickup - ${pickup.confirmationNumber}`,
+      summary: pickup.serviceType === 'dropoff'
+        ? `Mattress Drop-Off - ${pickup.confirmationNumber}`
+        : `Mattress Pickup - ${pickup.confirmationNumber}`,
       description: `
 Kernovate Mattress Recycling Pickup
 
