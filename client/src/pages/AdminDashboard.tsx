@@ -1294,17 +1294,7 @@ function RecyclingTab() {
   return (
     <div className="space-y-4">
       <Card className="p-4 bg-white">
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <Input
-              placeholder="Search by name, ID, or address..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9"
-              data-testid="input-search-recycling"
-            />
-          </div>
+        <div className="flex items-center justify-between mb-3">
           <div className="flex flex-wrap gap-2">
             {(["all", "upcoming", "completed", "cancelled"] as const).map((s) => (
               <Button
@@ -1318,15 +1308,25 @@ function RecyclingTab() {
                 {s === "all" ? "All" : s.charAt(0).toUpperCase() + s.slice(1)}
               </Button>
             ))}
-            <Button
-              size="sm"
-              onClick={() => setShowPickupModal(true)}
-              className="bg-[#2F6F4E] border-[#2F6F4E] text-white hover:bg-[#2F6F4E]/90"
-              data-testid="button-log-pickup"
-            >
-              <Plus className="w-4 h-4 mr-1" /> Log Pickup
-            </Button>
           </div>
+          <Button
+            size="sm"
+            onClick={() => setShowPickupModal(true)}
+            className="bg-[#2F6F4E] border-[#2F6F4E] text-white hover:bg-[#2F6F4E]/90 shrink-0"
+            data-testid="button-log-pickup"
+          >
+            <Plus className="w-4 h-4 mr-1" /> Log Pickup
+          </Button>
+        </div>
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Input
+            placeholder="Search by name, ID, or address..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-9"
+            data-testid="input-search-recycling"
+          />
         </div>
       </Card>
 
