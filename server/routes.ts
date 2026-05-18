@@ -1495,6 +1495,7 @@ export async function registerRoutes(
           stripeInvoiceId: r.stripeInvoiceId,
           hostedInvoiceUrl: null as string | null,
           createdAt: r.createdAt,
+          billingContactEmail: r.billingContactEmail ?? null,
         })),
       }));
 

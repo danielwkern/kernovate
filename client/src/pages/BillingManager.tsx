@@ -58,6 +58,7 @@ interface AgencyReferralRow {
   stripeInvoiceId: string | null;
   hostedInvoiceUrl: string | null;
   createdAt: string | null;
+  billingContactEmail: string | null;
 }
 
 interface AgencyGroup {
@@ -202,7 +203,14 @@ function AgencyInvoicingSection() {
                       className="hover:bg-slate-700/30 transition-colors"
                       data-testid={`row-agency-referral-${ref.id}`}
                     >
-                      <td className="px-5 py-3 text-white font-medium">{ref.clientName}</td>
+                      <td className="px-5 py-3">
+                        <p className="text-white font-medium">{ref.clientName}</p>
+                        {ref.billingContactEmail && (
+                          <a href={`mailto:${ref.billingContactEmail}`} className="text-blue-400 hover:underline text-xs" data-testid={`link-billing-email-${ref.id}`}>
+                            {ref.billingContactEmail}
+                          </a>
+                        )}
+                      </td>
                       <td className="px-5 py-3 text-white/60 font-mono text-xs">{ref.confirmationNumber}</td>
                       <td className="px-5 py-3 text-white/70">{ref.itemCount}</td>
                       <td className="px-5 py-3 text-white">${(ref.amount || 30).toFixed(2)}</td>
