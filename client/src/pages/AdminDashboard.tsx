@@ -1079,6 +1079,12 @@ function CalendarTab() {
                       <FundingSourceBadge source={selectedEvent.details?.fundingSource || "credit_card"} />
                       <PaymentBadge status={selectedEvent.details?.paymentStatus || "pending"} />
                     </div>
+                    {selectedEvent.details?.fundingSource === "agency_invoice" && selectedEvent.details?.billingContactEmail && (
+                      <div className="flex items-center gap-2 mt-1 text-sm text-slate-700">
+                        <Mail className="w-4 h-4 text-slate-400 shrink-0" />
+                        <span>Billing: <a href={`mailto:${selectedEvent.details.billingContactEmail}`} className="text-blue-600 hover:underline">{selectedEvent.details.billingContactEmail}</a></span>
+                      </div>
+                    )}
                     {selectedEvent.details?.fundingSource === "hardship_waiver" && selectedEvent.details?.waiverReason && (
                       <p className="text-sm text-slate-600 mt-1">Waiver Reason: {selectedEvent.details.waiverReason}</p>
                     )}
@@ -1746,6 +1752,12 @@ function ReferralsTab() {
                     <span className="text-lg font-bold text-slate-800">${selectedReferral.amount}.00</span>
                     <PaymentBadge status={selectedReferral.paymentStatus} />
                   </div>
+                  {selectedReferral.fundingSource === "agency_invoice" && selectedReferral.billingContactEmail && (
+                    <div className="flex items-center gap-2 mt-1 text-sm text-slate-700">
+                      <Mail className="w-4 h-4 text-slate-400 shrink-0" />
+                      <span>Billing: <a href={`mailto:${selectedReferral.billingContactEmail}`} className="text-blue-600 hover:underline">{selectedReferral.billingContactEmail}</a></span>
+                    </div>
+                  )}
                   {selectedReferral.fundingSource === "hardship_waiver" && selectedReferral.waiverReason && (
                     <p className="text-sm text-slate-600 mt-1" data-testid="text-waiver-reason">Waiver Reason: {selectedReferral.waiverReason}</p>
                   )}
