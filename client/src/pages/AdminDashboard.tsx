@@ -1085,6 +1085,14 @@ function CalendarTab() {
                         <span>Billing: <a href={`mailto:${selectedEvent.details.billingContactEmail}`} className="text-blue-600 hover:underline">{selectedEvent.details.billingContactEmail}</a></span>
                       </div>
                     )}
+                    {selectedEvent.details?.confirmationSentAt ? (
+                      <div className="flex items-center gap-1.5 mt-1 text-xs text-green-600">
+                        <CheckCircle className="w-3.5 h-3.5 shrink-0" />
+                        Confirmation email sent {new Date(selectedEvent.details.confirmationSentAt).toLocaleDateString()}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-400 mt-1">No confirmation email sent</p>
+                    )}
                     {selectedEvent.details?.fundingSource === "hardship_waiver" && selectedEvent.details?.waiverReason && (
                       <p className="text-sm text-slate-600 mt-1">Waiver Reason: {selectedEvent.details.waiverReason}</p>
                     )}
@@ -1757,6 +1765,14 @@ function ReferralsTab() {
                       <Mail className="w-4 h-4 text-slate-400 shrink-0" />
                       <span>Billing: <a href={`mailto:${selectedReferral.billingContactEmail}`} className="text-blue-600 hover:underline">{selectedReferral.billingContactEmail}</a></span>
                     </div>
+                  )}
+                  {selectedReferral.confirmationSentAt ? (
+                    <div className="flex items-center gap-1.5 mt-1 text-xs text-green-600" data-testid="text-confirmation-sent">
+                      <CheckCircle className="w-3.5 h-3.5 shrink-0" />
+                      Confirmation email sent {new Date(selectedReferral.confirmationSentAt).toLocaleDateString()}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-400 mt-1" data-testid="text-confirmation-not-sent">No confirmation email sent</p>
                   )}
                   {selectedReferral.fundingSource === "hardship_waiver" && selectedReferral.waiverReason && (
                     <p className="text-sm text-slate-600 mt-1" data-testid="text-waiver-reason">Waiver Reason: {selectedReferral.waiverReason}</p>

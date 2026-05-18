@@ -644,7 +644,11 @@ export async function registerRoutes(
         createReferralTask(referral).catch(err =>
           console.error("Failed to create referral prep task:", err)
         );
-        sendReferralConfirmationEmail(referral).catch(err => {
+        sendReferralConfirmationEmail(referral).then(() => {
+          storage.updateReferralConfirmationSent(referral.id).catch(err =>
+            console.error("Failed to stamp confirmationSentAt:", err)
+          );
+        }).catch(err => {
           if (err?.message === 'Gmail not connected') {
             console.error(`[ACTION REQUIRED] Gmail not connected — confirmation email not sent for ${referral.confirmationNumber}. Reconnect the Google Mail integration in Replit Integrations settings.`);
           } else {
@@ -775,7 +779,11 @@ export async function registerRoutes(
           createReferralTask(updated).catch(err =>
             console.error("Failed to create referral prep task:", err)
           );
-          sendReferralConfirmationEmail(updated).catch(err => {
+          sendReferralConfirmationEmail(updated).then(() => {
+            storage.updateReferralConfirmationSent(updated.id).catch(err =>
+              console.error("Failed to stamp confirmationSentAt:", err)
+            );
+          }).catch(err => {
             if (err?.message === 'Gmail not connected') {
               console.error(`[ACTION REQUIRED] Gmail not connected — confirmation email not sent for ${updated.confirmationNumber}. Reconnect the Google Mail integration in Replit Integrations settings.`);
             } else {
@@ -1496,6 +1504,7 @@ export async function registerRoutes(
           hostedInvoiceUrl: null as string | null,
           createdAt: r.createdAt,
           billingContactEmail: r.billingContactEmail ?? null,
+          confirmationSentAt: r.confirmationSentAt ?? null,
         })),
       }));
 

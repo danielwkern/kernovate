@@ -75,6 +75,7 @@ export interface IStorage {
   updateReferralStripePaymentIntentId(id: number, stripePaymentIntentId: string): Promise<AgencyReferral | null>;
   updateReferralInvoice(id: number, stripeInvoiceId: string, invoiceStatus: string): Promise<AgencyReferral | null>;
   updateReferralInvoicePaid(id: number, paidAt: Date): Promise<AgencyReferral | null>;
+  updateReferralConfirmationSent(id: number): Promise<void>;
 
   // Inventory
   getInventoryItems(): Promise<InventoryItem[]>;
@@ -240,6 +241,10 @@ export class DatabaseStorage implements IStorage {
   async updateReferralInvoicePaid(id: number, paidAt: Date): Promise<AgencyReferral | null> {
     const [updated] = await db.update(agencyReferrals).set({ invoiceStatus: "paid", paidAt }).where(eq(agencyReferrals.id, id)).returning();
     return updated || null;
+  }
+
+  async updateReferralConfirmationSent(id: number): Promise<void> {
+    await db.update(agencyReferrals).set({ confirmationSentAt: new Date() }).where(eq(agencyReferrals.id, id));
   }
 
   // Inventory

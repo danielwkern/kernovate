@@ -59,6 +59,7 @@ interface AgencyReferralRow {
   hostedInvoiceUrl: string | null;
   createdAt: string | null;
   billingContactEmail: string | null;
+  confirmationSentAt: string | null;
 }
 
 interface AgencyGroup {
@@ -193,6 +194,7 @@ function AgencyInvoicingSection() {
                     <th className="text-left px-5 py-2.5 text-white/50 font-medium">Items</th>
                     <th className="text-left px-5 py-2.5 text-white/50 font-medium">Amount</th>
                     <th className="text-left px-5 py-2.5 text-white/50 font-medium">Status</th>
+                    <th className="text-left px-5 py-2.5 text-white/50 font-medium">Email</th>
                     <th className="text-left px-5 py-2.5 text-white/50 font-medium">Pay Link</th>
                   </tr>
                 </thead>
@@ -215,6 +217,16 @@ function AgencyInvoicingSection() {
                       <td className="px-5 py-3 text-white/70">{ref.itemCount}</td>
                       <td className="px-5 py-3 text-white">${(ref.amount || 30).toFixed(2)}</td>
                       <td className="px-5 py-3">{invoiceStatusBadge(ref.invoiceStatus)}</td>
+                      <td className="px-5 py-3">
+                        {ref.confirmationSentAt ? (
+                          <span className="flex items-center gap-1 text-green-400 text-xs" data-testid={`text-email-sent-${ref.id}`} title={new Date(ref.confirmationSentAt).toLocaleString()}>
+                            <CheckCircle className="w-3.5 h-3.5 shrink-0" />
+                            {new Date(ref.confirmationSentAt).toLocaleDateString()}
+                          </span>
+                        ) : (
+                          <span className="text-white/30 text-xs" data-testid={`text-email-not-sent-${ref.id}`}>Not sent</span>
+                        )}
+                      </td>
                       <td className="px-5 py-3">
                         {ref.invoiceStatus !== "paid" && ref.hostedInvoiceUrl ? (
                           <a
