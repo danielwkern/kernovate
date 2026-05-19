@@ -1534,6 +1534,80 @@ export async function registerRoutes(
     }
   });
 
+  // POST /api/billing/agencies/:id/invoice — create (or re-fetch) a Stripe invoice for an agency referral
+  app.post("/api/billing/agencies/:id/invoice", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ message: "Invalid referral id" });
+
+      const referral = await storage.getAgencyReferralById(id);
+      if (!referral) return res.status(404).json({ message: "Referral not found" });
+      if (referral.fundingSource !== "agency_invoice") {
+        return res.status(400).json({ message: "Referral is not billed via agency invoice" });
+      }
+
+      const stripe = await getUncachableStripeClient();
+
+      // If invoice already exists, return hosted URL
+      if (referral.stripeInvoiceId) {
+        try {
+          const existing = await stripe.invoices.retrieve(referral.stripeInvoiceId);
+          return res.json({
+            hostedInvoiceUrl: existing.hosted_invoice_url ?? null,
+            invoiceStatus: existing.status ?? referral.invoiceStatus,
+            stripeInvoiceId: existing.id,
+          });
+        } catch {
+          // Invoice ID stale — fall through to create a new one
+        }
+      }
+
+      const billingEmail = referral.billingContactEmail ?? referral.agencyEmail;
+      const existingCustomers = await stripe.customers.list({ email: billingEmail, limit: 1 });
+      const customer = existingCustomers.data.length > 0
+        ? existingCustomers.data[0]
+        : await stripe.customers.create({
+            email: billingEmail,
+            name: referral.agencyName,
+            metadata: { agencyEmail: referral.agencyEmail },
+          });
+
+      const invoice = await stripe.invoices.create({
+        customer: customer.id,
+        collection_method: "send_invoice",
+        days_until_due: 30,
+        metadata: {
+          agencyEmail: referral.agencyEmail,
+          caseManagerName: referral.caseManagerName ?? "",
+          confirmationNumber: referral.confirmationNumber,
+        },
+      });
+
+      const amountCents = (referral.amount ?? 30) * 100;
+      await stripe.invoiceItems.create({
+        customer: customer.id,
+        invoice: invoice.id,
+        description: `BEDS Referral — Delivery Fee (${referral.confirmationNumber})`,
+        amount: amountCents,
+        currency: "usd",
+      });
+
+      const finalized = await stripe.invoices.finalizeInvoice(invoice.id);
+      await stripe.invoices.sendInvoice(finalized.id);
+
+      await storage.updateReferralInvoice(id, finalized.id, finalized.status ?? "open");
+
+      res.json({
+        hostedInvoiceUrl: finalized.hosted_invoice_url ?? null,
+        invoiceStatus: finalized.status ?? "open",
+        stripeInvoiceId: finalized.id,
+      });
+    } catch (error) {
+      console.error("Error creating agency invoice:", error);
+      res.status(500).json({ message: "Failed to create Stripe invoice" });
+    }
+  });
+
   // GET /api/billing/agencies/:id/pdf — generate a custom PDF invoice for an agency referral
   app.get("/api/billing/agencies/:id/pdf", isAuthenticated, async (req, res) => {
     try {

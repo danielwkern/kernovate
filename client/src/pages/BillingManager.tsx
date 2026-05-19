@@ -130,9 +130,31 @@ function invoiceStatusBadge(status: string) {
 }
 
 function AgencyInvoicingSection() {
+  const { toast } = useToast();
+  const [sendingId, setSendingId] = useState<number | null>(null);
+
   const { data: groups = [], isLoading } = useQuery<AgencyGroup[]>({
     queryKey: ["/api/billing/agencies"],
   });
+
+  async function handleSendInvoice(refId: number) {
+    setSendingId(refId);
+    try {
+      const res = await apiRequest("POST", `/api/billing/agencies/${refId}/invoice`);
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || "Failed to create invoice");
+      }
+      const data = await res.json();
+      queryClient.invalidateQueries({ queryKey: ["/api/billing/agencies"] });
+      toast({ title: "Invoice sent", description: "Stripe invoice created and emailed to billing contact." });
+      if (data.hostedInvoiceUrl) window.open(data.hostedInvoiceUrl, "_blank");
+    } catch (err: any) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    } finally {
+      setSendingId(null);
+    }
+  }
 
   if (isLoading) {
     return (
@@ -282,7 +304,18 @@ function AgencyInvoicingSection() {
                             Paid
                           </span>
                         ) : (
-                          <span className="text-white/30 text-xs">—</span>
+                          <Button
+                            size="sm"
+                            className="bg-[#FF6B35] hover:bg-[#e55a26] text-white text-xs h-7 px-3 flex items-center gap-1"
+                            disabled={sendingId === ref.id}
+                            onClick={() => handleSendInvoice(ref.id)}
+                            data-testid={`button-send-invoice-${ref.id}`}
+                          >
+                            {sendingId === ref.id
+                              ? <><Loader2 className="w-3 h-3 animate-spin" />Sending…</>
+                              : <><ExternalLink className="w-3 h-3" />Send Invoice</>
+                            }
+                          </Button>
                         )}
                       </td>
                     </tr>
