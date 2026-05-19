@@ -195,6 +195,7 @@ function AgencyInvoicingSection() {
                     <th className="text-left px-5 py-2.5 text-white/50 font-medium">Amount</th>
                     <th className="text-left px-5 py-2.5 text-white/50 font-medium">Status</th>
                     <th className="text-left px-5 py-2.5 text-white/50 font-medium">Email</th>
+                    <th className="text-left px-5 py-2.5 text-white/50 font-medium">PDF</th>
                     <th className="text-left px-5 py-2.5 text-white/50 font-medium">Pay Link</th>
                   </tr>
                 </thead>
@@ -217,6 +218,23 @@ function AgencyInvoicingSection() {
                       <td className="px-5 py-3 text-white/70">{ref.itemCount}</td>
                       <td className="px-5 py-3 text-white">${(ref.amount || 30).toFixed(2)}</td>
                       <td className="px-5 py-3">{invoiceStatusBadge(ref.invoiceStatus)}</td>
+                      <td className="px-5 py-3">
+                        <a
+                          href={`/api/billing/agencies/${ref.id}/pdf`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          data-testid={`link-download-pdf-${ref.id}`}
+                        >
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="bg-slate-700 border-white/10 text-white hover:bg-slate-600 text-xs h-7 px-2 flex items-center gap-1"
+                          >
+                            <Download className="w-3 h-3" />
+                            PDF
+                          </Button>
+                        </a>
+                      </td>
                       <td className="px-5 py-3">
                         {ref.confirmationSentAt ? (
                           <span className="flex items-center gap-1 text-green-400 text-xs" data-testid={`text-email-sent-${ref.id}`} title={new Date(ref.confirmationSentAt).toLocaleString()}>

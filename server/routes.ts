@@ -1534,6 +1534,219 @@ export async function registerRoutes(
     }
   });
 
+  // GET /api/billing/agencies/:id/pdf — generate a custom PDF invoice for an agency referral
+  app.get("/api/billing/agencies/:id/pdf", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ message: "Invalid referral id" });
+
+      const referral = await storage.getAgencyReferralById(id);
+      if (!referral) return res.status(404).json({ message: "Referral not found" });
+
+      const logoPath = path.join(process.cwd(), "client", "public", "logo.png");
+      if (!fs.existsSync(logoPath)) return res.status(500).json({ message: "Logo file not found" });
+
+      // ── Invoice meta ──────────────────────────────────────────────────────
+      const invoiceNumber = `BEDS-${String(referral.id).padStart(4, "0")}`;
+      const fmt = (dateStr: string | null | undefined, fallbackNow = true): string => {
+        if (dateStr) {
+          const d = new Date(dateStr.includes("T") ? dateStr : dateStr + "T00:00:00");
+          return d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+        }
+        return fallbackNow ? new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }) : "";
+      };
+      const invoiceDateDisplay = referral.createdAt ? fmt(referral.createdAt.toISOString()) : fmt(null);
+      const serviceDateDisplay = fmt(referral.scheduledDate, false);
+      const dueDate = referral.createdAt ? new Date(referral.createdAt) : new Date();
+      dueDate.setDate(dueDate.getDate() + 30);
+      const dueDateDisplay = dueDate.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+
+      // ── Piece counts & rate ───────────────────────────────────────────────
+      const sizes: Array<[string, number]> = [
+        ["Twin Mattress",    referral.mattressTwin    ?? 0],
+        ["Full Mattress",    referral.mattressFull    ?? 0],
+        ["Queen Mattress",   referral.mattressQueen   ?? 0],
+        ["King Mattress",    referral.mattressKing    ?? 0],
+        ["Twin Box Spring",  referral.boxspringTwin   ?? 0],
+        ["Full Box Spring",  referral.boxspringFull   ?? 0],
+        ["Queen Box Spring", referral.boxspringQueen  ?? 0],
+        ["King Box Spring",  referral.boxspringKing   ?? 0],
+      ].filter(([, qty]) => qty > 0) as Array<[string, number]>;
+
+      const totalPieces = sizes.reduce((s, [, q]) => s + q, 0);
+      const totalCents = (referral.amount ?? 30) * 100;
+      const perPieceCents = totalPieces > 0 ? Math.round(totalCents / totalPieces) : totalCents;
+
+      // ── PDF setup ─────────────────────────────────────────────────────────
+      const doc = new PDFDocument({ margin: 50, size: "letter" });
+      const chunks: Buffer[] = [];
+      doc.on("data", (chunk: Buffer) => chunks.push(chunk));
+      doc.on("end", () => {
+        const pdfBuffer = Buffer.concat(chunks);
+        res.setHeader("Content-Type", "application/pdf");
+        res.setHeader("Content-Disposition", `attachment; filename="kernovate-beds-invoice-${invoiceNumber}.pdf"`);
+        res.setHeader("Content-Length", pdfBuffer.length);
+        res.status(200).send(pdfBuffer);
+      });
+
+      const ML = 50, MR = 545, CW = 495, RCX = 340, RCW = MR - RCX;
+      const hTop = 50;
+
+      // ── Header ────────────────────────────────────────────────────────────
+      doc.image(logoPath, ML, hTop, { width: 130 });
+      doc.fontSize(24).font("Helvetica-Bold").fillColor("#1B2A4A")
+        .text("INVOICE", RCX, hTop, { width: RCW, align: "right" });
+      doc.fontSize(9.5).font("Helvetica").fillColor("#333333");
+      const metaY = hTop + 32;
+      doc.text(`Invoice #: ${invoiceNumber}`, RCX, metaY, { width: RCW, align: "right" });
+      doc.text(`Invoice Date: ${invoiceDateDisplay}`, RCX, doc.y, { width: RCW, align: "right" });
+      if (serviceDateDisplay) doc.text(`Service Date: ${serviceDateDisplay}`, RCX, doc.y, { width: RCW, align: "right" });
+      doc.text(`Due Date: ${dueDateDisplay}`, RCX, doc.y, { width: RCW, align: "right" });
+      doc.text(`Ref: ${referral.confirmationNumber}`, RCX, doc.y, { width: RCW, align: "right" });
+
+      doc.y = hTop + 95;
+      doc.fontSize(13).font("Helvetica-Bold").fillColor("#1B2A4A").text("Kernovate Inc.", ML, doc.y);
+      doc.fontSize(9.5).font("Helvetica").fillColor("#444444")
+        .text("Mattress Recycling & BEDS Program", ML, doc.y)
+        .text("107 Caroline St, Bloomington, IL 61701", ML, doc.y)
+        .text("309-846-1070  |  daniel.kern@kernovate.com", ML, doc.y)
+        .text("EIN: 41-2681068", ML, doc.y);
+
+      const divY1 = doc.y + 10;
+      doc.moveTo(ML, divY1).lineTo(MR, divY1).lineWidth(0.75).strokeColor("#CCCCCC").stroke();
+      doc.lineWidth(1).strokeColor("black");
+
+      // ── Bill To / Delivery Reference two-column block ─────────────────────
+      const billToX = ML, refColX = 310, twoColTop = divY1 + 14;
+      doc.fontSize(8.5).font("Helvetica-Bold").fillColor("#888888")
+        .text("BILL TO", billToX, twoColTop)
+        .text("DELIVERY", refColX, twoColTop);
+
+      const bodyY = twoColTop + 13;
+      doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A");
+
+      // Bill To — left
+      doc.text(referral.agencyName, billToX, bodyY, { width: 240 });
+      if (referral.caseManagerName) doc.text(`Attn: ${referral.caseManagerName}`, billToX, doc.y, { width: 240 });
+      if (referral.billingContactEmail) doc.text(referral.billingContactEmail, billToX, doc.y);
+      if (referral.agencyPhone) doc.text(referral.agencyPhone, billToX, doc.y);
+      if (referral.agencyAddress) doc.text(referral.agencyAddress, billToX, doc.y, { width: 240 });
+      const billToBottom = doc.y;
+
+      // Delivery Reference — right
+      doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A");
+      let rY = bodyY;
+      doc.text(referral.clientName, refColX, rY, { width: 230 }); rY = doc.y;
+      doc.text(referral.address1, refColX, rY, { width: 230 }); rY = doc.y;
+      if (referral.address2) { doc.text(referral.address2, refColX, rY, { width: 230 }); rY = doc.y; }
+      doc.text(`${referral.city}, ${referral.state} ${referral.zip}`, refColX, rY, { width: 230 }); rY = doc.y;
+      const refBottom = doc.y;
+
+      const divY2 = Math.max(billToBottom, refBottom) + 14;
+      doc.moveTo(ML, divY2).lineTo(MR, divY2).lineWidth(0.75).strokeColor("#CCCCCC").stroke();
+      doc.lineWidth(1).strokeColor("black");
+
+      // ── Line Items Table ──────────────────────────────────────────────────
+      const tblTop = divY2 + 12;
+      const cDesc = ML, cQty = 320, cUnit = 400, cAmt = 470;
+      const cQtyW = cUnit - cQty, cUnitW = cAmt - cUnit, cAmtW = MR - cAmt;
+
+      doc.fontSize(8.5).font("Helvetica-Bold").fillColor("#888888");
+      doc.text("DESCRIPTION", cDesc, tblTop, { width: cQty - cDesc - 4 });
+      doc.text("QTY", cQty, tblTop, { width: cQtyW, align: "right" });
+      doc.text("UNIT PRICE", cUnit, tblTop, { width: cUnitW, align: "right" });
+      doc.text("AMOUNT", cAmt, tblTop, { width: cAmtW, align: "right" });
+      const tblHeaderBottom = tblTop + 11;
+      doc.moveTo(ML, tblHeaderBottom).lineTo(MR, tblHeaderBottom).lineWidth(0.75).strokeColor("#CCCCCC").stroke();
+      doc.lineWidth(1).strokeColor("black");
+
+      let currentRowY = tblHeaderBottom + 10;
+
+      if (sizes.length > 0) {
+        for (const [label, qty] of sizes) {
+          const rowAmtCents = qty * perPieceCents;
+          doc.fontSize(10).font("Helvetica-Bold").fillColor("#1A1A1A");
+          doc.text(label, cDesc, currentRowY, { width: cQty - cDesc - 10 });
+          doc.fontSize(9).font("Helvetica").fillColor("#555555");
+          doc.text("BEDS Program delivery", cDesc, doc.y + 2, { width: cQty - cDesc - 10 });
+          const rowBottom = doc.y;
+          doc.fontSize(10).font("Helvetica").fillColor("#1A1A1A");
+          doc.text(`${qty}`, cQty, currentRowY, { width: cQtyW, align: "right" });
+          doc.text(`$${(perPieceCents / 100).toFixed(2)}`, cUnit, currentRowY, { width: cUnitW, align: "right" });
+          doc.text(`$${(rowAmtCents / 100).toFixed(2)}`, cAmt, currentRowY, { width: cAmtW, align: "right" });
+          currentRowY = Math.max(rowBottom, doc.y) + 8;
+          doc.moveTo(ML, currentRowY).lineTo(MR, currentRowY).lineWidth(0.25).strokeColor("#EEEEEE").stroke();
+          currentRowY += 8;
+          doc.lineWidth(1).strokeColor("black");
+        }
+      } else {
+        // No piece breakdown — show as flat delivery fee
+        doc.fontSize(10).font("Helvetica-Bold").fillColor("#1A1A1A");
+        doc.text("BEDS Program Delivery", cDesc, currentRowY, { width: cQty - cDesc - 10 });
+        doc.fontSize(9).font("Helvetica").fillColor("#555555");
+        doc.text("Bed delivery service", cDesc, doc.y + 2, { width: cQty - cDesc - 10 });
+        const rowBottom = doc.y;
+        doc.fontSize(10).font("Helvetica").fillColor("#1A1A1A");
+        doc.text("1", cQty, currentRowY, { width: cQtyW, align: "right" });
+        doc.text(`$${(totalCents / 100).toFixed(2)}`, cUnit, currentRowY, { width: cUnitW, align: "right" });
+        doc.text(`$${(totalCents / 100).toFixed(2)}`, cAmt, currentRowY, { width: cAmtW, align: "right" });
+        currentRowY = Math.max(rowBottom, doc.y) + 8;
+        doc.moveTo(ML, currentRowY).lineTo(MR, currentRowY).lineWidth(0.25).strokeColor("#EEEEEE").stroke();
+        currentRowY += 8;
+        doc.lineWidth(1).strokeColor("black");
+      }
+
+      // ── Totals ────────────────────────────────────────────────────────────
+      const totalsY = currentRowY + 4;
+      doc.moveTo(ML, totalsY).lineTo(MR, totalsY).lineWidth(0.75).strokeColor("#CCCCCC").stroke();
+      doc.lineWidth(1).strokeColor("black");
+      const totLabelX = 380;
+      let tY = totalsY + 10;
+      doc.moveTo(ML, tY + 20).lineTo(MR, tY + 20).lineWidth(1).strokeColor("#333333").stroke();
+      tY += 28;
+      doc.fontSize(12).font("Helvetica-Bold").fillColor("#1B2A4A");
+      doc.text("TOTAL DUE:", totLabelX, tY, { width: cAmt - totLabelX - 6, align: "right" });
+      doc.text(`$${(totalCents / 100).toFixed(2)}`, cAmt, tY, { width: cAmtW, align: "right" });
+
+      // ── Payment Instructions ──────────────────────────────────────────────
+      const pmtDivY = doc.y + 22;
+      doc.moveTo(ML, pmtDivY).lineTo(MR, pmtDivY).lineWidth(0.75).strokeColor("#CCCCCC").stroke();
+      doc.lineWidth(1).strokeColor("black");
+      doc.fontSize(8.5).font("Helvetica-Bold").fillColor("#888888").text("PAYMENT INSTRUCTIONS", ML, pmtDivY + 12);
+      const pmtBodyY = doc.y + 4;
+      doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A")
+        .text("Payment may be made by check payable to Kernovate Inc. or via the invoice link emailed to your billing contact.", ML, pmtBodyY, { width: CW })
+        .text("107 Caroline St, Bloomington, IL 61701", ML, doc.y)
+        .text(`Net 30 — payment due ${dueDateDisplay}`, ML, doc.y);
+
+      // ── Footer ────────────────────────────────────────────────────────────
+      const footerDivY = doc.y + 18;
+      doc.moveTo(ML, footerDivY).lineTo(MR, footerDivY).lineWidth(0.75).strokeColor("#CCCCCC").stroke();
+      doc.lineWidth(1).strokeColor("black");
+      const footY = footerDivY + 12, footColW = 220;
+      doc.fontSize(8.5).font("Helvetica-Bold").fillColor("#888888");
+      doc.text("REMIT PAYMENT TO", ML, footY);
+      doc.text("QUESTIONS?", ML + footColW + 20, footY);
+      const footBodyY = footY + 13;
+      doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A");
+      doc.text("Kernovate Inc.", ML, footBodyY);
+      doc.text("107 Caroline St, Bloomington, IL 61701", ML, doc.y, { width: footColW });
+      doc.text("daniel.kern@kernovate.com", ML + footColW + 20, footBodyY);
+      doc.text("309-846-1070", ML + footColW + 20, doc.y);
+      const legalY = doc.y + 18;
+      doc.moveTo(ML, legalY).lineTo(MR, legalY).lineWidth(0.75).strokeColor("#CCCCCC").stroke();
+      doc.fontSize(8).font("Helvetica").fillColor("#777777")
+        .text(
+          "Kernovate Inc. is a 501(c)(3) nonprofit organization. EIN: 41-2681068  |  Mattress Recycling & BEDS Program  |  Bloomington, IL",
+          ML, legalY + 8, { width: CW, align: "center" }
+        );
+      doc.end();
+    } catch (error) {
+      console.error("Error generating agency invoice PDF:", error);
+      res.status(500).json({ message: "Failed to generate invoice PDF" });
+    }
+  });
+
   // GET /api/billing/vendors/batches?source=X — list uninvoiced batches for a billable source
   app.get("/api/billing/vendors/batches", isAuthenticated, async (req, res) => {
     try {
