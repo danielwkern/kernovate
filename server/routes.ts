@@ -1561,8 +1561,8 @@ export async function registerRoutes(
       dueDate.setDate(dueDate.getDate() + 30);
       const dueDateDisplay = dueDate.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 
-      // ── Piece counts & rate ───────────────────────────────────────────────
-      const sizes: Array<[string, number]> = [
+      // ── Piece counts (informational only — items are donated) ────────────
+      const donatedItems: Array<[string, number]> = [
         ["Twin Mattress",    referral.mattressTwin    ?? 0],
         ["Full Mattress",    referral.mattressFull    ?? 0],
         ["Queen Mattress",   referral.mattressQueen   ?? 0],
@@ -1573,9 +1573,7 @@ export async function registerRoutes(
         ["King Box Spring",  referral.boxspringKing   ?? 0],
       ].filter(([, qty]) => qty > 0) as Array<[string, number]>;
 
-      const totalPieces = sizes.reduce((s, [, q]) => s + q, 0);
       const totalCents = (referral.amount ?? 30) * 100;
-      const perPieceCents = totalPieces > 0 ? Math.round(totalCents / totalPieces) : totalCents;
 
       // ── PDF setup ─────────────────────────────────────────────────────────
       const doc = new PDFDocument({ margin: 50, size: "letter" });
@@ -1662,35 +1660,34 @@ export async function registerRoutes(
 
       let currentRowY = tblHeaderBottom + 10;
 
-      if (sizes.length > 0) {
-        for (const [label, qty] of sizes) {
-          const rowAmtCents = qty * perPieceCents;
-          doc.fontSize(10).font("Helvetica-Bold").fillColor("#1A1A1A");
-          doc.text(label, cDesc, currentRowY, { width: cQty - cDesc - 10 });
-          doc.fontSize(9).font("Helvetica").fillColor("#555555");
-          doc.text("BEDS Program delivery", cDesc, doc.y + 2, { width: cQty - cDesc - 10 });
-          const rowBottom = doc.y;
-          doc.fontSize(10).font("Helvetica").fillColor("#1A1A1A");
-          doc.text(`${qty}`, cQty, currentRowY, { width: cQtyW, align: "right" });
-          doc.text(`$${(perPieceCents / 100).toFixed(2)}`, cUnit, currentRowY, { width: cUnitW, align: "right" });
-          doc.text(`$${(rowAmtCents / 100).toFixed(2)}`, cAmt, currentRowY, { width: cAmtW, align: "right" });
-          currentRowY = Math.max(rowBottom, doc.y) + 8;
-          doc.moveTo(ML, currentRowY).lineTo(MR, currentRowY).lineWidth(0.25).strokeColor("#EEEEEE").stroke();
-          currentRowY += 8;
-          doc.lineWidth(1).strokeColor("black");
-        }
-      } else {
-        // No piece breakdown — show as flat delivery fee
+      // Single billable line — delivery fee only; items are donated
+      doc.fontSize(10).font("Helvetica-Bold").fillColor("#1A1A1A");
+      doc.text("BEDS Program Delivery Fee", cDesc, currentRowY, { width: cQty - cDesc - 10 });
+      doc.fontSize(9).font("Helvetica").fillColor("#555555");
+      doc.text("Delivery of donated beds to client household", cDesc, doc.y + 2, { width: cQty - cDesc - 10 });
+      const deliveryRowBottom = doc.y;
+      doc.fontSize(10).font("Helvetica").fillColor("#1A1A1A");
+      doc.text("1", cQty, currentRowY, { width: cQtyW, align: "right" });
+      doc.text(`$${(totalCents / 100).toFixed(2)}`, cUnit, currentRowY, { width: cUnitW, align: "right" });
+      doc.text(`$${(totalCents / 100).toFixed(2)}`, cAmt, currentRowY, { width: cAmtW, align: "right" });
+      currentRowY = Math.max(deliveryRowBottom, doc.y) + 8;
+      doc.moveTo(ML, currentRowY).lineTo(MR, currentRowY).lineWidth(0.25).strokeColor("#EEEEEE").stroke();
+      currentRowY += 8;
+      doc.lineWidth(1).strokeColor("black");
+
+      // Donated items — informational, no charge
+      if (donatedItems.length > 0) {
+        const donatedDesc = donatedItems.map(([label, qty]) => `${qty}× ${label}`).join(", ");
         doc.fontSize(10).font("Helvetica-Bold").fillColor("#1A1A1A");
-        doc.text("BEDS Program Delivery", cDesc, currentRowY, { width: cQty - cDesc - 10 });
+        doc.text("Items Delivered (Donated)", cDesc, currentRowY, { width: cQty - cDesc - 10 });
         doc.fontSize(9).font("Helvetica").fillColor("#555555");
-        doc.text("Bed delivery service", cDesc, doc.y + 2, { width: cQty - cDesc - 10 });
-        const rowBottom = doc.y;
-        doc.fontSize(10).font("Helvetica").fillColor("#1A1A1A");
-        doc.text("1", cQty, currentRowY, { width: cQtyW, align: "right" });
-        doc.text(`$${(totalCents / 100).toFixed(2)}`, cUnit, currentRowY, { width: cUnitW, align: "right" });
-        doc.text(`$${(totalCents / 100).toFixed(2)}`, cAmt, currentRowY, { width: cAmtW, align: "right" });
-        currentRowY = Math.max(rowBottom, doc.y) + 8;
+        doc.text(donatedDesc, cDesc, doc.y + 2, { width: cQty - cDesc - 10 });
+        const donatedRowBottom = doc.y;
+        doc.fontSize(10).font("Helvetica").fillColor("#888888");
+        doc.text("—", cQty, currentRowY, { width: cQtyW, align: "right" });
+        doc.text("No charge", cUnit, currentRowY, { width: cUnitW, align: "right" });
+        doc.text("$0.00", cAmt, currentRowY, { width: cAmtW, align: "right" });
+        currentRowY = Math.max(donatedRowBottom, doc.y) + 8;
         doc.moveTo(ML, currentRowY).lineTo(MR, currentRowY).lineWidth(0.25).strokeColor("#EEEEEE").stroke();
         currentRowY += 8;
         doc.lineWidth(1).strokeColor("black");
