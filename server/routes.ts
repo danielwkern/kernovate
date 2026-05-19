@@ -1620,6 +1620,18 @@ export async function registerRoutes(
       const logoPath = path.join(process.cwd(), "client", "public", "logo.png");
       if (!fs.existsSync(logoPath)) return res.status(500).json({ message: "Logo file not found" });
 
+      // ── Stripe payment URL (if invoice exists) ────────────────────────────
+      let stripePaymentUrl: string | null = null;
+      if (referral.stripeInvoiceId) {
+        try {
+          const stripe = await getUncachableStripeClient();
+          const inv = await stripe.invoices.retrieve(referral.stripeInvoiceId);
+          stripePaymentUrl = inv.hosted_invoice_url ?? null;
+        } catch {
+          // Non-fatal — PDF still generated without the link
+        }
+      }
+
       // ── Invoice meta ──────────────────────────────────────────────────────
       const invoiceNumber = `BEDS-${String(referral.id).padStart(4, "0")}`;
       const fmt = (dateStr: string | null | undefined, fallbackNow = true): string => {
@@ -1786,9 +1798,16 @@ export async function registerRoutes(
       doc.fontSize(8.5).font("Helvetica-Bold").fillColor("#888888").text("PAYMENT INSTRUCTIONS", ML, pmtDivY + 12);
       const pmtBodyY = doc.y + 4;
       doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A")
-        .text("Payment may be made by check payable to Kernovate Inc. or via the invoice link emailed to your billing contact.", ML, pmtBodyY, { width: CW })
+        .text("Payment may be made by check payable to Kernovate Inc.", ML, pmtBodyY, { width: CW })
         .text("107 Caroline St, Bloomington, IL 61701", ML, doc.y)
         .text(`Net 30 — payment due ${dueDateDisplay}`, ML, doc.y);
+      if (stripePaymentUrl) {
+        doc.moveDown(0.4);
+        doc.fontSize(9.5).font("Helvetica-Bold").fillColor("#1A1A1A").text("Pay online: ", ML, doc.y, { continued: true });
+        doc.font("Helvetica").fillColor("#1a5ca8")
+          .text(stripePaymentUrl, { link: stripePaymentUrl, underline: true, width: CW });
+        doc.fillColor("#1A1A1A");
+      }
 
       // ── Footer ────────────────────────────────────────────────────────────
       const footerDivY = doc.y + 18;
