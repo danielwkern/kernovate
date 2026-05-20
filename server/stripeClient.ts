@@ -49,6 +49,13 @@ export async function getStripeSync() {
         max: 2,
       },
       stripeSecretKey: secretKey,
+      // If STRIPE_WEBHOOK_SECRET is set (recommended for production), use it directly
+      // instead of relying on the DB-stored secret from findOrCreateManagedWebhook.
+      // This prevents dev/prod conflicts where each environment overwrites the other's
+      // webhook signing secret in the shared database table.
+      ...(process.env.STRIPE_WEBHOOK_SECRET
+        ? { stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET }
+        : {}),
     });
   }
   return stripeSync;

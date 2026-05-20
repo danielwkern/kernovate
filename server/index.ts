@@ -34,9 +34,14 @@ async function initStripe() {
 
     const stripeSync = await getStripeSync();
 
-    console.log('Setting up managed webhook...');
+    // Only set up the managed webhook in production.
+    // In development, skipping this prevents dev from overwriting the production
+    // webhook signing secret in the shared DB table (stripe._managed_webhooks),
+    // which would cause signature verification failures on the live kernovate.com endpoint.
     const replitDomains = process.env.REPLIT_DOMAINS;
-    if (replitDomains) {
+    const isProduction = process.env.NODE_ENV === 'production';
+    if (isProduction && replitDomains) {
+      console.log('Setting up managed webhook...');
       const webhookBaseUrl = `https://${replitDomains.split(',')[0]}`;
       try {
         const result = await stripeSync.findOrCreateManagedWebhook(
@@ -49,6 +54,8 @@ async function initStripe() {
       } catch (webhookErr) {
         console.warn('Webhook setup failed (will use existing or create later):', webhookErr);
       }
+    } else if (!isProduction) {
+      console.log('Skipping webhook setup in development (prevents overwriting production webhook secret)');
     } else {
       console.warn('REPLIT_DOMAINS not set, skipping webhook setup');
     }
