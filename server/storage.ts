@@ -14,6 +14,7 @@ import {
   pickups,
   pickupItems,
   adminUsers,
+  clients,
   type InsertContactMessage,
   type ContactMessage,
   type FullPickupRequest,
@@ -38,6 +39,8 @@ import {
   type CreatePickupWithItems,
   type AdminUser,
   type InsertAdminUser,
+  type Client,
+  type InsertClient,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -118,6 +121,13 @@ export interface IStorage {
   getPickupWithItemsById(id: string): Promise<(Pickup & { items: PickupItem[] }) | null>;
   updatePickupIntakeStatus(id: string, status: string): Promise<Pickup | null>;
   updatePickupStripePaymentLink(id: string, url: string): Promise<void>;
+
+  // Clients
+  getClients(): Promise<Client[]>;
+  getClientById(id: number): Promise<Client | null>;
+  createClient(client: InsertClient): Promise<Client>;
+  updateClient(id: number, updates: Partial<InsertClient>): Promise<Client | null>;
+  deleteClient(id: number): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -494,6 +504,31 @@ export class DatabaseStorage implements IStorage {
   async isAdminEmail(email: string): Promise<boolean> {
     const [found] = await db.select().from(adminUsers).where(eq(adminUsers.email, email.toLowerCase().trim()));
     return !!found;
+  }
+
+  // Clients
+  async getClients(): Promise<Client[]> {
+    return await db.select().from(clients).orderBy(clients.businessName);
+  }
+
+  async getClientById(id: number): Promise<Client | null> {
+    const [client] = await db.select().from(clients).where(eq(clients.id, id));
+    return client || null;
+  }
+
+  async createClient(client: InsertClient): Promise<Client> {
+    const [newClient] = await db.insert(clients).values(client).returning();
+    return newClient;
+  }
+
+  async updateClient(id: number, updates: Partial<InsertClient>): Promise<Client | null> {
+    const [updated] = await db.update(clients).set(updates).where(eq(clients.id, id)).returning();
+    return updated || null;
+  }
+
+  async deleteClient(id: number): Promise<boolean> {
+    const result = await db.delete(clients).where(eq(clients.id, id)).returning();
+    return result.length > 0;
   }
 }
 

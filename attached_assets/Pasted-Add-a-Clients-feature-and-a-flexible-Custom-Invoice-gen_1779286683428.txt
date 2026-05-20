@@ -1,0 +1,41 @@
+Add a "Clients" feature and a flexible "Custom Invoice" generator to the admin Command Center. This must REUSE the existing Stripe + PDF + email invoice pipeline that the B2B Vendor Invoicing tab already uses for 5 Star American Services and Waste Management. Do NOT break or change the existing vendor invoice flows.
+
+=== 1. CLIENTS DATA MODEL ===
+Add a new database table `clients` with fields:
+- id (primary key)
+- business_name (text, required)
+- contact_name (text)
+- contact_phone (text)
+- billing_email (text, required)
+- billing_address (text)
+- notes (text)
+- created_at, created_by
+
+=== 2. CLIENTS MANAGEMENT UI ===
+Add a "Clients" sub-tab under the Billing section (next to "Agency Invoicing" and "B2B Vendor Invoicing"). It should:
+- List all clients in a table (business name, contact, phone, billing email).
+- Have an "Add Client" form (business name, contact name, contact phone, billing email, billing address, notes).
+- Allow editing and removing a client.
+
+=== 3. CUSTOM INVOICE GENERATOR ===
+In the "B2B Vendor Invoicing" tab, add a new section at the top called "Generate Custom Invoice" that works for any client (not the hardcoded vendors). It should have:
+- A dropdown to select a saved Client (pulls from the clients table). Auto-fill billing email from the selected client.
+- An Invoice Date field.
+- A dynamic line-items editor: each row has Description, Quantity, Unit Price ($), and an auto-calculated Line Total. Users can ADD and REMOVE rows. Example rows: "Mattress disposal — per piece" qty 100 @ $10.00, or "Labor — 2 workers" qty (hours) @ $40.00.
+- An optional "Deposit Paid / Credit ($)" field that subtracts from the total, same behavior as the existing vendor forms.
+- A live subtotal and total-due display.
+- A "Generate & Send Invoice" button.
+
+When generating, it must use the SAME pipeline as the existing vendor invoices:
+- Create a Stripe invoice with the line items and get the Stripe-hosted payment URL (pay link).
+- Generate the invoice PDF with the same template/branding, including the "Pay online:" clickable Stripe link in the Payment Instructions section.
+- Email the invoice + pay link to the client's billing email (same email sending mechanism the current "Generate & Send Invoice" uses).
+- Record the invoice in the existing "All Generated Vendor Invoices" table with the client's business name as the Vendor, the date, pieces/qty, amount, status (Pending), and an "Open" pay-link button — identical to how 5 Star and WM invoices appear.
+
+=== CONSTRAINTS ===
+- Reuse existing Stripe, PDF, and email helper functions — do not duplicate or rewrite them.
+- Keep the existing dark UI styling consistent with the rest of the Command Center.
+- Do not modify the existing 5 Star / WM / Agency invoice flows.
+- Make sure the new clients table migration runs cleanly.
+
+After implementing, confirm the Clients tab and the Custom Invoice generator both appear in the live app, and that a generated custom invoice produces a working Stripe pay link.

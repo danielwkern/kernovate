@@ -2606,6 +2606,163 @@ export async function registerRoutes(
     }
   });
 
+  // ── CLIENTS CRUD ──────────────────────────────────────────────────────────
+  app.get("/api/clients", isAuthenticated, async (req, res) => {
+    try {
+      res.json(await storage.getClients());
+    } catch (e) {
+      res.status(500).json({ message: "Failed to fetch clients" });
+    }
+  });
+
+  app.post("/api/clients", isAuthenticated, async (req, res) => {
+    try {
+      const { businessName, contactName, contactPhone, billingEmail, billingAddress, notes } = req.body;
+      if (!businessName || !billingEmail) return res.status(400).json({ message: "businessName and billingEmail are required" });
+      const client = await storage.createClient({
+        businessName, contactName: contactName || null, contactPhone: contactPhone || null,
+        billingEmail, billingAddress: billingAddress || null, notes: notes || null,
+        createdBy: (req.user as any)?.email || null,
+      });
+      res.status(201).json(client);
+    } catch (e) {
+      res.status(500).json({ message: "Failed to create client" });
+    }
+  });
+
+  app.patch("/api/clients/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });
+      const { businessName, contactName, contactPhone, billingEmail, billingAddress, notes } = req.body;
+      const updated = await storage.updateClient(id, {
+        ...(businessName !== undefined && { businessName }),
+        ...(contactName !== undefined && { contactName: contactName || null }),
+        ...(contactPhone !== undefined && { contactPhone: contactPhone || null }),
+        ...(billingEmail !== undefined && { billingEmail }),
+        ...(billingAddress !== undefined && { billingAddress: billingAddress || null }),
+        ...(notes !== undefined && { notes: notes || null }),
+      });
+      if (!updated) return res.status(404).json({ message: "Client not found" });
+      res.json(updated);
+    } catch (e) {
+      res.status(500).json({ message: "Failed to update client" });
+    }
+  });
+
+  app.delete("/api/clients/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });
+      const ok = await storage.deleteClient(id);
+      if (!ok) return res.status(404).json({ message: "Client not found" });
+      res.json({ success: true });
+    } catch (e) {
+      res.status(500).json({ message: "Failed to delete client" });
+    }
+  });
+
+  // ── CUSTOM INVOICE ─────────────────────────────────────────────────────────
+  // POST /api/billing/custom-invoice — create a Stripe invoice for any client with arbitrary line items
+  app.post("/api/billing/custom-invoice", isAuthenticated, async (req, res) => {
+    try {
+      const { clientId, billingEmail, invoiceDate, lineItems, depositPaid } = req.body;
+
+      if (!billingEmail) return res.status(400).json({ message: "billingEmail is required" });
+      if (!lineItems || !Array.isArray(lineItems) || lineItems.length === 0) {
+        return res.status(400).json({ message: "At least one line item is required" });
+      }
+
+      // Resolve client name
+      let clientName = "Custom Client";
+      if (clientId) {
+        const client = await storage.getClientById(Number(clientId));
+        if (client) clientName = client.businessName;
+      }
+
+      const depositPaidCents = depositPaid ? Math.round(parseFloat(depositPaid) * 100) : 0;
+
+      // Build validated line items
+      const parsedItems: { description: string; quantity: number; unitPriceCents: number; totalCents: number }[] = [];
+      for (const item of lineItems) {
+        const qty = Math.max(1, Number(item.quantity) || 1);
+        const unitCents = Math.round((parseFloat(item.unitPriceDollars) || 0) * 100);
+        parsedItems.push({ description: item.description || "Service", quantity: qty, unitPriceCents: unitCents, totalCents: qty * unitCents });
+      }
+      const lineItemsTotal = parsedItems.reduce((s, i) => s + i.totalCents, 0);
+      const totalAmount = lineItemsTotal - depositPaidCents;
+
+      if (lineItemsTotal === 0) return res.status(400).json({ message: "Line items total must be greater than zero" });
+
+      const stripe = await getUncachableStripeClient();
+      const existingCustomers = await stripe.customers.list({ email: billingEmail, limit: 1 });
+      const customer = existingCustomers.data.length > 0
+        ? existingCustomers.data[0]
+        : await stripe.customers.create({ email: billingEmail, name: clientName, metadata: { type: "custom_invoice" } });
+
+      const invoice = await stripe.invoices.create({
+        customer: customer.id,
+        collection_method: "send_invoice",
+        days_until_due: 30,
+        metadata: { clientName, invoiceDate: invoiceDate || "", type: "custom" },
+      });
+
+      for (const item of parsedItems) {
+        await stripe.invoiceItems.create({
+          customer: customer.id,
+          invoice: invoice.id,
+          description: `${item.description}${item.quantity > 1 ? ` (${item.quantity} × $${(item.unitPriceCents / 100).toFixed(2)})` : ""}`,
+          amount: item.totalCents,
+          currency: "usd",
+        });
+      }
+      if (depositPaidCents > 0) {
+        await stripe.invoiceItems.create({
+          customer: customer.id,
+          invoice: invoice.id,
+          description: "Deposit Paid / Credit",
+          amount: -depositPaidCents,
+          currency: "usd",
+        });
+      }
+
+      const finalizedInvoice = await stripe.invoices.finalizeInvoice(invoice.id);
+      const sentInvoice = await stripe.invoices.sendInvoice(finalizedInvoice.id);
+
+      const vendorInvoice = await storage.createVendorInvoice({
+        vendorName: clientName,
+        stripeInvoiceId: sentInvoice.id,
+        invoiceStatus: "pending",
+        totalAmount,
+        pieceCountBreakdown: { type: "custom", lineItems: parsedItems } as any,
+        billingPeriodStart: invoiceDate || null,
+        billingPeriodEnd: invoiceDate || null,
+        hostedInvoiceUrl: sentInvoice.hosted_invoice_url ?? null,
+        bol: null,
+        batchIds: null,
+        billingEmail: billingEmail || null,
+        serviceDate: null,
+        contactName: null,
+        contactTitle: null,
+        contactPhone: null,
+        loadId: null,
+        carrier: null,
+        origin: null,
+        plasticBagFeeCents: 0,
+        depositPaidCents,
+      });
+
+      res.json({
+        hostedInvoiceUrl: sentInvoice.hosted_invoice_url,
+        vendorInvoiceId: vendorInvoice.id,
+        invoiceNumber: `INV-${new Date().getFullYear()}-${String(vendorInvoice.id).padStart(4, "0")}`,
+      });
+    } catch (error) {
+      console.error("Error creating custom invoice:", error);
+      res.status(500).json({ message: "Failed to create custom invoice" });
+    }
+  });
+
   // GET /api/billing/vendors/invoices — list all generated vendor invoices
   app.get("/api/billing/vendors/invoices", isAuthenticated, async (req, res) => {
     try {
@@ -2672,6 +2829,146 @@ export async function registerRoutes(
 
       const logoPath = path.join(process.cwd(), "client", "public", "logo.png");
       if (!fs.existsSync(logoPath)) return res.status(500).json({ message: "Logo file not found" });
+
+      const breakdownMeta = inv.pieceCountBreakdown as any;
+      if (breakdownMeta?.type === "custom") {
+        // ── Custom Invoice: arbitrary line items ──────────────────────────────
+        const customLineItems: { description: string; quantity: number; unitPriceCents: number; totalCents: number }[] =
+          breakdownMeta.lineItems || [];
+        const paymentUrl = inv.hostedInvoiceUrl ?? "";
+        const lineTotal = customLineItems.reduce((s: number, i: any) => s + i.totalCents, 0);
+        const depositCents = inv.depositPaidCents ?? 0;
+        const grandTotalCents = lineTotal - depositCents;
+
+        const doc = new PDFDocument({ margin: 50, size: "letter" });
+        const chunks: Buffer[] = [];
+        doc.on("data", (chunk: Buffer) => chunks.push(chunk));
+        doc.on("end", () => {
+          const pdfBuffer = Buffer.concat(chunks);
+          res.setHeader("Content-Type", "application/pdf");
+          res.setHeader("Content-Disposition", `attachment; filename="kernovate-invoice-${invoiceNumber}.pdf"`);
+          res.setHeader("Content-Length", pdfBuffer.length);
+          res.status(200).send(pdfBuffer);
+        });
+
+        const ML = 50, MR = 545, CW = 495, RCX = 340, RCW = MR - RCX;
+        const hTop = 50;
+        doc.image(logoPath, ML, hTop, { width: 130 });
+        doc.fontSize(24).font("Helvetica-Bold").fillColor("#1B2A4A").text("INVOICE", RCX, hTop, { width: RCW, align: "right" });
+        doc.fontSize(9.5).font("Helvetica").fillColor("#333333");
+        const metaY = hTop + 32;
+        doc.text(`Invoice #: ${invoiceNumber}`, RCX, metaY, { width: RCW, align: "right" });
+        doc.text(`Invoice Date: ${invoiceDateDisplay}`, RCX, doc.y, { width: RCW, align: "right" });
+        doc.text(`Due Date: ${dueDateDisplay}`, RCX, doc.y, { width: RCW, align: "right" });
+
+        doc.y = hTop + 95;
+        doc.fontSize(13).font("Helvetica-Bold").fillColor("#1B2A4A").text("Kernovate Inc.", ML, doc.y);
+        doc.fontSize(9.5).font("Helvetica").fillColor("#444444")
+          .text("Mattress Recycling & BEDS Program", ML, doc.y)
+          .text("107 Caroline St, Bloomington, IL 61701", ML, doc.y)
+          .text("309-846-1070  |  daniel.kern@kernovate.com", ML, doc.y)
+          .text("EIN: 41-2681068", ML, doc.y);
+
+        const divY1 = doc.y + 10;
+        doc.moveTo(ML, divY1).lineTo(MR, divY1).lineWidth(0.75).strokeColor("#CCCCCC").stroke();
+        doc.lineWidth(1).strokeColor("black");
+
+        const twoColTop = divY1 + 14;
+        doc.fontSize(8.5).font("Helvetica-Bold").fillColor("#888888").text("BILL TO", ML, twoColTop);
+        const billToBodyY = twoColTop + 13;
+        doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A");
+        doc.text(inv.vendorName, ML, billToBodyY, { width: 240 });
+        if (inv.billingEmail) doc.text(inv.billingEmail, ML, doc.y);
+
+        const divY2 = doc.y + 14;
+        doc.moveTo(ML, divY2).lineTo(MR, divY2).lineWidth(0.75).strokeColor("#CCCCCC").stroke();
+        doc.lineWidth(1).strokeColor("black");
+
+        const tblTop = divY2 + 12;
+        const cDesc = ML, cQty = 310, cUnit = 390, cAmt = 470;
+        const cQtyW = cUnit - cQty, cUnitW = cAmt - cUnit, cAmtW = MR - cAmt;
+        doc.fontSize(8.5).font("Helvetica-Bold").fillColor("#888888");
+        doc.text("DESCRIPTION", cDesc, tblTop, { width: cQty - cDesc - 4 });
+        doc.text("QTY", cQty, tblTop, { width: cQtyW, align: "right" });
+        doc.text("UNIT PRICE", cUnit, tblTop, { width: cUnitW, align: "right" });
+        doc.text("AMOUNT", cAmt, tblTop, { width: cAmtW, align: "right" });
+        const tblHeaderBottom = tblTop + 11;
+        doc.moveTo(ML, tblHeaderBottom).lineTo(MR, tblHeaderBottom).lineWidth(0.75).strokeColor("#CCCCCC").stroke();
+        doc.lineWidth(1).strokeColor("black");
+
+        let rowY = tblHeaderBottom + 10;
+        for (const item of customLineItems) {
+          doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A");
+          doc.text(item.description, cDesc, rowY, { width: cQty - cDesc - 10 });
+          const afterDesc = doc.y;
+          doc.text(`${item.quantity}`, cQty, rowY, { width: cQtyW, align: "right" });
+          doc.text(`$${(item.unitPriceCents / 100).toFixed(2)}`, cUnit, rowY, { width: cUnitW, align: "right" });
+          doc.text(`$${(item.totalCents / 100).toFixed(2)}`, cAmt, rowY, { width: cAmtW, align: "right" });
+          rowY = Math.max(afterDesc, doc.y) + 6;
+        }
+        if (depositCents > 0) {
+          doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A");
+          doc.text("Deposit Paid / Credit", cDesc, rowY, { width: cQty - cDesc - 10 });
+          doc.text(`-$${(depositCents / 100).toFixed(2)}`, cAmt, rowY, { width: cAmtW, align: "right" });
+          rowY = doc.y + 6;
+        }
+
+        const totalsY = rowY + 8;
+        doc.moveTo(ML, totalsY).lineTo(MR, totalsY).lineWidth(0.75).strokeColor("#CCCCCC").stroke();
+        doc.lineWidth(1).strokeColor("black");
+        const totLabelX = 380, totValX = cAmt;
+        let tY = totalsY + 10;
+        doc.fontSize(9.5).font("Helvetica").fillColor("#333333");
+        doc.text("Subtotal:", totLabelX, tY, { width: totValX - totLabelX - 6, align: "right" });
+        doc.text(`$${(lineTotal / 100).toFixed(2)}`, totValX, tY, { width: cAmtW, align: "right" });
+        tY = doc.y + 4;
+        doc.text("Tax:", totLabelX, tY, { width: totValX - totLabelX - 6, align: "right" });
+        doc.text("$0.00", totValX, tY, { width: cAmtW, align: "right" });
+        tY = doc.y + 8;
+        doc.moveTo(ML, tY).lineTo(MR, tY).lineWidth(1).strokeColor("#333333").stroke();
+        tY += 8;
+        doc.fontSize(12).font("Helvetica-Bold").fillColor("#1B2A4A");
+        doc.text("TOTAL DUE:", totLabelX, tY, { width: totValX - totLabelX - 6, align: "right" });
+        doc.text(`$${(grandTotalCents / 100).toFixed(2)}`, totValX, tY, { width: cAmtW, align: "right" });
+
+        const pmtDivY = doc.y + 22;
+        doc.moveTo(ML, pmtDivY).lineTo(MR, pmtDivY).lineWidth(0.75).strokeColor("#CCCCCC").stroke();
+        doc.lineWidth(1).strokeColor("black");
+        doc.fontSize(8.5).font("Helvetica-Bold").fillColor("#888888").text("PAYMENT INSTRUCTIONS", ML, pmtDivY + 12);
+        const pmtBodyY = doc.y + 4;
+        doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A")
+          .text("Payment may be made by check payable to Kernovate Inc.", ML, pmtBodyY, { width: CW })
+          .text("107 Caroline St, Bloomington, IL 61701", ML, doc.y)
+          .text(`Net 30 — payment due ${dueDateDisplay}`, ML, doc.y);
+        if (paymentUrl) {
+          doc.moveDown(0.4);
+          doc.fontSize(9.5).font("Helvetica-Bold").fillColor("#1A1A1A").text("Pay online: ", ML, doc.y, { continued: true });
+          doc.font("Helvetica").fillColor("#1a5ca8").text(paymentUrl, { link: paymentUrl, underline: true, width: CW });
+          doc.fillColor("#1A1A1A");
+        }
+
+        const footerDivY = doc.y + 18;
+        doc.moveTo(ML, footerDivY).lineTo(MR, footerDivY).lineWidth(0.75).strokeColor("#CCCCCC").stroke();
+        doc.lineWidth(1).strokeColor("black");
+        const footY = footerDivY + 12, footColW = 220;
+        doc.fontSize(8.5).font("Helvetica-Bold").fillColor("#888888");
+        doc.text("REMIT PAYMENT TO", ML, footY);
+        doc.text("QUESTIONS?", ML + footColW + 20, footY);
+        const footBodyY = footY + 13;
+        doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A");
+        doc.text("Kernovate Inc.", ML, footBodyY);
+        doc.text("Make checks payable to Kernovate Inc.", ML, doc.y, { width: footColW });
+        doc.text("daniel.kern@kernovate.com", ML + footColW + 20, footBodyY);
+        doc.text("kernovate.com", ML + footColW + 20, doc.y);
+
+        const legalY = doc.y + 18;
+        doc.moveTo(ML, legalY).lineTo(MR, legalY).lineWidth(0.75).strokeColor("#CCCCCC").stroke();
+        doc.fontSize(8).font("Helvetica").fillColor("#777777")
+          .text("Kernovate Inc. is a 501(c)(3) nonprofit organization. EIN: 41-2681068  |  Bloomington, IL",
+            ML, legalY + 8, { width: CW, align: "center" });
+        doc.end();
+        return;
+      }
 
       if (inv.vendorName === "wm") {
         // ── WM invoice: Stripe pay button + QR code ──────────────────────────

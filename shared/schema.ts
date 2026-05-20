@@ -480,3 +480,22 @@ export const adminUsers = pgTable("admin_users", {
 export const insertAdminUserSchema = createInsertSchema(adminUsers).omit({ id: true, createdAt: true });
 export type AdminUser = typeof adminUsers.$inferSelect;
 export type InsertAdminUser = z.infer<typeof insertAdminUserSchema>;
+
+// ==========================================
+// CLIENTS TABLE
+// ==========================================
+export const clients = pgTable("clients", {
+  id: serial("id").primaryKey(),
+  businessName: text("business_name").notNull(),
+  contactName: text("contact_name"),
+  contactPhone: text("contact_phone"),
+  billingEmail: text("billing_email").notNull(),
+  billingAddress: text("billing_address"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  createdBy: text("created_by"),
+});
+
+export const insertClientSchema = createInsertSchema(clients).omit({ id: true, createdAt: true });
+export type Client = typeof clients.$inferSelect;
+export type InsertClient = z.infer<typeof insertClientSchema>;

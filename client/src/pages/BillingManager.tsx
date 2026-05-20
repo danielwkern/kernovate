@@ -23,7 +23,18 @@ import {
   Paperclip,
   Download,
   RotateCcw,
+  Users,
+  PlusCircle,
+  X,
 } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -110,6 +121,24 @@ interface BatchRow {
   bolNumber: string | null;
   hasBolFile: boolean;
   ratePerPieceCents: number;
+}
+
+interface Client {
+  id: number;
+  businessName: string;
+  contactName: string | null;
+  contactPhone: string | null;
+  billingEmail: string;
+  billingAddress: string | null;
+  notes: string | null;
+  createdAt: string | null;
+}
+
+interface CustomLineItem {
+  key: string;
+  description: string;
+  quantity: string;
+  unitPriceDollars: string;
 }
 
 function invoiceStatusBadge(status: string) {
@@ -800,6 +829,366 @@ function InvoiceActionButtons({ inv }: { inv: VendorInvoice }) {
   );
 }
 
+function ClientsSection() {
+  const { toast } = useToast();
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState<Client | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Client | null>(null);
+  const [form, setForm] = useState({ businessName: "", contactName: "", contactPhone: "", billingEmail: "", billingAddress: "", notes: "" });
+
+  const { data: clients = [], isLoading } = useQuery<Client[]>({ queryKey: ["/api/clients"] });
+
+  const resetForm = () => setForm({ businessName: "", contactName: "", contactPhone: "", billingEmail: "", billingAddress: "", notes: "" });
+
+  function openAdd() { resetForm(); setEditTarget(null); setDialogOpen(true); }
+  function openEdit(c: Client) {
+    setForm({ businessName: c.businessName, contactName: c.contactName || "", contactPhone: c.contactPhone || "", billingEmail: c.billingEmail, billingAddress: c.billingAddress || "", notes: c.notes || "" });
+    setEditTarget(c);
+    setDialogOpen(true);
+  }
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest(editTarget ? "PATCH" : "POST", editTarget ? `/api/clients/${editTarget.id}` : "/api/clients", form);
+      if (!res.ok) { const e = await res.json(); throw new Error(e.message || "Save failed"); }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      toast({ title: editTarget ? "Client updated" : "Client added" });
+      setDialogOpen(false);
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await apiRequest("DELETE", `/api/clients/${id}`);
+      if (!res.ok) { const e = await res.json(); throw new Error(e.message || "Delete failed"); }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      toast({ title: "Client removed" });
+      setDeleteTarget(null);
+    },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <p className="text-white/50 text-sm">Saved billing contacts for custom invoice generation.</p>
+        <Button size="sm" onClick={openAdd} className="bg-[#FF6B35] hover:bg-[#e55a26] text-white flex items-center gap-1.5" data-testid="button-add-client">
+          <PlusCircle className="w-4 h-4" />Add Client
+        </Button>
+      </div>
+
+      <div className="bg-slate-800 border border-white/10 rounded-xl overflow-hidden">
+        {isLoading ? (
+          <div className="flex items-center justify-center py-10"><Loader2 className="w-6 h-6 text-white animate-spin" /></div>
+        ) : clients.length === 0 ? (
+          <div className="p-8 text-center"><p className="text-white/40 text-sm" data-testid="text-no-clients">No clients yet. Add one to get started.</p></div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="border-b border-white/5">
+                <tr>
+                  <th className="text-left px-5 py-2.5 text-white/50 font-medium">Business Name</th>
+                  <th className="text-left px-5 py-2.5 text-white/50 font-medium">Contact</th>
+                  <th className="text-left px-5 py-2.5 text-white/50 font-medium">Phone</th>
+                  <th className="text-left px-5 py-2.5 text-white/50 font-medium">Billing Email</th>
+                  <th className="text-left px-5 py-2.5 text-white/50 font-medium">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {clients.map((c) => (
+                  <tr key={c.id} className="hover:bg-slate-700/30 transition-colors" data-testid={`row-client-${c.id}`}>
+                    <td className="px-5 py-3 text-white font-medium">{c.businessName}</td>
+                    <td className="px-5 py-3 text-white/70">{c.contactName || "—"}</td>
+                    <td className="px-5 py-3 text-white/60 text-xs">{c.contactPhone || "—"}</td>
+                    <td className="px-5 py-3 text-white/60 text-xs">
+                      <a href={`mailto:${c.billingEmail}`} className="hover:text-white/90 underline">{c.billingEmail}</a>
+                    </td>
+                    <td className="px-5 py-3 flex items-center gap-2">
+                      <Button size="sm" variant="ghost" className="text-white/50 hover:text-white h-7 px-2" onClick={() => openEdit(c)} data-testid={`button-edit-client-${c.id}`}>
+                        <Pencil className="w-3.5 h-3.5" />
+                      </Button>
+                      <Button size="sm" variant="ghost" className="text-red-400/60 hover:text-red-400 h-7 px-2" onClick={() => setDeleteTarget(c)} data-testid={`button-delete-client-${c.id}`}>
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Add / Edit Dialog */}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="bg-slate-900 border border-white/10 text-white max-w-lg">
+          <DialogHeader><DialogTitle>{editTarget ? "Edit Client" : "Add Client"}</DialogTitle></DialogHeader>
+          <div className="space-y-3 py-2">
+            <div>
+              <Label className="text-white/70 text-xs mb-1 block">Business Name *</Label>
+              <Input className="bg-slate-800 border-white/10 text-white" value={form.businessName} onChange={e => setForm(f => ({ ...f, businessName: e.target.value }))} data-testid="input-client-business-name" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-white/70 text-xs mb-1 block">Contact Name</Label>
+                <Input className="bg-slate-800 border-white/10 text-white" value={form.contactName} onChange={e => setForm(f => ({ ...f, contactName: e.target.value }))} data-testid="input-client-contact-name" />
+              </div>
+              <div>
+                <Label className="text-white/70 text-xs mb-1 block">Contact Phone</Label>
+                <Input className="bg-slate-800 border-white/10 text-white" value={form.contactPhone} onChange={e => setForm(f => ({ ...f, contactPhone: e.target.value }))} data-testid="input-client-contact-phone" />
+              </div>
+            </div>
+            <div>
+              <Label className="text-white/70 text-xs mb-1 block">Billing Email *</Label>
+              <Input type="email" className="bg-slate-800 border-white/10 text-white" value={form.billingEmail} onChange={e => setForm(f => ({ ...f, billingEmail: e.target.value }))} data-testid="input-client-billing-email" />
+            </div>
+            <div>
+              <Label className="text-white/70 text-xs mb-1 block">Billing Address</Label>
+              <Input className="bg-slate-800 border-white/10 text-white" value={form.billingAddress} onChange={e => setForm(f => ({ ...f, billingAddress: e.target.value }))} data-testid="input-client-billing-address" />
+            </div>
+            <div>
+              <Label className="text-white/70 text-xs mb-1 block">Notes</Label>
+              <Textarea className="bg-slate-800 border-white/10 text-white text-sm resize-none" rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} data-testid="input-client-notes" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" className="text-white/60" onClick={() => setDialogOpen(false)}>Cancel</Button>
+            <Button className="bg-[#FF6B35] hover:bg-[#e55a26] text-white" disabled={!form.businessName || !form.billingEmail || saveMutation.isPending} onClick={() => saveMutation.mutate()} data-testid="button-save-client">
+              {saveMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+              {editTarget ? "Save Changes" : "Add Client"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirm */}
+      <AlertDialog open={!!deleteTarget} onOpenChange={open => { if (!open) setDeleteTarget(null); }}>
+        <AlertDialogContent className="bg-slate-900 border border-white/10 text-white">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove Client</AlertDialogTitle>
+            <AlertDialogDescription className="text-white/60">
+              Remove <strong>{deleteTarget?.businessName}</strong> from your clients list? This will not affect any existing invoices.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="text-white/70 border-white/20 bg-transparent hover:bg-white/5">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-700 hover:bg-red-800 text-white"
+              onClick={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
+              data-testid="button-confirm-delete-client"
+            >
+              {deleteMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+              Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+function CustomInvoiceGenerator() {
+  const { toast } = useToast();
+  const [clientId, setClientId] = useState<string>("");
+  const [billingEmail, setBillingEmail] = useState("");
+  const [invoiceDate, setInvoiceDate] = useState("");
+  const [depositPaid, setDepositPaid] = useState("");
+  const [lineItems, setLineItems] = useState<CustomLineItem[]>([
+    { key: "1", description: "", quantity: "1", unitPriceDollars: "" },
+  ]);
+
+  const { data: clients = [] } = useQuery<Client[]>({ queryKey: ["/api/clients"] });
+
+  function addRow() {
+    setLineItems(prev => [...prev, { key: Date.now().toString(), description: "", quantity: "1", unitPriceDollars: "" }]);
+  }
+  function removeRow(key: string) {
+    setLineItems(prev => prev.filter(i => i.key !== key));
+  }
+  function updateRow(key: string, field: keyof Omit<CustomLineItem, "key">, value: string) {
+    setLineItems(prev => prev.map(i => i.key === key ? { ...i, [field]: value } : i));
+  }
+
+  function onClientChange(val: string) {
+    setClientId(val);
+    if (val === "manual") { setBillingEmail(""); return; }
+    const client = clients.find(c => String(c.id) === val);
+    if (client) setBillingEmail(client.billingEmail);
+  }
+
+  const subtotalCents = lineItems.reduce((s, i) => {
+    const qty = Math.max(1, parseFloat(i.quantity) || 1);
+    const unit = parseFloat(i.unitPriceDollars) || 0;
+    return s + Math.round(qty * unit * 100);
+  }, 0);
+  const depositCents = Math.round((parseFloat(depositPaid) || 0) * 100);
+  const totalDueCents = subtotalCents - depositCents;
+
+  const [generating, setGenerating] = useState(false);
+
+  async function handleGenerate() {
+    if (!billingEmail) { toast({ title: "Billing email required", variant: "destructive" }); return; }
+    if (lineItems.every(i => !i.description || !parseFloat(i.unitPriceDollars))) {
+      toast({ title: "Add at least one line item with a description and price", variant: "destructive" }); return;
+    }
+    setGenerating(true);
+    try {
+      const res = await apiRequest("POST", "/api/billing/custom-invoice", {
+        clientId: clientId && clientId !== "manual" ? parseInt(clientId) : undefined,
+        billingEmail,
+        invoiceDate: invoiceDate || undefined,
+        lineItems: lineItems.filter(i => i.description && parseFloat(i.unitPriceDollars) > 0).map(i => ({
+          description: i.description,
+          quantity: Math.max(1, parseFloat(i.quantity) || 1),
+          unitPriceDollars: i.unitPriceDollars,
+        })),
+        depositPaid: depositPaid || undefined,
+      });
+      if (!res.ok) { const e = await res.json(); throw new Error(e.message || "Failed"); }
+      const data = await res.json();
+      queryClient.invalidateQueries({ queryKey: ["/api/billing/vendors/invoices"] });
+      toast({ title: "Invoice generated & sent", description: `${data.invoiceNumber} emailed to ${billingEmail}.` });
+      if (data.hostedInvoiceUrl) window.open(data.hostedInvoiceUrl, "_blank");
+      // Reset form
+      setClientId(""); setBillingEmail(""); setInvoiceDate(""); setDepositPaid("");
+      setLineItems([{ key: Date.now().toString(), description: "", quantity: "1", unitPriceDollars: "" }]);
+    } catch (e: any) {
+      toast({ title: "Error", description: e.message, variant: "destructive" });
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  return (
+    <div className="bg-slate-800 border border-white/10 rounded-xl overflow-hidden">
+      <div className="bg-slate-700/50 px-5 py-3 flex items-center gap-2">
+        <FileText className="w-4 h-4 text-[#FF6B35]" />
+        <span className="font-semibold text-white">Generate Custom Invoice</span>
+      </div>
+      <div className="p-5 space-y-5">
+        {/* Client + date row */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="md:col-span-1">
+            <Label className="text-white/70 text-xs mb-1 block">Client</Label>
+            <Select value={clientId} onValueChange={onClientChange}>
+              <SelectTrigger className="bg-slate-700 border-white/10 text-white h-9" data-testid="select-custom-invoice-client">
+                <SelectValue placeholder="Select a client…" />
+              </SelectTrigger>
+              <SelectContent className="bg-slate-800 border-white/10 text-white">
+                <SelectItem value="manual">— Enter manually —</SelectItem>
+                {clients.map(c => (
+                  <SelectItem key={c.id} value={String(c.id)} data-testid={`option-client-${c.id}`}>
+                    {c.businessName}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="md:col-span-1">
+            <Label className="text-white/70 text-xs mb-1 block">Billing Email *</Label>
+            <Input
+              type="email"
+              className="bg-slate-700 border-white/10 text-white h-9"
+              value={billingEmail}
+              onChange={e => setBillingEmail(e.target.value)}
+              placeholder="billing@company.com"
+              data-testid="input-custom-invoice-email"
+            />
+          </div>
+          <div className="md:col-span-1">
+            <Label className="text-white/70 text-xs mb-1 block">Invoice Date</Label>
+            <Input
+              type="date"
+              className="bg-slate-700 border-white/10 text-white h-9"
+              value={invoiceDate}
+              onChange={e => setInvoiceDate(e.target.value)}
+              data-testid="input-custom-invoice-date"
+            />
+          </div>
+        </div>
+
+        {/* Line items */}
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <Label className="text-white/70 text-xs">Line Items</Label>
+            <Button size="sm" variant="ghost" className="text-[#FF6B35] hover:text-white text-xs h-7 px-2 flex items-center gap-1" onClick={addRow} data-testid="button-add-line-item">
+              <PlusCircle className="w-3.5 h-3.5" />Add Row
+            </Button>
+          </div>
+          <div className="space-y-2">
+            {/* Header */}
+            <div className="grid grid-cols-12 gap-2 text-white/40 text-xs px-1">
+              <span className="col-span-5">Description</span>
+              <span className="col-span-2">Qty</span>
+              <span className="col-span-2">Unit Price ($)</span>
+              <span className="col-span-2 text-right">Total</span>
+              <span className="col-span-1" />
+            </div>
+            {lineItems.map(item => {
+              const qty = Math.max(1, parseFloat(item.quantity) || 1);
+              const unit = parseFloat(item.unitPriceDollars) || 0;
+              const total = qty * unit;
+              return (
+                <div key={item.key} className="grid grid-cols-12 gap-2 items-center" data-testid={`row-line-item-${item.key}`}>
+                  <Input className="col-span-5 bg-slate-700 border-white/10 text-white h-8 text-sm" value={item.description} onChange={e => updateRow(item.key, "description", e.target.value)} placeholder="Description…" data-testid={`input-line-desc-${item.key}`} />
+                  <Input className="col-span-2 bg-slate-700 border-white/10 text-white h-8 text-sm" type="number" min="1" value={item.quantity} onChange={e => updateRow(item.key, "quantity", e.target.value)} data-testid={`input-line-qty-${item.key}`} />
+                  <Input className="col-span-2 bg-slate-700 border-white/10 text-white h-8 text-sm" type="number" min="0" step="0.01" value={item.unitPriceDollars} onChange={e => updateRow(item.key, "unitPriceDollars", e.target.value)} placeholder="0.00" data-testid={`input-line-price-${item.key}`} />
+                  <span className="col-span-2 text-white/70 text-sm text-right">${total.toFixed(2)}</span>
+                  <Button size="sm" variant="ghost" className="col-span-1 text-white/30 hover:text-red-400 h-8 px-1 flex justify-center" onClick={() => removeRow(item.key)} disabled={lineItems.length === 1} data-testid={`button-remove-line-${item.key}`}>
+                    <X className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Deposit + Totals */}
+        <div className="flex items-start justify-between gap-6 flex-wrap">
+          <div className="w-56">
+            <Label className="text-white/70 text-xs mb-1 block">Deposit Paid / Credit ($)</Label>
+            <Input className="bg-slate-700 border-white/10 text-white h-9" type="number" min="0" step="0.01" value={depositPaid} onChange={e => setDepositPaid(e.target.value)} placeholder="0.00" data-testid="input-custom-invoice-deposit" />
+          </div>
+          <div className="text-right space-y-1 min-w-[180px]">
+            <div className="flex justify-between gap-8 text-white/60 text-sm">
+              <span>Subtotal</span>
+              <span>${(subtotalCents / 100).toFixed(2)}</span>
+            </div>
+            {depositCents > 0 && (
+              <div className="flex justify-between gap-8 text-white/60 text-sm">
+                <span>Deposit</span>
+                <span>−${(depositCents / 100).toFixed(2)}</span>
+              </div>
+            )}
+            <div className="flex justify-between gap-8 text-white font-bold text-base border-t border-white/10 pt-1">
+              <span>Total Due</span>
+              <span>${(totalDueCents / 100).toFixed(2)}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex justify-end">
+          <Button
+            className="bg-[#FF6B35] hover:bg-[#e55a26] text-white flex items-center gap-2"
+            disabled={generating}
+            onClick={handleGenerate}
+            data-testid="button-generate-custom-invoice"
+          >
+            {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
+            Generate & Send Invoice
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function VendorSourceSection({ source }: { source: WarehouseSource }) {
   const { toast } = useToast();
   const [billingEmail, setBillingEmail] = useState("");
@@ -1359,6 +1748,9 @@ function VendorInvoicingSection() {
 
   return (
     <div className="space-y-10">
+      {/* Custom Invoice Generator — at top per spec */}
+      <CustomInvoiceGenerator />
+
       {billableSources.map(source => (
         <div key={source.id}>
           <VendorSourceSection source={source} />
@@ -1457,7 +1849,7 @@ function AllVendorInvoicesTable() {
   );
 }
 
-type BillingTab = "agencies" | "vendors";
+type BillingTab = "agencies" | "vendors" | "clients";
 
 interface BillingManagerProps {
   embedded?: boolean;
@@ -1511,6 +1903,18 @@ export default function BillingManager({ embedded = false }: BillingManagerProps
           <Truck className="w-4 h-4" />
           <span>B2B Vendor Invoicing</span>
         </button>
+        <button
+          onClick={() => setActiveTab("clients")}
+          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition-colors rounded-t-md ${
+            activeTab === "clients"
+              ? "bg-slate-900 text-[#FF6B35] border-b-2 border-[#FF6B35]"
+              : "text-white/60 hover:text-white/90"
+          }`}
+          data-testid="tab-clients"
+        >
+          <Users className="w-4 h-4" />
+          <span>Clients</span>
+        </button>
       </div>
     </nav>
   );
@@ -1535,6 +1939,16 @@ export default function BillingManager({ embedded = false }: BillingManagerProps
           </div>
           <p className="text-white/50 text-sm mb-4">Aggregate warehouse drop-offs and generate invoices by billable source.</p>
           <VendorInvoicingSection />
+        </div>
+      )}
+      {activeTab === "clients" && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Users className="w-5 h-5 text-[#FF6B35]" />
+            <h2 className="text-xl font-bold text-white">Clients</h2>
+          </div>
+          <p className="text-white/50 text-sm mb-4">Manage saved billing contacts used for custom invoice generation.</p>
+          <ClientsSection />
         </div>
       )}
     </div>
