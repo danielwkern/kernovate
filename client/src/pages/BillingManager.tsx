@@ -1835,9 +1835,10 @@ function AllVendorInvoicesTable() {
             </thead>
             <tbody className="divide-y divide-white/5">
               {vendorInvoices.map((inv) => {
-                const pieces = inv.pieceCountBreakdown
-                  ? inv.pieceCountBreakdown.twin + inv.pieceCountBreakdown.full + inv.pieceCountBreakdown.queen + inv.pieceCountBreakdown.king
-                  : "—";
+                const bd = inv.pieceCountBreakdown as any;
+                const pieces = bd && bd.type !== "custom"
+                  ? (bd.twin ?? 0) + (bd.full ?? 0) + (bd.queen ?? 0) + (bd.king ?? 0)
+                  : bd?.type === "custom" ? "custom" : "—";
                 return (
                   <tr
                     key={inv.id}

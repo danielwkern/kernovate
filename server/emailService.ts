@@ -394,6 +394,170 @@ function createRawEmail(to: string, subject: string, htmlContent: string): strin
     .replace(/=+$/, '');
 }
 
+function createRawEmailWithAttachment(
+  to: string,
+  subject: string,
+  htmlContent: string,
+  pdfBuffer: Buffer,
+  pdfFilename: string,
+): string {
+  const outerBoundary = 'outer_' + Date.now().toString(16);
+  const altBoundary = 'alt_' + (Date.now() + 1).toString(16);
+  const pdfBase64 = pdfBuffer.toString('base64');
+
+  const lines: string[] = [
+    'From: Kernovate <info@kernovate.com>',
+    `To: ${to}`,
+    `Cc: Kerry.kern@kernovate.com, emily.borst@kernovate.com, daniel.kern@kernovate.com`,
+    `Subject: ${subject}`,
+    'MIME-Version: 1.0',
+    `Content-Type: multipart/mixed; boundary="${outerBoundary}"`,
+    '',
+    `--${outerBoundary}`,
+    `Content-Type: multipart/alternative; boundary="${altBoundary}"`,
+    '',
+    `--${altBoundary}`,
+    'Content-Type: text/plain; charset="UTF-8"',
+    '',
+    'Please view this email in an HTML-capable client to see your invoice details. The PDF invoice is attached.',
+    '',
+    `--${altBoundary}`,
+    'Content-Type: text/html; charset="UTF-8"',
+    '',
+    htmlContent,
+    '',
+    `--${altBoundary}--`,
+    '',
+    `--${outerBoundary}`,
+    `Content-Type: application/pdf; name="${pdfFilename}"`,
+    'Content-Transfer-Encoding: base64',
+    `Content-Disposition: attachment; filename="${pdfFilename}"`,
+    '',
+    ...pdfBase64.match(/.{1,76}/g)!,
+    '',
+    `--${outerBoundary}--`,
+  ];
+
+  return Buffer.from(lines.join('\r\n'))
+    .toString('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+}
+
+function createInvoiceEmailHtml(
+  recipientName: string,
+  invoiceNumber: string,
+  totalDisplay: string,
+  dueDateDisplay: string,
+  payLink: string | null,
+  lineRows: string,
+  subjectLine: string,
+): string {
+  const paySection = payLink
+    ? `
+      <tr>
+        <td style="padding: 0 30px 30px 30px; text-align: center;">
+          <p style="color: #333333; margin: 0 0 16px 0; font-size: 15px; font-weight: 600;">Ready to pay online?</p>
+          <a href="${payLink}" target="_blank" style="display: inline-block; background-color: #2F6F4E; color: #ffffff; text-decoration: none; font-size: 16px; font-weight: 700; padding: 14px 36px; border-radius: 8px; letter-spacing: 0.3px;">Pay Invoice</a>
+          <p style="color: #999999; margin: 12px 0 0 0; font-size: 12px;">Or copy this link: <a href="${payLink}" style="color: #2F6F4E;">${payLink}</a></p>
+        </td>
+      </tr>`
+    : '';
+
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${subjectLine}</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f5f5f5;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f5f5; padding: 20px 0;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+          <tr>
+            <td style="background-color: #2F6F4E; padding: 30px; text-align: center;">
+              <h1 style="color: #ffffff; margin: 0; font-size: 28px; font-weight: 600;">Kernovate</h1>
+              <p style="color: #D8CFC4; margin: 8px 0 0 0; font-size: 14px;">Mattress Recycling &amp; BEDS Program</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 30px 30px 20px 30px;">
+              <p style="color: #333333; font-size: 16px; margin: 0 0 6px 0;">Hello ${recipientName},</p>
+              <p style="color: #555555; font-size: 15px; margin: 0 0 20px 0;">Please find your invoice <strong>${invoiceNumber}</strong> attached as a PDF. A summary is below.</p>
+              <table width="100%" cellpadding="0" cellspacing="0" style="border: 1px solid #eeeeee; border-radius: 8px; overflow: hidden;">
+                <tr style="background-color: #f8f9fa;">
+                  <td style="padding: 10px 16px; font-size: 12px; font-weight: 600; color: #888888; text-transform: uppercase; letter-spacing: 0.5px;">Description</td>
+                  <td style="padding: 10px 16px; font-size: 12px; font-weight: 600; color: #888888; text-transform: uppercase; letter-spacing: 0.5px; text-align: right;">Qty</td>
+                  <td style="padding: 10px 16px; font-size: 12px; font-weight: 600; color: #888888; text-transform: uppercase; letter-spacing: 0.5px; text-align: right;">Amount</td>
+                </tr>
+                ${lineRows}
+                <tr style="background-color: #f8f9fa;">
+                  <td colspan="2" style="padding: 12px 16px; font-size: 15px; font-weight: 700; color: #1B2A4A; text-align: right;">Total Due:</td>
+                  <td style="padding: 12px 16px; font-size: 15px; font-weight: 700; color: #2F6F4E; text-align: right;">${totalDisplay}</td>
+                </tr>
+              </table>
+              <p style="color: #888888; font-size: 13px; margin: 12px 0 0 0;">Due date: ${dueDateDisplay} &nbsp;·&nbsp; Net 30</p>
+            </td>
+          </tr>
+          ${paySection}
+          <tr>
+            <td style="background-color: #f8f9fa; padding: 24px 30px; text-align: center; border-top: 1px solid #eeeeee;">
+              <p style="color: #666666; margin: 0 0 6px 0; font-size: 14px;">Questions? Contact us at <a href="mailto:daniel.kern@kernovate.com" style="color: #2F6F4E; text-decoration: none; font-weight: 600;">daniel.kern@kernovate.com</a></p>
+              <p style="color: #999999; margin: 0; font-size: 12px;">Kernovate Inc. &nbsp;·&nbsp; 107 Caroline St, Bloomington, IL 61701 &nbsp;·&nbsp; EIN: 41-2681068</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+  `.trim();
+}
+
+export async function sendBrandedInvoiceEmail(opts: {
+  to: string;
+  recipientName: string;
+  invoiceNumber: string;
+  totalDisplay: string;
+  dueDateDisplay: string;
+  payLink: string | null;
+  lineRows: string;
+  pdfBuffer: Buffer;
+  pdfFilename: string;
+  subject: string;
+}): Promise<boolean> {
+  try {
+    const gmail = await getUncachableGmailClient();
+    const htmlContent = createInvoiceEmailHtml(
+      opts.recipientName,
+      opts.invoiceNumber,
+      opts.totalDisplay,
+      opts.dueDateDisplay,
+      opts.payLink,
+      opts.lineRows,
+      opts.subject,
+    );
+    const raw = createRawEmailWithAttachment(
+      opts.to,
+      opts.subject,
+      htmlContent,
+      opts.pdfBuffer,
+      opts.pdfFilename,
+    );
+    await gmail.users.messages.send({ userId: 'me', requestBody: { raw } });
+    console.log(`[Invoice] Branded invoice email sent to ${opts.to} — ${opts.invoiceNumber}`);
+    return true;
+  } catch (error) {
+    console.error('[Invoice] Failed to send branded invoice email:', error);
+    return false;
+  }
+}
+
 export async function sendReferralConfirmationEmail(referral: AgencyReferral): Promise<boolean> {
   try {
     const gmail = await getUncachableGmailClient();
