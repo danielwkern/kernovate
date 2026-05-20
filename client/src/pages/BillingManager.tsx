@@ -1724,11 +1724,17 @@ function VendorSourceSection({ source }: { source: WarehouseSource }) {
 }
 
 function VendorInvoicingSection() {
+  const [activeSourceName, setActiveSourceName] = useState<string>("");
+
   const { data: sources = [], isLoading } = useQuery<WarehouseSource[]>({
     queryKey: ["/api/admin/warehouse/sources"],
   });
 
   const billableSources = sources.filter(s => s.billable);
+
+  // Default to first source once loaded
+  const effectiveSourceName = activeSourceName || billableSources[0]?.name || "";
+  const activeSource = billableSources.find(s => s.name === effectiveSourceName);
 
   if (isLoading) {
     return (
@@ -1747,17 +1753,47 @@ function VendorInvoicingSection() {
   }
 
   return (
-    <div className="space-y-10">
-      {/* Custom Invoice Generator — at top per spec */}
+    <div className="space-y-8">
+      {/* ── 1. Custom Invoice Generator ─────────────────────────────────────── */}
       <CustomInvoiceGenerator />
 
-      {billableSources.map(source => (
-        <div key={source.id}>
-          <VendorSourceSection source={source} />
+      {/* ── 2. Vendor Selector ──────────────────────────────────────────────── */}
+      <div className="bg-slate-800 border border-white/10 rounded-xl p-5">
+        <div className="flex items-center gap-4 flex-wrap">
+          <div className="flex items-center gap-2">
+            <Truck className="w-4 h-4 text-[#FF6B35]" />
+            <span className="text-white font-semibold text-sm">Vendor / Service Type</span>
+          </div>
+          <div className="flex gap-2 flex-wrap">
+            {billableSources.map(src => (
+              <button
+                key={src.name}
+                onClick={() => setActiveSourceName(src.name)}
+                className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors border ${
+                  effectiveSourceName === src.name
+                    ? "bg-[#FF6B35] border-[#FF6B35] text-white"
+                    : "border-white/20 text-white/60 hover:text-white hover:border-white/40 bg-transparent"
+                }`}
+                data-testid={`tab-vendor-${src.name}`}
+              >
+                {src.label}
+              </button>
+            ))}
+          </div>
+          {activeSource && (
+            <span className="ml-auto text-white/30 text-xs">
+              ${(activeSource.billingRate).toFixed(2)}/piece
+            </span>
+          )}
         </div>
-      ))}
+      </div>
 
-      {/* All Generated Vendor Invoices */}
+      {/* ── 3. Form + batch table for the selected vendor ───────────────────── */}
+      {activeSource && (
+        <VendorSourceSection key={activeSource.name} source={activeSource} />
+      )}
+
+      {/* ── 4. All Generated Vendor Invoices ────────────────────────────────── */}
       <AllVendorInvoicesTable />
     </div>
   );
