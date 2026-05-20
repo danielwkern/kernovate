@@ -1,5 +1,7 @@
 import { getUncachableGmailClient } from './gmailClient';
 import type { PickupRequest, AgencyReferral, Pickup, PickupItem } from '@shared/schema';
+import fs from 'fs';
+import path from 'path';
 
 function formatDate(dateStr: string): string {
   const date = new Date(dateStr + "T12:00:00");
@@ -453,6 +455,7 @@ function createInvoiceEmailHtml(
   payLink: string | null,
   lineRows: string,
   subjectLine: string,
+  logoDataUri: string | null,
 ): string {
   const paySection = payLink
     ? `
@@ -464,6 +467,10 @@ function createInvoiceEmailHtml(
         </td>
       </tr>`
     : '';
+
+  const headerContent = logoDataUri
+    ? `<img src="${logoDataUri}" alt="Kernovate" style="height: 56px; width: auto; display: block; margin: 0 auto 10px auto;" />`
+    : `<h1 style="color: #ffffff; margin: 0; font-size: 28px; font-weight: 600;">Kernovate</h1>`;
 
   return `
 <!DOCTYPE html>
@@ -479,9 +486,9 @@ function createInvoiceEmailHtml(
       <td align="center">
         <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
           <tr>
-            <td style="background-color: #2F6F4E; padding: 30px; text-align: center;">
-              <h1 style="color: #ffffff; margin: 0; font-size: 28px; font-weight: 600;">Kernovate</h1>
-              <p style="color: #D8CFC4; margin: 8px 0 0 0; font-size: 14px;">Mattress Recycling &amp; BEDS Program</p>
+            <td style="background-color: #2F6F4E; padding: 28px 30px; text-align: center;">
+              ${headerContent}
+              <p style="color: #D8CFC4; margin: 6px 0 0 0; font-size: 13px;">Mattress Recycling &amp; BEDS Program</p>
             </td>
           </tr>
           <tr>
@@ -533,6 +540,17 @@ export async function sendBrandedInvoiceEmail(opts: {
 }): Promise<boolean> {
   try {
     const gmail = await getUncachableGmailClient();
+
+    // Load logo from public folder and embed as base64 data URI
+    let logoDataUri: string | null = null;
+    try {
+      const logoPath = path.resolve('client/public/logo.png');
+      const logoBuffer = fs.readFileSync(logoPath);
+      logoDataUri = `data:image/png;base64,${logoBuffer.toString('base64')}`;
+    } catch {
+      console.warn('[Invoice] Logo file not found, falling back to text header');
+    }
+
     const htmlContent = createInvoiceEmailHtml(
       opts.recipientName,
       opts.invoiceNumber,
@@ -541,6 +559,7 @@ export async function sendBrandedInvoiceEmail(opts: {
       opts.payLink,
       opts.lineRows,
       opts.subject,
+      logoDataUri,
     );
     const raw = createRawEmailWithAttachment(
       opts.to,
