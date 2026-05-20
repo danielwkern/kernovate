@@ -20,7 +20,18 @@ function getItemsList(request: PickupRequest): string[] {
 
 function createPickupConfirmationEmail(pickup: PickupRequest): string {
   const items = getItemsList(pickup);
+  const isDropOff = pickup.serviceType === "dropoff";
+  const serviceLabel = isDropOff ? "Drop-Off" : "Pickup";
 
+  const whatsNext = isDropOff
+    ? `<li>Bring your items to the drop-off location by your scheduled time</li>
+                  <li>Our team will be ready to receive your items</li>
+                  <li>We'll responsibly recycle your mattress materials</li>`
+    : `<li>Place your items outside by your scheduled pickup time</li>
+                  <li>Our team will arrive during your selected time window</li>
+                  <li>We'll responsibly recycle your mattress materials</li>`;
+
+  const addressLabel = isDropOff ? "📍 Drop-Off Location" : "📍 Address";
 
   return `
 <!DOCTYPE html>
@@ -28,7 +39,7 @@ function createPickupConfirmationEmail(pickup: PickupRequest): string {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pickup Confirmation - Kernovate</title>
+  <title>${serviceLabel} Confirmation - Kernovate</title>
 </head>
 <body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f5f5f5;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f5f5; padding: 20px 0;">
@@ -49,8 +60,8 @@ function createPickupConfirmationEmail(pickup: PickupRequest): string {
               <div style="display: inline-block; background-color: #2F6F4E; border-radius: 50%; width: 80px; height: 80px; line-height: 80px;">
                 <span style="color: #ffffff; font-size: 40px;">✓</span>
               </div>
-              <h2 style="color: #333333; margin: 20px 0 10px 0; font-size: 24px;">Pickup Scheduled!</h2>
-              <p style="color: #666666; margin: 0; font-size: 16px;">Your mattress recycling pickup has been confirmed.</p>
+              <h2 style="color: #333333; margin: 20px 0 10px 0; font-size: 24px;">${serviceLabel} Scheduled!</h2>
+              <p style="color: #666666; margin: 0; font-size: 16px;">Your mattress recycling ${serviceLabel.toLowerCase()} has been confirmed.</p>
             </td>
           </tr>
 
@@ -80,7 +91,7 @@ function createPickupConfirmationEmail(pickup: PickupRequest): string {
                 </tr>
                 <tr>
                   <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee;">
-                    <span style="color: #666666; font-size: 14px;">📍 Address</span>
+                    <span style="color: #666666; font-size: 14px;">${addressLabel}</span>
                   </td>
                   <td style="padding: 12px 0; border-bottom: 1px solid #eeeeee; text-align: right;">
                     <span style="color: #333333; font-size: 14px; font-weight: 600;">
@@ -115,9 +126,7 @@ function createPickupConfirmationEmail(pickup: PickupRequest): string {
               <div style="background-color: #FFF8E7; border-radius: 8px; padding: 20px; border-left: 4px solid #C6A64F;">
                 <h4 style="color: #333333; margin: 0 0 10px 0; font-size: 16px;">What's Next?</h4>
                 <ul style="color: #666666; margin: 0; padding: 0 0 0 20px; font-size: 14px; line-height: 1.8;">
-                  <li>Place your items outside by your scheduled pickup time</li>
-                  <li>Our team will arrive during your selected time window</li>
-                  <li>We'll responsibly recycle your mattress materials</li>
+                  ${whatsNext}
                 </ul>
               </div>
             </td>
@@ -132,7 +141,7 @@ function createPickupConfirmationEmail(pickup: PickupRequest): string {
               </p>
               <p style="color: #999999; margin: 20px 0 0 0; font-size: 12px;">
                 Kernovate • McLean County, Illinois<br>
-                Diverting mattresses from landfills, one pickup at a time.
+                Diverting mattresses from landfills, one mattress at a time.
               </p>
             </td>
           </tr>
@@ -786,9 +795,10 @@ export async function sendPickupConfirmationEmail(pickup: PickupRequest): Promis
   try {
     const gmail = await getUncachableGmailClient();
     const htmlContent = createPickupConfirmationEmail(pickup);
+    const serviceLabel = pickup.serviceType === "dropoff" ? "Drop-Off" : "Pickup";
     const rawEmail = createRawEmail(
       pickup.email,
-      `Pickup Confirmed - ${pickup.confirmationNumber} | Kernovate`,
+      `${serviceLabel} Confirmed - ${pickup.confirmationNumber} | Kernovate`,
       htmlContent
     );
 
