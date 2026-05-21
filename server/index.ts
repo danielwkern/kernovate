@@ -4,6 +4,7 @@ import { serveStatic } from "./static";
 import { createServer } from "http";
 import { runMigrations } from 'stripe-replit-sync';
 import { getStripeSync } from './stripeClient';
+import { getOrCreateWebhookSecret } from './webhookSecret';
 import { WebhookHandlers } from './webhookHandlers';
 import { runDataMigrations } from './dataMigrations';
 import { seoMiddleware } from './seo-middleware';
@@ -32,33 +33,26 @@ async function initStripe() {
     await runMigrations({ databaseUrl });
     console.log('Stripe schema ready');
 
-    const stripeSync = await getStripeSync();
-
-    // Only set up the managed webhook in production.
-    // In development, skipping this prevents dev from overwriting the production
-    // webhook signing secret in the shared DB table (stripe._managed_webhooks),
-    // which would cause signature verification failures on the live kernovate.com endpoint.
     const replitDomains = process.env.REPLIT_DOMAINS;
     const isProduction = process.env.NODE_ENV === 'production';
+
+    // In production: create/load a persistent webhook secret and set it before
+    // initializing StripeSync so signature verification always uses the correct secret.
+    // This bypasses stripe-replit-sync's unreliable findOrCreateManagedWebhook.
     if (isProduction && replitDomains) {
-      console.log('Setting up managed webhook...');
-      const webhookBaseUrl = `https://${replitDomains.split(',')[0]}`;
+      const webhookUrl = `https://${replitDomains.split(',')[0]}/api/stripe/webhook`;
       try {
-        const result = await stripeSync.findOrCreateManagedWebhook(
-          `${webhookBaseUrl}/api/stripe/webhook`);
-        if (result?.webhook?.url) {
-          console.log(`Webhook configured: ${result.webhook.url}`);
-        } else {
-          console.log('Webhook setup completed (no URL returned)');
-        }
+        const webhookSecret = await getOrCreateWebhookSecret(webhookUrl);
+        process.env.STRIPE_WEBHOOK_SECRET = webhookSecret;
+        console.log('[webhook] Secret ready for', webhookUrl);
       } catch (webhookErr) {
-        console.warn('Webhook setup failed (will use existing or create later):', webhookErr);
+        console.error('[webhook] Failed to set up webhook secret:', webhookErr);
       }
     } else if (!isProduction) {
-      console.log('Skipping webhook setup in development (prevents overwriting production webhook secret)');
-    } else {
-      console.warn('REPLIT_DOMAINS not set, skipping webhook setup');
+      console.log('[webhook] Skipping webhook setup in development');
     }
+
+    const stripeSync = await getStripeSync();
 
     console.log('Syncing Stripe data...');
     stripeSync.syncBackfill()

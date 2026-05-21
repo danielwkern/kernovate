@@ -1,6 +1,7 @@
 import { db } from "./db";
-import { warehouseIntakes } from "@shared/schema";
-import { eq, sql } from "drizzle-orm";
+import { warehouseIntakes, vendorInvoices } from "@shared/schema";
+import { eq, sql, and, isNotNull } from "drizzle-orm";
+import { getUncachableStripeClient } from "./stripeClient";
 
 const INTAKE_NUMBER = "WH-SN-HIST01";
 
@@ -9,6 +10,7 @@ const EXPECTED_NOTES =
 
 export async function runDataMigrations(): Promise<void> {
   await restoreSleepNumberIntake();
+  await syncVendorInvoiceStatuses();
 }
 
 async function restoreSleepNumberIntake(): Promise<void> {
@@ -59,6 +61,38 @@ async function restoreSleepNumberIntake(): Promise<void> {
   console.log(
     `[dataMigrations] Inserted and verified warehouse intake ${INTAKE_NUMBER} (id=${inserted.id})`
   );
+}
+
+async function syncVendorInvoiceStatuses(): Promise<void> {
+  try {
+    const pending = await db
+      .select({ id: vendorInvoices.id, stripeInvoiceId: vendorInvoices.stripeInvoiceId })
+      .from(vendorInvoices)
+      .where(and(eq(vendorInvoices.invoiceStatus, "pending"), isNotNull(vendorInvoices.stripeInvoiceId)));
+
+    if (pending.length === 0) return;
+
+    const stripe = await getUncachableStripeClient();
+    let fixed = 0;
+    for (const inv of pending) {
+      try {
+        const stripeInv = await stripe.invoices.retrieve(inv.stripeInvoiceId!);
+        if (stripeInv.status === "paid" || stripeInv.status === "void") {
+          await db
+            .update(vendorInvoices)
+            .set({ invoiceStatus: stripeInv.status })
+            .where(eq(vendorInvoices.id, inv.id));
+          fixed++;
+          console.log(`[dataMigrations] Synced vendor invoice ${inv.id}: pending → ${stripeInv.status}`);
+        }
+      } catch {
+        // Skip invoices that can't be retrieved
+      }
+    }
+    if (fixed > 0) console.log(`[dataMigrations] Synced ${fixed} vendor invoice(s) from Stripe`);
+  } catch (err) {
+    console.error("[dataMigrations] syncVendorInvoiceStatuses error:", err);
+  }
 }
 
 function verifyRow(row: typeof warehouseIntakes.$inferSelect): string[] {
