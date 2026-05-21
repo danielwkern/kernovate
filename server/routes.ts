@@ -791,7 +791,8 @@ export async function registerRoutes(
               _doc.fontSize(8.5).font("Helvetica-Bold").fillColor("#888888").text("PAYMENT INSTRUCTIONS", ML, pmtDivY + 12);
               const pmtBodyY = _doc.y + 4;
               _doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A")
-                .text("Payment may be made by check payable to Kernovate Inc.", ML, pmtBodyY, { width: CW })
+                .text("Payment may be made by ACH transfer or check payable to Kernovate Inc.", ML, pmtBodyY, { width: CW })
+                .text("ACH: PNC Bank  |  Routing: 071921891  |  Account: 4767652176", ML, _doc.y)
                 .text("107 Caroline St, Bloomington, IL 61701", ML, _doc.y)
                 .text(`Net 30 — payment due ${_invDueDateDisplay}`, ML, _doc.y);
               if (_invPayUrl) {
@@ -811,6 +812,8 @@ export async function registerRoutes(
               _doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A");
               _doc.text("Kernovate Inc.", ML, footBodyY);
               _doc.text("107 Caroline St, Bloomington, IL 61701", ML, _doc.y, { width: footColW });
+              _doc.text("ACH: PNC Bank  |  Routing: 071921891", ML, _doc.y, { width: footColW });
+              _doc.text("Account: 4767652176", ML, _doc.y, { width: footColW });
               _doc.text("daniel.kern@kernovate.com", ML + footColW + 20, footBodyY);
               _doc.text("309-846-1070", ML + footColW + 20, _doc.y);
               const legalY = _doc.y + 18;
@@ -1902,7 +1905,8 @@ export async function registerRoutes(
         _doc.fontSize(8.5).font("Helvetica-Bold").fillColor("#888888").text("PAYMENT INSTRUCTIONS", ML, pmtDivY + 12);
         const pmtBodyY = _doc.y + 4;
         _doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A")
-          .text("Payment may be made by check payable to Kernovate Inc.", ML, pmtBodyY, { width: CW })
+          .text("Payment may be made by ACH transfer or check payable to Kernovate Inc.", ML, pmtBodyY, { width: CW })
+          .text("ACH: PNC Bank  |  Routing: 071921891  |  Account: 4767652176", ML, _doc.y)
           .text("107 Caroline St, Bloomington, IL 61701", ML, _doc.y)
           .text(`Net 30 — payment due ${_agencyDueDateDisplay}`, ML, _doc.y);
         if (_agencyPayUrl) {
@@ -1922,6 +1926,8 @@ export async function registerRoutes(
         _doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A");
         _doc.text("Kernovate Inc.", ML, footBodyY);
         _doc.text("107 Caroline St, Bloomington, IL 61701", ML, _doc.y, { width: footColW });
+        _doc.text("ACH: PNC Bank  |  Routing: 071921891", ML, _doc.y, { width: footColW });
+        _doc.text("Account: 4767652176", ML, _doc.y, { width: footColW });
         _doc.text("daniel.kern@kernovate.com", ML + footColW + 20, footBodyY);
         _doc.text("309-846-1070", ML + footColW + 20, _doc.y);
         const legalY = _doc.y + 18;
@@ -2145,7 +2151,8 @@ export async function registerRoutes(
       doc.fontSize(8.5).font("Helvetica-Bold").fillColor("#888888").text("PAYMENT INSTRUCTIONS", ML, pmtDivY + 12);
       const pmtBodyY = doc.y + 4;
       doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A")
-        .text("Payment may be made by check payable to Kernovate Inc.", ML, pmtBodyY, { width: CW })
+        .text("Payment may be made by ACH transfer or check payable to Kernovate Inc.", ML, pmtBodyY, { width: CW })
+        .text("ACH: PNC Bank  |  Routing: 071921891  |  Account: 4767652176", ML, doc.y)
         .text("107 Caroline St, Bloomington, IL 61701", ML, doc.y)
         .text(`Net 30 — payment due ${dueDateDisplay}`, ML, doc.y);
       if (stripePaymentUrl) {
@@ -2168,6 +2175,8 @@ export async function registerRoutes(
       doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A");
       doc.text("Kernovate Inc.", ML, footBodyY);
       doc.text("107 Caroline St, Bloomington, IL 61701", ML, doc.y, { width: footColW });
+      doc.text("ACH: PNC Bank  |  Routing: 071921891", ML, doc.y, { width: footColW });
+      doc.text("Account: 4767652176", ML, doc.y, { width: footColW });
       doc.text("daniel.kern@kernovate.com", ML + footColW + 20, footBodyY);
       doc.text("309-846-1070", ML + footColW + 20, doc.y);
       const legalY = doc.y + 18;
@@ -2938,7 +2947,8 @@ export async function registerRoutes(
       doc.fontSize(8.5).font("Helvetica-Bold").fillColor("#888888").text("PAYMENT INSTRUCTIONS", ML, pmtDivY + 12);
       const pmtBodyY = doc.y + 4;
       doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A")
-        .text("Payment may be made by ACH or check payable to Kernovate Inc.", ML, pmtBodyY, { width: CW })
+        .text("Payment may be made by ACH transfer or check payable to Kernovate Inc.", ML, pmtBodyY, { width: CW })
+        .text("ACH: PNC Bank  |  Routing: 071921891  |  Account: 4767652176", ML, doc.y)
         .text("107 Caroline St, Bloomington, IL 61701", ML, doc.y)
         .text(`Net 30 — payment due ${dueDateDisplay}`, ML, doc.y);
 
@@ -2954,6 +2964,8 @@ export async function registerRoutes(
       doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A");
       doc.text("Kernovate Inc.", ML, footBodyY2);
       doc.text("107 Caroline St, Bloomington, IL 61701", ML, doc.y, { width: footColW });
+      doc.text("ACH: PNC Bank  |  Routing: 071921891", ML, doc.y, { width: footColW });
+      doc.text("Account: 4767652176", ML, doc.y, { width: footColW });
       doc.text("daniel.kern@kernovate.com", ML + footColW + 20, footBodyY2);
       doc.text("309-846-1070", ML + footColW + 20, doc.y);
       const legalY = doc.y + 18;
@@ -3211,7 +3223,8 @@ export async function registerRoutes(
         _doc.fontSize(8.5).font("Helvetica-Bold").fillColor("#888888").text("PAYMENT INSTRUCTIONS", ML, pmtDivY + 12);
         const pmtBodyY = _doc.y + 4;
         _doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A")
-          .text("Payment may be made by check payable to Kernovate Inc.", ML, pmtBodyY, { width: CW })
+          .text("Payment may be made by ACH transfer or check payable to Kernovate Inc.", ML, pmtBodyY, { width: CW })
+          .text("ACH: PNC Bank  |  Routing: 071921891  |  Account: 4767652176", ML, _doc.y)
           .text("107 Caroline St, Bloomington, IL 61701", ML, _doc.y)
           .text(`Net 30 — payment due ${_customDueDateDisplay}`, ML, _doc.y);
         if (_customPayUrl) {
@@ -3230,7 +3243,9 @@ export async function registerRoutes(
         const footBodyY = footY + 13;
         _doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A");
         _doc.text("Kernovate Inc.", ML, footBodyY);
-        _doc.text("Make checks payable to Kernovate Inc.", ML, _doc.y, { width: footColW });
+        _doc.text("107 Caroline St, Bloomington, IL 61701", ML, _doc.y, { width: footColW });
+        _doc.text("ACH: PNC Bank  |  Routing: 071921891", ML, _doc.y, { width: footColW });
+        _doc.text("Account: 4767652176", ML, _doc.y, { width: footColW });
         _doc.text("daniel.kern@kernovate.com", ML + footColW + 20, footBodyY);
         _doc.text("kernovate.com", ML + footColW + 20, _doc.y);
         const legalY = _doc.y + 18;
@@ -3441,7 +3456,8 @@ export async function registerRoutes(
         doc.fontSize(8.5).font("Helvetica-Bold").fillColor("#888888").text("PAYMENT INSTRUCTIONS", ML, pmtDivY + 12);
         const pmtBodyY = doc.y + 4;
         doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A")
-          .text("Payment may be made by check payable to Kernovate Inc.", ML, pmtBodyY, { width: CW })
+          .text("Payment may be made by ACH transfer or check payable to Kernovate Inc.", ML, pmtBodyY, { width: CW })
+          .text("ACH: PNC Bank  |  Routing: 071921891  |  Account: 4767652176", ML, doc.y)
           .text("107 Caroline St, Bloomington, IL 61701", ML, doc.y)
           .text(`Net 30 — payment due ${dueDateDisplay}`, ML, doc.y);
         if (paymentUrl) {
@@ -3461,7 +3477,9 @@ export async function registerRoutes(
         const footBodyY = footY + 13;
         doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A");
         doc.text("Kernovate Inc.", ML, footBodyY);
-        doc.text("Make checks payable to Kernovate Inc.", ML, doc.y, { width: footColW });
+        doc.text("107 Caroline St, Bloomington, IL 61701", ML, doc.y, { width: footColW });
+        doc.text("ACH: PNC Bank  |  Routing: 071921891", ML, doc.y, { width: footColW });
+        doc.text("Account: 4767652176", ML, doc.y, { width: footColW });
         doc.text("daniel.kern@kernovate.com", ML + footColW + 20, footBodyY);
         doc.text("kernovate.com", ML + footColW + 20, doc.y);
 
@@ -3792,7 +3810,8 @@ export async function registerRoutes(
         doc.fontSize(8.5).font("Helvetica-Bold").fillColor("#888888").text("PAYMENT INSTRUCTIONS", ML, pmtDivY + 12);
         const pmtBodyY = doc.y + 4;
         doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A")
-          .text("Payment may be made by ACH or check payable to Kernovate Inc.", ML, pmtBodyY, { width: CW })
+          .text("Payment may be made by ACH transfer or check payable to Kernovate Inc.", ML, pmtBodyY, { width: CW })
+          .text("ACH: PNC Bank  |  Routing: 071921891  |  Account: 4767652176", ML, doc.y)
           .text("107 Caroline St, Bloomington, IL 61701", ML, doc.y)
           .text(`Net 30 — payment due ${dueDateDisplay}`, ML, doc.y);
 
@@ -3807,6 +3826,8 @@ export async function registerRoutes(
         doc.fontSize(9.5).font("Helvetica").fillColor("#1A1A1A");
         doc.text("Kernovate Inc.", ML, footBodyY);
         doc.text("107 Caroline St, Bloomington, IL 61701", ML, doc.y, { width: footColW });
+        doc.text("ACH: PNC Bank  |  Routing: 071921891", ML, doc.y, { width: footColW });
+        doc.text("Account: 4767652176", ML, doc.y, { width: footColW });
         doc.text("daniel.kern@kernovate.com", ML + footColW + 20, footBodyY);
         doc.text("309-846-1070", ML + footColW + 20, doc.y);
 

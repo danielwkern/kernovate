@@ -466,16 +466,48 @@ function createInvoiceEmailHtml(
   subjectLine: string,
   logoDataUri: string | null,
 ): string {
+  const achBlock = `
+      <tr>
+        <td style="padding: 0 30px 20px 30px;">
+          <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f0f5f2; border-left: 4px solid #2F6F4E; border-radius: 4px; padding: 0;">
+            <tr>
+              <td style="padding: 14px 16px;">
+                <p style="color: #1B2A4A; font-size: 12px; font-weight: 700; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 0.5px;">ACH Payment Information</p>
+                <table cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td style="color: #555555; font-size: 13px; padding: 1px 0; width: 130px;">Bank:</td>
+                    <td style="color: #1A1A1A; font-size: 13px; font-weight: 600; padding: 1px 0;">PNC Bank</td>
+                  </tr>
+                  <tr>
+                    <td style="color: #555555; font-size: 13px; padding: 1px 0;">ACH Routing:</td>
+                    <td style="color: #1A1A1A; font-size: 13px; font-weight: 600; padding: 1px 0;">071921891</td>
+                  </tr>
+                  <tr>
+                    <td style="color: #555555; font-size: 13px; padding: 1px 0;">Account Number:</td>
+                    <td style="color: #1A1A1A; font-size: 13px; font-weight: 600; padding: 1px 0;">4767652176</td>
+                  </tr>
+                  <tr>
+                    <td style="color: #555555; font-size: 13px; padding: 4px 0 1px 0;">Payable to:</td>
+                    <td style="color: #1A1A1A; font-size: 13px; font-weight: 600; padding: 4px 0 1px 0;">Kernovate Inc.</td>
+                  </tr>
+                </table>
+                <p style="color: #888888; font-size: 11px; margin: 8px 0 0 0;">Checks: 107 Caroline St, Bloomington, IL 61701</p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>`;
+
   const paySection = payLink
     ? `
       <tr>
-        <td style="padding: 0 30px 30px 30px; text-align: center;">
+        <td style="padding: 0 30px 20px 30px; text-align: center;">
           <p style="color: #333333; margin: 0 0 16px 0; font-size: 15px; font-weight: 600;">Ready to pay online?</p>
           <a href="${payLink}" target="_blank" style="display: inline-block; background-color: #2F6F4E; color: #ffffff; text-decoration: none; font-size: 16px; font-weight: 700; padding: 14px 36px; border-radius: 8px; letter-spacing: 0.3px;">Pay Invoice</a>
           <p style="color: #999999; margin: 12px 0 0 0; font-size: 12px;">Or copy this link: <a href="${payLink}" style="color: #2F6F4E;">${payLink}</a></p>
         </td>
-      </tr>`
-    : '';
+      </tr>${achBlock}`
+    : achBlock;
 
   const headerContent = logoDataUri
     ? `<img src="${logoDataUri}" alt="Kernovate" style="height: 56px; width: auto; display: block; margin: 0 auto 10px auto;" />`
