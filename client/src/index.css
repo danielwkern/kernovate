@@ -5,17 +5,19 @@
 @tailwind utilities;
 
 :root {
-  /* Design Tokens
-     Deep Green: #2F6F4E -> 149 41% 31%
-     Earth Tan: #D8CFC4 -> 33 18% 81%
-     Muted Gold: #C6A64F -> 44 49% 54%
-     Off-white: #F7F7F5 -> 60 9% 97%
-     Text: #1F1F1F -> 0 0% 12%
-  */
-  
+  /* ── Brand Palette ───────────────────────────────────────────────────────
+     Deep Eco Green:  #2F6B45 → 149 41% 31%
+     Earth Tan:       #D8CFC4 → 33 18% 81%
+     Muted Gold:      #C6A64F → 44 49% 54%
+     Off-white:       #F7F7F5 → 60 9% 97%
+     Midnight Navy:   #071826 → 207 68% 9%
+     Foreground:      #1F1F1F → 0 0% 12%
+  ── ──────────────────────────────────────────────────────────────────── */
+
   --font-body: 'DM Sans', sans-serif;
   --font-display: 'Playfair Display', serif;
 
+  /* ── Core Surfaces ────────────────────────────────────────────────────── */
   --background: 60 9% 97%;
   --foreground: 0 0% 12%;
 
@@ -25,7 +27,7 @@
   --popover: 0 0% 100%;
   --popover-foreground: 0 0% 12%;
 
-  /* Deep Green */
+  /* Deep Eco Green */
   --primary: 149 41% 31%;
   --primary-foreground: 60 9% 97%;
 
@@ -33,7 +35,7 @@
   --secondary: 33 18% 81%;
   --secondary-foreground: 149 41% 31%;
 
-  /* Earth Tan but lighter for muted backgrounds */
+  /* Earth Tan lighter for muted backgrounds */
   --muted: 33 18% 90%;
   --muted-foreground: 149 30% 25%;
 
@@ -48,7 +50,28 @@
   --input: 33 18% 85%;
   --ring: 149 41% 31%;
 
-  --radius: 0.5rem;
+  /* ── Geometry ─────────────────────────────────────────────────────────────
+     Sharper corners = engineered systems, not lifestyle startup.
+  ── ──────────────────────────────────────────────────────────────────── */
+  --radius: 0.25rem;
+
+  /* ── Operational Surface Tokens ──────────────────────────────────────────
+     Different atmospheric contexts for different program areas.
+  ── ──────────────────────────────────────────────────────────────────── */
+  --surface-warehouse: 207 68% 9%;      /* Midnight Navy — SPRINGS / WORKS operational */
+  --surface-dashboard: 210 40% 7%;      /* Near-black — admin / data / metrics */
+  --surface-panel:     0 0% 100%;       /* Pure white — clean content panels */
+  --surface-muted:     60 9% 95%;       /* Off-white with slight warmth — reading sections */
+  --surface-industrial:149 20% 14%;     /* Dark green — BEDS / continuum callouts */
+
+  /* ── Mechanical Motion Tokens ────────────────────────────────────────────
+     Precise, fabricated movement. Not cinematic drift.
+  ── ──────────────────────────────────────────────────────────────────── */
+  --motion-mechanical: cubic-bezier(0.25, 1, 0.5, 1);   /* snap-in, ease-settle */
+  --motion-conveyor:   cubic-bezier(0.77, 0, 0.175, 1); /* hard-in, hard-out */
+  --motion-duration-fast:   120ms;
+  --motion-duration-base:   220ms;
+  --motion-duration-slow:   380ms;
 }
 
 @layer base {
@@ -59,24 +82,56 @@
     @apply bg-background text-foreground;
     font-family: var(--font-body);
   }
+  /* Headings: display font + tight tracking only.
+     Color is intentionally NOT set here — heading color is
+     context-dependent (charcoal on light, white on dark, gold for accent).
+     Control color at the section level, not globally. */
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
-    @apply font-bold tracking-tight text-primary;
+    @apply font-bold tracking-tight;
   }
 }
 
-/* Custom utilities for glassmorphism and texture */
-@layer utilities {
-  .bg-glass {
-    @apply bg-white/70 backdrop-blur-md border border-white/20;
+/* ── Structural Panel System ─────────────────────────────────────────────────
+   Replaces glassmorphism entirely. Hard surfaces, subtle depth, no blur.
+   Use these instead of bg-white/70 + backdrop-blur anywhere in the UI.
+── ───────────────────────────────────────────────────────────────────────── */
+@layer components {
+  .infrastructure-panel {
+    @apply bg-card border border-border;
+    box-shadow:
+      0 1px 0 rgba(0, 0, 0, 0.04),
+      0 8px 24px rgba(0, 0, 0, 0.06);
   }
-  
-  .text-balance {
-    text-wrap: balance;
+
+  .infrastructure-panel-dark {
+    background-color: hsl(var(--surface-warehouse));
+    border: 1px solid rgba(47, 107, 69, 0.30);
+    box-shadow:
+      0 1px 0 rgba(0, 0, 0, 0.12),
+      0 8px 24px rgba(0, 0, 0, 0.24);
+  }
+
+  .infrastructure-panel-industrial {
+    background-color: hsl(var(--surface-industrial));
+    border: 1px solid rgba(47, 107, 69, 0.50);
+  }
+
+  /* Mechanical transition shorthand — apply to interactive elements */
+  .transition-mechanical {
+    transition-timing-function: var(--motion-mechanical);
+    transition-duration: var(--motion-duration-base);
+  }
+
+  .transition-conveyor {
+    transition-timing-function: var(--motion-conveyor);
+    transition-duration: var(--motion-duration-base);
   }
 }
 
-/* Smooth scrolling */
+/* ── Scroll ──────────────────────────────────────────────────────────────────
+   Smooth but not floaty — keep animation durations precise throughout the app.
+── ───────────────────────────────────────────────────────────────────────── */
 html {
   scroll-behavior: smooth;
 }

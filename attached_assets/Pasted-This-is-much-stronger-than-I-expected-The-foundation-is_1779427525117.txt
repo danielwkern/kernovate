@@ -1,0 +1,290 @@
+This is much stronger than I expected.
+
+The foundation is clean, restrained, and coherent. Most importantly:
+
+it does NOT feel like a generic startup template.
+
+It already has:
+
+warmth
+institutional credibility
+environmental grounding
+editorial sophistication
+
+The biggest surprise is actually:
+
+the typography pairing.
+
+DM Sans + Playfair Display
+shouldn’t work as well as it does for this brand direction — but conceptually it actually creates something valuable:
+
+DM Sans = operational clarity
+Playfair = dignity / humanity / institutional trust
+
+That combination subtly reinforces:
+
+industrial systems + human recovery.
+
+That’s a meaningful brand alignment.
+
+What’s Working Exceptionally Well
+1. The Palette
+
+This is MUCH better than the earlier “dark civic infrastructure” direction.
+
+Why?
+
+Because this palette feels:
+
+sustainable
+tangible
+human
+grounded
+regional
+nonprofit-compatible
+
+without becoming:
+
+earthy granola
+generic eco startup
+government drab
+
+Especially:
+
+--primary: 149 41% 31%;
+
+This green has maturity.
+It feels operational instead of activist.
+
+Excellent choice.
+
+2. The Off-White Background
+
+Very smart.
+
+--background: 60 9% 97%;
+
+This prevents the site from feeling:
+
+oppressive
+over-designed
+dark-SaaS
+fintech-like
+
+And importantly:
+it leaves room for:
+
+documentary photography
+dashboards
+data cards
+diagrams
+material visuals
+
+without visual exhaustion.
+
+3. Typography Strategy
+
+This is where the brand starts becoming distinctive.
+
+Most climate/nonprofit brands use:
+
+Inter
+Poppins
+Montserrat
+
+…and all end up feeling identical.
+
+Your serif introduces:
+
+institutional confidence
+editorial gravity
+human dignity
+
+while DM Sans keeps the operational side clean.
+
+This is a genuinely strong pairing.
+
+What Needs To Change Immediately
+1. Remove Glassmorphism Completely
+
+This is the biggest mismatch in the system.
+
+.bg-glass {
+  @apply bg-white/70 backdrop-blur-md border border-white/20;
+}
+
+This conflicts directly with:
+
+industrial infrastructure credibility.
+
+Glassmorphism signals:
+
+crypto dashboards
+AI startups
+web3
+speculative tech
+
+NOT:
+
+physical recovery systems
+logistics
+workforce infrastructure
+municipal operations
+
+This utility should go entirely.
+
+Replace with:
+
+structural panel systems.
+
+Example direction:
+
+.infrastructure-panel {
+  @apply bg-card border border-border;
+  box-shadow:
+    0 1px 0 rgba(0,0,0,0.04),
+    0 8px 24px rgba(0,0,0,0.06);
+}
+
+Hard surfaces.
+Subtle depth.
+No blur.
+
+2. Your Radius Is Still Slightly Too Soft
+--radius: 0.5rem;
+
+For this brand:
+I’d reduce to:
+
+--radius: 0.35rem;
+
+or even:
+
+0.25rem
+
+Why?
+
+Because:
+
+sharper corners = engineered systems
+softer corners = lifestyle startup
+
+You want:
+
+fabricated precision.
+3. Headings Should NOT Always Be Green
+
+This is important.
+
+Right now:
+
+h1, h2, h3 {
+  text-primary;
+}
+
+That will eventually weaken hierarchy.
+
+You need:
+
+charcoal
+navy
+white
+green
+gold
+
+depending on context.
+
+Recommendation:
+remove universal heading color.
+
+Instead:
+
+section-specific heading utilities
+controlled semantic hierarchy
+
+Otherwise the entire site becomes too monochromatic.
+
+4. Add Surface Layer Tokens
+
+This is the biggest missing architectural layer.
+
+Right now:
+
+background
+card
+popover
+
+is still generic UI architecture.
+
+You need:
+
+--surface-warehouse
+--surface-dashboard
+--surface-muted
+--surface-panel
+--surface-industrial
+
+Because this brand is becoming:
+
+systems-oriented.
+
+Different operational contexts need different atmospheres.
+
+5. Add Mechanical Motion Tokens
+
+You haven’t defined:
+
+timing curves
+transitions
+interaction feel
+
+This is critical.
+
+Add:
+
+--motion-mechanical:
+cubic-bezier(0.25, 1, 0.5, 1);
+
+--motion-conveyor:
+cubic-bezier(0.77, 0, 0.175, 1);
+
+These become foundational.
+
+6. Smooth Scroll Is Fine
+
+But:
+
+scroll-behavior: smooth;
+
+combined with heavy animation can become:
+
+floaty
+luxurious
+agency-like
+
+Be careful.
+
+Your movement language should feel:
+
+precise
+
+not
+
+cinematic drifting.
+Most Important Strategic Observation
+
+Your brand is evolving into something very unusual:
+
+“Editorial Industrial.”
+
+That’s actually the perfect lane.
+
+You have:
+
+the warmth of a mission-driven organization
+
+combined with
+
+the precision of infrastructure systems.
+
+That combination is rare and very strong.
