@@ -1,0 +1,313 @@
+This is significantly more mature than most nonprofit sites already.
+There are real institutional signals here.
+
+The strongest thing:
+
+the site already feels operational.
+
+Not conceptual.
+Not aspirational.
+Not startup-fiction.
+
+That’s a huge win.
+
+But there are also a few very specific places where the implementation is still revealing:
+
+SaaS ancestry
+creative-agency habits
+over-stylization tendencies
+
+instead of fully becoming:
+
+civic infrastructure UI.
+
+Here’s the precise audit.
+
+HOMEPAGE AUDIT
+What’s Excellent
+1. The Hero Structure
+
+This is strong.
+
+Especially:
+
+Divert Waste.
+Rebuild Lives.
+
+That is absolutely the correct level of clarity and authority.
+
+Short.
+Memorable.
+Operational.
+Human.
+
+Excellent decision.
+
+2. The Program Framing
+
+This is VERY good:
+
+SPRINGS // LANDFILL DIVERSION
+BEDS // EMERGENCY LOGISTICS
+WORKS // WORKFORCE PATHWAYS
+
+This immediately creates:
+
+infrastructure language
+systems identity
+operational sophistication
+
+without jargon.
+
+This is one of the strongest branding decisions in the system.
+
+3. The Grid Rhythm
+
+The 3-column program grid is disciplined.
+
+Especially:
+
+gap-px bg-[#2F6B45]/20
+
+This creates:
+
+structural separation
+
+instead of
+
+floating SaaS cards.
+
+That’s correct.
+
+4. The Typography Hierarchy
+
+This is landing surprisingly well.
+
+Especially:
+
+giant uppercase display
+monospaced operational copy
+micro-labels
+technical captions
+
+This creates:
+
+editorial infrastructure.
+
+That’s a very unique lane.
+
+5. The Founder Section
+
+Smart structural decision.
+
+This prevents the organization from feeling:
+
+cold
+overly engineered
+depersonalized
+
+You correctly reintroduce:
+
+human trust.
+
+Very important.
+
+What Needs Refinement
+1. REMOVE THE GREEN GLOW IMMEDIATELY
+
+This:
+
+blur-3xl
+bg-[#2F6B45]/10
+rounded-full
+
+is the single biggest thing pulling the site back toward:
+
+startup UI
+crypto dashboard
+AI landing page
+
+It conflicts with:
+
+industrial realism.
+
+Replace with:
+
+subtle directional gradients
+texture overlays
+light falloff
+physical lighting cues
+
+NOT glowing blobs.
+
+This is important.
+
+2. The Hero Is Still Too Empty Visually
+
+Right now:
+the left-side typography is strong…
+
+…but the hero lacks:
+
+operational physicality.
+
+It needs:
+
+documentary photography
+warehouse texture
+material systems
+processing imagery
+industrial context
+
+Otherwise:
+it still feels somewhat conceptual.
+
+Best Solution
+
+Right side:
+
+darkened warehouse photography
+material recovery operations
+steel compression
+mattress breakdown process
+
+with:
+
+subtle overlay grid
+restrained opacity
+environmental atmosphere
+
+NOT:
+abstract visuals.
+
+3. The Monospace Usage Is Slightly Overdone
+
+This:
+
+font-mono
+
+works well in moderation.
+
+But if overused:
+the site starts feeling:
+
+cyberpunk
+terminal-like
+developer portfolio
+
+Recommendation:
+
+Use mono ONLY for:
+
+metrics
+operational labels
+timestamps
+technical indicators
+
+NOT large body copy.
+
+Your body paragraphs should mostly remain:
+
+DM Sans
+
+for warmth and readability.
+
+4. The Navigation Blur Should Go
+
+This:
+
+bg-white/95 backdrop-blur-md
+
+again introduces:
+
+startup glassmorphism language.
+
+Replace with:
+
+bg-white border-b border-primary/10
+
+or:
+
+subtle grain texture
+hard edge
+industrial shadow
+
+But not blur.
+
+5. The Donate Button Feels Too Consumer-App
+
+Current:
+
+hover:-translate-y-0.5
+hover:shadow-lg
+
+feels:
+
+ecommerce
+fintech
+startup CTA
+
+Instead:
+buttons should feel:
+
+structural and deliberate.
+
+Recommendation:
+
+remove lift animation
+reduce shadow softness
+use state changes via border/contrast
+maintain positional stability
+
+Mechanical, not playful.
+
+6. The Motion Language Needs Tightening
+
+Current:
+
+easeOut
+
+still feels generic Framer Motion.
+
+You need:
+
+mechanical timing.
+
+Example:
+
+transition={{
+  duration: 0.45,
+  ease: [0.25, 1, 0.5, 1]
+}}
+
+This creates:
+
+industrial snap
+deceleration
+systems movement
+
+instead of:
+
+cinematic fade-in.
+7. The Mobile Menu Is Too App-Like
+
+Especially:
+
+rounded interactions
+sliding drawer behavior
+soft hover states
+
+It should feel more:
+
+institutional navigation panel.
+
+More:
+
+structured
+segmented
+panelized
+utility-oriented
+
+Less:
+
+mobile startup app.
