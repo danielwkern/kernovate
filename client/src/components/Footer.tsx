@@ -5,71 +5,111 @@ export function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="bg-primary text-primary-foreground pt-16 pb-8">
+    <footer className="bg-[#071826] text-white border-t border-[#2F6B45]/30 pt-14 pb-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
+
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
+
+          {/* brand column */}
           <div className="col-span-1 md:col-span-2">
-            <img 
-              src="/logo-below.png" 
-              alt="Kernovate" 
-              className="h-36 w-auto mb-6"
-            />
-            <p className="text-primary-foreground/80 max-w-sm leading-relaxed mb-6">
-              Diverting waste, creating hope, and building a sustainable community one mattress at a time.
+            <img src="/logo-below.png" alt="Kernovate" className="h-28 w-auto mb-5" />
+            <p className="text-white/40 max-w-sm leading-relaxed mb-5 text-xs font-mono">
+              McLean County's circular mattress recovery infrastructure — SPRINGS, BEDS, and WORKS.
             </p>
-            <div className="flex space-x-4">
+            <div className="flex space-x-3">
               {[Facebook, Twitter, Instagram].map((Icon, i) => (
-                <a key={i} href="#" className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-accent hover:text-primary transition-colors">
-                  <Icon className="w-5 h-5" />
+                <a
+                  key={i}
+                  href="#"
+                  className="w-8 h-8 border border-[#2F6B45]/30 hover:border-[#2F6B45] flex items-center justify-center hover:text-[#2F6B45] transition-colors rounded-sm"
+                >
+                  <Icon className="w-4 h-4" />
                 </a>
               ))}
             </div>
           </div>
 
+          {/* programs column */}
           <div>
-            <h3 className="font-display font-bold text-lg mb-4 text-accent">Programs</h3>
+            <p className="text-[9px] font-black tracking-[0.25em] text-[#2F6B45] uppercase mb-5">Programs</p>
             <ul className="space-y-3">
-              <li><Link href="/recycling" className="hover:text-accent transition-colors">Mattress Recycling</Link></li>
-              <li><Link href="/beds" className="hover:text-accent transition-colors">BEDS Program</Link></li>
-              <li><Link href="/donate" className="hover:text-accent transition-colors">Donate</Link></li>
-              <li><Link href="/news" className="hover:text-accent transition-colors">News</Link></li>
+              <li>
+                <Link href="/recycling" className="group flex flex-col">
+                  <span className="text-[10px] font-black tracking-[0.18em] text-white/70 hover:text-white uppercase transition-colors">SPRINGS</span>
+                  <span className="text-[9px] text-white/30 group-hover:text-[#2F6B45] transition-colors tracking-widest">// LANDFILL DIVERSION</span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/beds" className="group flex flex-col">
+                  <span className="text-[10px] font-black tracking-[0.18em] text-white/70 hover:text-white uppercase transition-colors">BEDS</span>
+                  <span className="text-[9px] text-white/30 group-hover:text-[#2F6B45] transition-colors tracking-widest">// EMERGENCY LOGISTICS</span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/works" className="group flex flex-col">
+                  <span className="text-[10px] font-black tracking-[0.18em] text-white/70 hover:text-white uppercase transition-colors">WORKS</span>
+                  <span className="text-[9px] text-white/30 group-hover:text-[#2F6B45] transition-colors tracking-widest">// WORKFORCE PATHWAYS</span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/news" className="text-[10px] font-black tracking-[0.15em] text-white/40 hover:text-white uppercase transition-colors">
+                  News
+                </Link>
+              </li>
             </ul>
           </div>
 
+          {/* contact column */}
           <div>
-            <h3 className="font-display font-bold text-lg mb-4 text-accent">Contact</h3>
+            <p className="text-[9px] font-black tracking-[0.25em] text-[#2F6B45] uppercase mb-5">Contact</p>
             <ul className="space-y-3">
               <li className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-accent flex-shrink-0" />
-                <a href="mailto:info@kernovate.com" className="hover:text-accent transition-colors">info@kernovate.com</a>
+                <Mail className="w-3 h-3 text-[#2F6B45] flex-shrink-0" />
+                <a href="mailto:info@kernovate.com" className="text-xs text-white/50 hover:text-white transition-colors font-mono">
+                  info@kernovate.com
+                </a>
               </li>
               <li className="flex items-start gap-2">
-                <Clock className="w-4 h-4 text-accent flex-shrink-0 mt-0.5" />
-                <span className="text-primary-foreground/80">Mon–Sat, 9:00 AM – 6:00 PM</span>
+                <Clock className="w-3 h-3 text-[#2F6B45] flex-shrink-0 mt-0.5" />
+                <span className="text-xs text-white/40 font-mono">Mon–Sat, 9:00 AM – 6:00 PM</span>
               </li>
               <li className="flex items-start gap-2">
-                <MapPin className="w-4 h-4 text-accent flex-shrink-0 mt-0.5" />
+                <MapPin className="w-3 h-3 text-[#2F6B45] flex-shrink-0 mt-0.5" />
                 <a
                   href="https://www.google.com/maps/search/?api=1&query=107+Caroline+St,+Bloomington,+IL+61701"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-accent transition-colors text-primary-foreground/80"
+                  className="text-xs text-white/40 hover:text-white transition-colors font-mono"
                 >
-                  107 Caroline St, Bloomington, IL 61701
+                  107 Caroline St<br />Bloomington, IL 61701
                 </a>
               </li>
-              <li><Link href="/contact" className="hover:text-accent transition-colors">Contact Form</Link></li>
-              <li><Link href="/about" className="hover:text-accent transition-colors">About Us</Link></li>
+              <li>
+                <Link href="/contact" className="text-[10px] font-black tracking-[0.15em] text-white/40 hover:text-white uppercase transition-colors">
+                  Contact Form
+                </Link>
+              </li>
+              <li>
+                <Link href="/about" className="text-[10px] font-black tracking-[0.15em] text-white/40 hover:text-white uppercase transition-colors">
+                  About Us
+                </Link>
+              </li>
             </ul>
           </div>
         </div>
 
-        <div className="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-primary-foreground/60">
-          <p>© {currentYear} Kernovate. All rights reserved. | Kernovate is a 501(c)(3) nonprofit organization.</p>
-          <div className="flex gap-6">
-            <Link href="/privacy" className="hover:text-white">Privacy Policy</Link>
-            <a href="#" className="hover:text-white">Terms of Service</a>
-            <Link href="/admin" className="hover:text-white">Admin</Link>
+        {/* bottom bar */}
+        <div className="border-t border-[#2F6B45]/20 pt-6 flex flex-col md:flex-row justify-between items-center gap-4">
+          <p className="text-[10px] text-white/25 font-mono">
+            © {currentYear} Kernovate Inc. All rights reserved. — 501(c)(3) nonprofit organization. EIN: 41-2681068
+          </p>
+          <div className="flex gap-5">
+            <Link href="/privacy" className="text-[10px] text-white/25 hover:text-white uppercase tracking-wider transition-colors font-mono">
+              Privacy Policy
+            </Link>
+            <Link href="/admin" className="text-[10px] text-white/25 hover:text-white uppercase tracking-wider transition-colors font-mono">
+              Admin
+            </Link>
           </div>
         </div>
       </div>

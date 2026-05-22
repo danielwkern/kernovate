@@ -26,6 +26,7 @@ import ReferralSuccess from "@/pages/ReferralSuccess";
 import PayInvoice, { PayRedirect } from "@/pages/PayInvoice";
 import PrivacyPolicy from "@/pages/PrivacyPolicy";
 import BillingManager from "@/pages/BillingManager";
+import Works from "@/pages/Works";
 import News from "@/pages/News";
 import Bloomington from "@/pages/Bloomington";
 import Normal from "@/pages/Normal";
@@ -62,6 +63,7 @@ function Router() {
           <Route path="/admin" component={AdminDashboard} />
           <Route path="/success" component={Success} />
           <Route path="/beds" component={BEDS} />
+          <Route path="/works" component={Works} />
           <Route path="/donate" component={Donate} />
           <Route path="/about" component={About} />
           <Route path="/contact" component={Contact} />

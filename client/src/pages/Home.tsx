@@ -1,168 +1,215 @@
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { ArrowRight, Recycle, BedDouble, Heart, Play } from "lucide-react";
-import { SectionHeader } from "@/components/SectionHeader";
-import { MattressHero } from "@/components/MattressHero";
+import { ArrowRight, Recycle, BedDouble, HardHat } from "lucide-react";
 import { ImpactTicker } from "@/components/ImpactTicker";
+
+const programs = [
+  {
+    label: "SPRINGS",
+    sub: "LANDFILL DIVERSION",
+    icon: Recycle,
+    href: "/recycling",
+    cta: "View Program",
+    body: "Deconstruction and material recovery that diverts mattresses and box springs from McLean County landfills. The operational revenue engine that funds BEDS and WORKS.",
+  },
+  {
+    label: "BEDS",
+    sub: "EMERGENCY LOGISTICS",
+    icon: BedDouble,
+    href: "/beds",
+    cta: "View Program",
+    body: "Recovered mattresses are inspected, sanitized, and delivered to households in crisis through a referral network of Continuum of Care agencies and shelters.",
+  },
+  {
+    label: "WORKS",
+    sub: "WORKFORCE PATHWAYS",
+    icon: HardHat,
+    href: "/works",
+    cta: "View Program",
+    body: "Stable employment and green job training for individuals transitioning out of homelessness, addiction recovery, and incarceration. A direct path from crisis to self-sufficiency.",
+  },
+];
 
 export default function Home() {
   return (
     <div className="flex flex-col">
-      {/* Hero Section */}
-      <section className="relative min-h-[85vh] flex items-center bg-secondary/30 overflow-hidden">
-        {/* Abstract Background Shapes */}
-        <div className="absolute top-0 right-0 -mt-20 -mr-20 w-96 h-96 bg-accent/20 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 left-0 -mb-20 -ml-20 w-[500px] h-[500px] bg-primary/10 rounded-full blur-3xl" />
 
-        <div className="container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-12 md:py-24">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            <motion.div
-              initial={{ opacity: 0, x: -30 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.8, ease: "easeOut" }}
-            >
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white shadow-sm border border-border mb-6">
-                <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                <span className="text-sm font-medium text-muted-foreground">Serving McLean County</span>
-              </div>
-              <h1 className="font-display font-bold text-3xl sm:text-5xl md:text-6xl lg:text-7xl leading-[1.1] text-primary mb-6">
-                Recycle with <span className="text-accent">Purpose.</span> Give with <span className="text-accent">Heart.</span>
-              </h1>
-              <p className="text-xl text-muted-foreground mb-8 leading-relaxed max-w-lg">
-                We divert mattresses from landfills and provide beds to families in need. Join our mission to build a more sustainable community.
-              </p>
-              
-              <div className="flex flex-col sm:flex-row gap-4">
-                <Link href="/recycling">
-                  <button className="group bg-primary text-white font-bold py-4 px-8 rounded-xl shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30 hover:-translate-y-1 transition-all flex items-center justify-center gap-2">
-                    <Recycle className="w-5 h-5" />
-                    <span>Recycle a Mattress</span>
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                  </button>
-                </Link>
-                <Link href="/beds">
-                  <button className="bg-white text-primary border-2 border-primary/10 font-bold py-4 px-8 rounded-xl hover:bg-secondary/20 hover:border-primary/20 transition-all flex items-center justify-center gap-2">
-                    <BedDouble className="w-5 h-5" />
-                    <span>BEDS Program</span>
-                  </button>
-                </Link>
-              </div>
-            </motion.div>
+      {/* ── HERO ─────────────────────────────────────────────────────────── */}
+      <section className="relative min-h-[88vh] flex items-center bg-[#071826] overflow-hidden">
+        {/* grid texture */}
+        <div
+          className="absolute inset-0 opacity-[0.04]"
+          style={{
+            backgroundImage:
+              "linear-gradient(#2F6B45 1px, transparent 1px), linear-gradient(90deg, #2F6B45 1px, transparent 1px)",
+            backgroundSize: "48px 48px",
+          }}
+        />
+        {/* accent glow */}
+        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-[#2F6B45]/10 rounded-full blur-3xl pointer-events-none" />
 
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.8, delay: 0.2 }}
-              className="relative hidden lg:block"
-            >
-              <MattressHero />
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* Founder Message Video Section */}
-      <section className="py-10 md:py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <SectionHeader 
-            title="A Message from Our Founder" 
-            subtitle="Hear from Kerry Kern about why this mission matters to our community."
-            centered
-          />
-
-          <div className="max-w-4xl mx-auto">
-            <div className="relative rounded-2xl overflow-hidden shadow-2xl bg-black aspect-video group">
-              <iframe 
-                className="absolute inset-0 w-full h-full"
-                src="https://www.youtube.com/embed/4Qmpm7GvKCY?si=NoAutoplay" 
-                title="Message from Founder Kerry Kern" 
-                frameBorder="0" 
-                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
-                referrerPolicy="strict-origin-when-cross-origin" 
-                allowFullScreen
-              ></iframe>
+        <div className="container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-16 md:py-28">
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, ease: "easeOut" }}
+            className="max-w-3xl"
+          >
+            {/* status badge */}
+            <div className="inline-flex items-center gap-2 border border-[#2F6B45] px-3 py-1.5 rounded-sm mb-8">
+              <span className="w-1.5 h-1.5 bg-[#2F6B45] animate-pulse" />
+              <span className="text-[10px] font-black tracking-[0.2em] text-[#2F6B45] uppercase">
+                Bloomington, Illinois — Est. 2024
+              </span>
             </div>
-            
-            <div className="mt-12 text-center">
-              <div className="inline-flex flex-col items-center bg-secondary/30 rounded-2xl p-8 border border-secondary">
-                <h3 className="font-display font-bold text-2xl text-primary mb-2">Know someone in need of a bed?</h3>
-                <p className="text-muted-foreground mb-6 max-w-md">
-                  Our BEDS program helps families get the sleep they deserve. Submit a referral today.
-                </p>
-                <a 
-                  href="https://docs.google.com/forms/d/1Svtst7voBrIH2WgBbc3OpWuiMPF8gUdI1fic9QfEYCs/viewform" 
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bg-accent hover:bg-accent/90 text-primary font-bold py-3 px-8 rounded-full shadow-lg transition-all hover:-translate-y-1 flex items-center gap-2"
+
+            {/* headline */}
+            <h1 className="font-display font-black text-4xl sm:text-6xl md:text-7xl lg:text-8xl leading-[1.0] text-white uppercase tracking-tight mb-6">
+              Divert Waste.<br />
+              <span className="text-[#C6A64F]">Rebuild Lives.</span>
+            </h1>
+
+            <p className="text-base md:text-lg text-white/60 mb-10 leading-relaxed max-w-2xl font-mono">
+              McLean County's circular mattress recovery infrastructure. An integrated model for environmental recovery and systems-based workforce reintegration.
+            </p>
+
+            {/* CTAs */}
+            <div className="flex flex-col sm:flex-row gap-3">
+              <Link href="/recycling">
+                <button
+                  data-testid="button-hero-springs"
+                  className="group border border-[#2F6B45] bg-[#2F6B45]/10 hover:bg-[#2F6B45] text-white font-black py-3.5 px-6 rounded-sm transition-all flex items-center gap-3 text-sm tracking-widest uppercase"
                 >
-                  <span>Submit a Referral</span>
-                  <ArrowRight className="w-4 h-4" />
-                </a>
-              </div>
+                  <Recycle className="w-4 h-4" />
+                  SPRINGS — Schedule Pickup
+                  <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
+                </button>
+              </Link>
+              <Link href="/beds">
+                <button
+                  data-testid="button-hero-beds"
+                  className="group border border-white/20 hover:border-[#2F6B45] text-white/70 hover:text-white font-black py-3.5 px-6 rounded-sm transition-all flex items-center gap-3 text-sm tracking-widest uppercase"
+                >
+                  <BedDouble className="w-4 h-4" />
+                  BEDS — Emergency Delivery
+                </button>
+              </Link>
+              <Link href="/works">
+                <button
+                  data-testid="button-hero-works"
+                  className="group border border-white/20 hover:border-[#C6A64F] text-white/70 hover:text-white font-black py-3.5 px-6 rounded-sm transition-all flex items-center gap-3 text-sm tracking-widest uppercase"
+                >
+                  <HardHat className="w-4 h-4" />
+                  WORKS — Pathways
+                </button>
+              </Link>
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
 
-      {/* Impact Ticker */}
+      {/* ── IMPACT TICKER ─────────────────────────────────────────────────── */}
       <ImpactTicker />
 
-      {/* Impact Stats / Three Pillars */}
-      <section className="py-12 md:py-24 bg-primary relative overflow-hidden">
-        <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23ffffff\' fill-opacity=\'1\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")' }}></div>
-        
+      {/* ── THREE PROGRAMS ────────────────────────────────────────────────── */}
+      <section className="py-16 md:py-24 bg-[#071826] relative overflow-hidden">
+        <div
+          className="absolute inset-0 opacity-[0.03]"
+          style={{
+            backgroundImage:
+              "linear-gradient(#2F6B45 1px, transparent 1px), linear-gradient(90deg, #2F6B45 1px, transparent 1px)",
+            backgroundSize: "48px 48px",
+          }}
+        />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 text-center">
-            <motion.div 
-              whileHover={{ y: -10 }}
-              className="bg-white p-8 rounded-2xl shadow-xl border border-secondary/20"
-            >
-              <div className="w-16 h-16 bg-accent rounded-full flex items-center justify-center text-primary mx-auto mb-6">
-                <Recycle className="w-8 h-8" />
-              </div>
-              <h3 className="font-display font-bold text-2xl mb-4 text-primary">Mattress Recycling</h3>
-              <p className="text-foreground/80 leading-relaxed mb-6">
-                We accept mattresses from individuals and organizations, keeping tons of waste out of our landfills every year.
-              </p>
-              <Link href="/recycling" className="font-bold text-primary hover:text-accent transition-colors inline-flex items-center gap-1">
-                Learn How <ArrowRight className="w-4 h-4" />
-              </Link>
-            </motion.div>
 
-            <motion.div 
-              whileHover={{ y: -10 }}
-              className="bg-white p-8 rounded-2xl shadow-xl border border-secondary/20"
-            >
-              <div className="w-16 h-16 bg-accent rounded-full flex items-center justify-center text-primary mx-auto mb-6">
-                <BedDouble className="w-8 h-8" />
-              </div>
-              <h3 className="font-display font-bold text-2xl mb-4 text-primary">BEDS Program</h3>
-              <p className="text-foreground/80 leading-relaxed mb-6">
-                We refurbish quality mattresses and deliver them to families in need, ensuring everyone has a safe place to sleep.
-              </p>
-              <Link href="/beds" className="font-bold text-primary hover:text-accent transition-colors inline-flex items-center gap-1">
-                Our Impact <ArrowRight className="w-4 h-4" />
-              </Link>
-            </motion.div>
+          {/* section label */}
+          <div className="flex items-center gap-4 mb-12">
+            <div className="h-px flex-1 bg-[#2F6B45]/30" />
+            <span className="text-[10px] font-black tracking-[0.25em] text-[#2F6B45] uppercase">Integrated Program Infrastructure</span>
+            <div className="h-px flex-1 bg-[#2F6B45]/30" />
+          </div>
 
-            <motion.div 
-              whileHover={{ y: -10 }}
-              className="bg-white p-8 rounded-2xl shadow-xl border border-secondary/20"
-            >
-              <div className="w-16 h-16 bg-accent rounded-full flex items-center justify-center text-primary mx-auto mb-6">
-                <Heart className="w-8 h-8" />
-              </div>
-              <h3 className="font-display font-bold text-2xl mb-4 text-primary">Community Support</h3>
-              <p className="text-foreground/80 leading-relaxed mb-6">
-                Your donations power our trucks, sanitization supplies, and delivery logistics. Every dollar helps a neighbor.
-              </p>
-              <Link href="/donate" className="font-bold text-primary hover:text-accent transition-colors inline-flex items-center gap-1">
-                Support Us <ArrowRight className="w-4 h-4" />
-              </Link>
-            </motion.div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[#2F6B45]/20">
+            {programs.map((p, i) => (
+              <motion.div
+                key={p.label}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.1 }}
+                className="bg-[#071826] border border-[#2F6B45]/30 hover:border-[#2F6B45] p-8 flex flex-col gap-6 transition-all group"
+                data-testid={`card-program-${p.label.toLowerCase()}`}
+              >
+                {/* program label */}
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <p.icon className="w-4 h-4 text-[#2F6B45]" />
+                    <span className="text-[11px] font-black tracking-[0.22em] text-white uppercase">{p.label}</span>
+                    <span className="text-[#2F6B45] font-black">//</span>
+                    <span className="text-[9px] font-black tracking-[0.18em] text-[#2F6B45] uppercase">{p.sub}</span>
+                  </div>
+                  <div className="h-px bg-[#2F6B45]/30 mt-3" />
+                </div>
+
+                <p className="text-white/60 text-sm leading-relaxed flex-1 font-mono">
+                  {p.body}
+                </p>
+
+                <Link href={p.href}>
+                  <span className="inline-flex items-center gap-2 text-[10px] font-black tracking-[0.2em] uppercase text-[#2F6B45] group-hover:text-white transition-colors">
+                    {p.cta}
+                    <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
+                  </span>
+                </Link>
+              </motion.div>
+            ))}
           </div>
         </div>
       </section>
+
+      {/* ── FOUNDER VIDEO ─────────────────────────────────────────────────── */}
+      <section className="py-16 md:py-24 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-4 mb-10">
+            <div className="h-px flex-1 bg-border" />
+            <span className="text-[10px] font-black tracking-[0.25em] text-primary/50 uppercase">Founder's Statement</span>
+            <div className="h-px flex-1 bg-border" />
+          </div>
+
+          <div className="max-w-4xl mx-auto">
+            <div className="relative overflow-hidden shadow-2xl bg-black aspect-video rounded-sm">
+              <iframe
+                className="absolute inset-0 w-full h-full"
+                src="https://www.youtube.com/embed/4Qmpm7GvKCY?si=NoAutoplay"
+                title="Message from Founder Kerry Kern"
+                frameBorder="0"
+                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
+            </div>
+
+            <div className="mt-12 border border-[#2F6B45]/40 bg-[#071826] p-8 rounded-sm text-center">
+              <p className="text-[9px] font-black tracking-[0.22em] text-[#2F6B45] uppercase mb-3">BEDS // Emergency Logistics</p>
+              <h3 className="font-display font-bold text-xl text-white mb-3">Partner with BEDS</h3>
+              <p className="text-white/60 mb-6 max-w-md mx-auto text-sm font-mono">
+                Housing agencies and case workers can submit referrals directly through our partner portal.
+              </p>
+              <a
+                href="https://docs.google.com/forms/d/1Svtst7voBrIH2WgBbc3OpWuiMPF8gUdI1fic9QfEYCs/viewform"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 border border-[#2F6B45] bg-[#2F6B45]/10 hover:bg-[#2F6B45] text-white font-black py-3 px-6 rounded-sm transition-all text-xs tracking-widest uppercase"
+              >
+                Submit a Referral
+                <ArrowRight className="w-3 h-3" />
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
     </div>
   );
 }
