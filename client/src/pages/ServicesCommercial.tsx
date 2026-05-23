@@ -1,126 +1,384 @@
-import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { ArrowRight, Building2, Recycle, Home, Heart } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { SectionHeader } from "@/components/SectionHeader";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Link } from "wouter";
+import {
+  ArrowRight, Building2, GraduationCap, Warehouse, ShoppingBag,
+  Landmark, Truck, FileText, BarChart3, CheckCircle2, Phone, Mail,
+} from "lucide-react";
+
+const clientTypes = [
+  {
+    icon: Building2,
+    label: "Hotels & Resorts",
+    desc: "Periodic mattress replacement cycles generate large volumes — typically every 3–5 years. We coordinate bulk pickup around your replacement timeline with zero disruption to operations.",
+  },
+  {
+    icon: GraduationCap,
+    label: "Universities & Colleges",
+    desc: "Annual dorm turnover creates predictable seasonal volume. We schedule end-of-year fleet pickups to clear residence halls before renovation or summer reuse programs.",
+  },
+  {
+    icon: Warehouse,
+    label: "Property Managers",
+    desc: "Unit turnover and renovation projects generate irregular volumes. We offer on-call scheduling and same-week response for property managers across McLean County.",
+  },
+  {
+    icon: ShoppingBag,
+    label: "Furniture Retailers",
+    desc: "Support old-for-new swap programs and delivery returns with compliant, documented disposal. We integrate directly with delivery logistics to remove at point of installation.",
+  },
+  {
+    icon: Landmark,
+    label: "Municipalities & Government",
+    desc: "Public housing, institutional facilities, and government programs benefit from our diversion documentation and compliance reporting for environmental mandates.",
+  },
+  {
+    icon: Truck,
+    label: "Waste Companies",
+    desc: "We accept bulky mattress waste from waste management partners. Keep your facility focused on primary streams while we handle certified mattress deconstruction.",
+  },
+];
+
+const workflow = [
+  {
+    step: "01",
+    label: "Request a Quote",
+    desc: "Submit your volume estimate, location, and preferred timeline. We respond within one business day with scheduling options and pricing.",
+  },
+  {
+    step: "02",
+    label: "Schedule Bulk Pickup",
+    desc: "Fleet dispatch is coordinated with your property management team. We accommodate renovation timelines, dorm turnover windows, and facility calendars.",
+  },
+  {
+    step: "03",
+    label: "Certified Processing",
+    desc: "Every unit is weighed, deconstructed, and processed at our McLean County facility. Steel, foam, and fiber are separated and sent to certified recycling processors.",
+  },
+  {
+    step: "04",
+    label: "Reporting & Documentation",
+    desc: "You receive a weight manifest, material recovery breakdown, and diversion certificate for ESG reporting, compliance documentation, and sustainability goals.",
+  },
+];
+
+const deliverables = [
+  { icon: FileText, label: "Weight Manifest", desc: "Certified weight documentation for every pickup — suitable for landfill avoidance reporting and facility records." },
+  { icon: CheckCircle2, label: "Diversion Certificate", desc: "Official documentation that materials were recycled rather than landfilled, meeting municipal and corporate sustainability requirements." },
+  { icon: BarChart3, label: "Material Recovery Breakdown", desc: "Percentage recovery by stream — steel, foam, fiber — for ESG reporting, carbon accounting, and internal sustainability tracking." },
+  { icon: FileText, label: "Annual Impact Report", desc: "Aggregate annual summary of total units processed, weight diverted, and materials recovered. Useful for grant applications and sustainability disclosures." },
+];
+
+const faqs = [
+  {
+    q: "What is the minimum quantity for commercial service?",
+    a: "We handle pickups of all sizes — from a single unit to full property-wide replacements. Volume pricing is available for orders of 10 or more units. Contact us to discuss your specific needs.",
+  },
+  {
+    q: "Do you provide documentation for environmental compliance?",
+    a: "Yes. All commercial accounts receive weight tickets, diversion certificates, and material recovery breakdowns for sustainability reporting, ESG disclosures, and compliance documentation.",
+  },
+  {
+    q: "Can you coordinate with our renovation or turnover timeline?",
+    a: "Yes. We work with property managers and building teams to schedule pickups around tenant turnover, renovation windows, and existing facility calendars. We aim to be operationally invisible.",
+  },
+  {
+    q: "What regions do you serve?",
+    a: "Our primary service area is McLean County, Illinois. We also serve surrounding Central Illinois regions. Contact us to confirm availability for your location.",
+  },
+  {
+    q: "What happens to the mattresses after pickup?",
+    a: "Every unit is deconstructed at our facility. Steel, foam, and fiber are separated and sent to certified processors. Up to 90% of materials are recovered. Mattresses that pass inspection may be sanitized and redistributed through our BEDS emergency delivery program.",
+  },
+];
 
 export default function ServicesCommercial() {
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen bg-[#071826] pb-24">
 
-      {/* Hero */}
-      <div className="bg-primary text-white py-12 md:py-24">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* ── HERO ──────────────────────────────────────────────────────────── */}
+      <div className="relative bg-[#040f18] border-b border-white/08 py-16 md:py-28 overflow-hidden">
+        <div className="absolute inset-0 grid-texture pointer-events-none" />
+        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[#2F6B45]/05 rounded-full blur-[120px] pointer-events-none" />
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="max-w-3xl"
+            transition={{ duration: 0.6 }}
           >
-            <div className="flex items-center gap-2 text-accent mb-4">
-              <Building2 className="w-5 h-5" />
-              <span className="font-medium">Commercial Services</span>
-            </div>
-            <h1 className="font-display font-bold text-2xl md:text-4xl lg:text-6xl mb-6 md:mb-8">
-              TODO: H1 headline
-            </h1>
-            <p className="text-lg md:text-2xl text-white/90 leading-relaxed font-light mb-8">
-              TODO: intro paragraph (2-3 sentences)
+            <p className="text-xs font-mono text-white/35 tracking-widest uppercase mb-5">
+              SPRINGS // Commercial Operations
             </p>
+
+            <h1 className="font-display font-black text-5xl md:text-6xl lg:text-7xl text-white uppercase tracking-tight leading-tight mb-6 max-w-3xl">
+              Commercial<br />
+              <span className="text-[#C6A64F]">Volume Pickup</span>
+            </h1>
+
+            <p className="text-lg text-white/65 max-w-2xl leading-relaxed mb-10">
+              Certified mattress recycling for hotels, universities, property managers, retailers, and municipalities across Central Illinois. Full documentation provided for compliance and ESG reporting.
+            </p>
+
             <div className="flex flex-col sm:flex-row gap-4">
               <Link href="/contact">
-                <Button
-                  size="lg"
-                  className="bg-accent text-primary hover:bg-accent/90 font-bold gap-2"
-                  data-testid="button-commercial-primary-cta"
+                <button
+                  data-testid="button-commercial-quote"
+                  className="inline-flex items-center gap-3 bg-[#2F6B45] hover:bg-[#2F6B45]/85 text-white font-black py-4 px-8 transition-all text-base tracking-wide uppercase"
                 >
-                  TODO: primary CTA
+                  Request a Quote
                   <ArrowRight className="w-4 h-4" />
-                </Button>
+                </button>
               </Link>
-              <Link href="/services" data-testid="link-commercial-secondary-cta">
-                <span className="inline-flex items-center gap-2 text-white/80 hover:text-white underline underline-offset-4 transition-colors cursor-pointer font-medium">
-                  TODO: secondary CTA
-                </span>
-              </Link>
+              <a href="tel:3098461070">
+                <button
+                  data-testid="button-commercial-phone"
+                  className="inline-flex items-center gap-3 border border-white/20 hover:border-white/40 text-white font-bold py-4 px-8 transition-all text-base tracking-wide uppercase"
+                >
+                  <Phone className="w-4 h-4" />
+                  (309) 846-1070
+                </button>
+              </a>
+            </div>
+
+            {/* quick indicators */}
+            <div className="flex flex-wrap gap-6 mt-8">
+              {[
+                "Diversion certificates provided",
+                "McLean County & Central Illinois",
+                "Same-week scheduling available",
+                "Up to 90% material recovery",
+              ].map((item) => (
+                <div key={item} className="flex items-center gap-2">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-white/30 flex-shrink-0" />
+                  <span className="text-sm text-white/45 font-mono">{item}</span>
+                </div>
+              ))}
             </div>
           </motion.div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 space-y-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 space-y-20 md:space-y-28">
 
-        {/* Section 1 */}
-        <section data-testid="section-commercial-1">
-          <SectionHeader title="TODO: section heading 1" />
-          <div className="text-muted-foreground">
-            <p>TODO: section body — will be prose, lists, or cards</p>
-          </div>
-        </section>
+        {/* ── CLIENT TYPES ──────────────────────────────────────────────────── */}
+        <section>
+          <h2 className="text-3xl font-black text-white uppercase tracking-tight mb-3">
+            Who We Serve
+          </h2>
+          <p className="text-base text-white/50 mb-12 max-w-2xl leading-relaxed">
+            We handle volume across every sector that generates mattress waste — from single-property landlords to large institutional accounts.
+          </p>
 
-        {/* Section 2 */}
-        <section data-testid="section-commercial-2">
-          <SectionHeader title="TODO: section heading 2" />
-          <div className="text-muted-foreground">
-            <p>TODO: section body — will be prose, lists, or cards</p>
-          </div>
-        </section>
-
-        {/* Section 3 */}
-        <section data-testid="section-commercial-3">
-          <SectionHeader title="TODO: section heading 3" />
-          <div className="text-muted-foreground">
-            <p>TODO: section body — will be prose, lists, or cards</p>
-          </div>
-        </section>
-
-        {/* Section 4 */}
-        <section data-testid="section-commercial-4">
-          <SectionHeader title="TODO: section heading 4" />
-          <div className="text-muted-foreground">
-            <p>TODO: section body — will be prose, lists, or cards</p>
-          </div>
-        </section>
-
-        {/* FAQ */}
-        <section data-testid="section-commercial-faq">
-          <SectionHeader title="Frequently Asked Questions" />
-          <Accordion type="single" collapsible className="max-w-3xl">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <AccordionItem key={n} value={`faq-${n}`}>
-                <AccordionTrigger className="text-left font-semibold text-primary">
-                  <h3>TODO: question {n}</h3>
-                </AccordionTrigger>
-                <AccordionContent className="text-muted-foreground">
-                  <p>TODO: answer {n}</p>
-                </AccordionContent>
-              </AccordionItem>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-white/08">
+            {clientTypes.map((c, i) => (
+              <motion.div
+                key={c.label}
+                initial={{ opacity: 0, y: 12 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.07 }}
+                className="bg-[#071826] border border-white/06 hover:border-white/15 p-7 flex flex-col gap-5 transition-all"
+                data-testid={`card-client-${i}`}
+              >
+                <div className="flex items-start gap-4">
+                  <div className="w-10 h-10 border border-white/10 flex items-center justify-center flex-shrink-0">
+                    <c.icon className="w-4 h-4 text-white/40" />
+                  </div>
+                  <h3 className="text-base font-black text-white uppercase tracking-wide mt-2">{c.label}</h3>
+                </div>
+                <p className="text-base text-white/55 leading-relaxed">{c.desc}</p>
+              </motion.div>
             ))}
-          </Accordion>
+          </div>
         </section>
 
-        {/* Related Pages */}
-        <section data-testid="section-commercial-related">
-          <SectionHeader title="Related Pages" />
-          <div className="flex flex-col sm:flex-row gap-4">
-            <Link href="/services/residential" data-testid="link-commercial-related-1">
-              <span className="inline-flex items-center gap-2 text-primary hover:text-accent font-medium underline underline-offset-4 cursor-pointer">
-                <Home className="w-4 h-4" />
-                TODO: related link 1
-              </span>
-            </Link>
-            <Link href="/recycling" data-testid="link-commercial-related-2">
-              <span className="inline-flex items-center gap-2 text-primary hover:text-accent font-medium underline underline-offset-4 cursor-pointer">
-                <Recycle className="w-4 h-4" />
-                TODO: related link 2
-              </span>
-            </Link>
-            <Link href="/contact" data-testid="link-commercial-related-3">
-              <span className="inline-flex items-center gap-2 text-primary hover:text-accent font-medium underline underline-offset-4 cursor-pointer">
-                <Heart className="w-4 h-4" />
-                TODO: related link 3
-              </span>
-            </Link>
+        {/* ── HOW COMMERCIAL PICKUP WORKS ───────────────────────────────────── */}
+        <section>
+          <h2 className="text-3xl font-black text-white uppercase tracking-tight mb-3">
+            How It Works
+          </h2>
+          <p className="text-base text-white/50 mb-12 max-w-2xl leading-relaxed">
+            A four-step process from quote to documentation — designed to integrate with your operations, not disrupt them.
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-white/08">
+            {workflow.map((step, i) => (
+              <motion.div
+                key={step.step}
+                initial={{ opacity: 0, y: 12 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.08 }}
+                className="bg-[#040f18] border border-white/06 p-7 flex flex-col gap-5"
+                data-testid={`card-workflow-${i}`}
+              >
+                <span className="text-5xl font-black text-white/10 font-mono leading-none">{step.step}</span>
+                <div>
+                  <h3 className="text-lg font-black text-white uppercase tracking-tight mb-3">{step.label}</h3>
+                  <p className="text-base text-white/55 leading-relaxed">{step.desc}</p>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+
+        {/* ── DOCUMENTATION DELIVERABLES ────────────────────────────────────── */}
+        <section>
+          <div className="grid lg:grid-cols-2 gap-16 items-start">
+            <div>
+              <h2 className="text-3xl font-black text-white uppercase tracking-tight mb-6">
+                Documentation Provided
+              </h2>
+              <p className="text-base text-white/60 leading-relaxed mb-8">
+                Every commercial account receives certified documentation for environmental compliance, sustainability reporting, and ESG disclosure requirements.
+              </p>
+              <p className="text-base text-white/60 leading-relaxed mb-10">
+                We understand that diversion documentation matters to municipalities, corporate sustainability teams, and grant reviewers. Our paperwork is designed to meet those requirements.
+              </p>
+              <Link href="/contact">
+                <button
+                  data-testid="button-documentation-cta"
+                  className="inline-flex items-center gap-3 bg-[#2F6B45] hover:bg-[#2F6B45]/85 text-white font-black py-4 px-8 transition-all text-base tracking-wide uppercase"
+                >
+                  Request Commercial Service
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </Link>
+            </div>
+
+            <div className="divide-y divide-white/08 border border-white/10">
+              {deliverables.map((d, i) => (
+                <motion.div
+                  key={d.label}
+                  initial={{ opacity: 0 }}
+                  whileInView={{ opacity: 1 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.07 }}
+                  className="p-6 bg-[#071826] flex items-start gap-5"
+                  data-testid={`deliverable-${i}`}
+                >
+                  <d.icon className="w-5 h-5 text-white/30 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <h4 className="text-base font-bold text-white mb-1.5">{d.label}</h4>
+                    <p className="text-sm text-white/50 leading-relaxed">{d.desc}</p>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── SERVICE REGION ────────────────────────────────────────────────── */}
+        <section className="border border-white/10 overflow-hidden">
+          <div className="bg-white/03 border-b border-white/08 px-6 py-4">
+            <p className="text-xs font-mono text-white/35 uppercase tracking-widest">Service Coverage</p>
+          </div>
+          <div className="p-8 md:p-12 bg-[#071826]">
+            <div className="grid md:grid-cols-2 gap-12 items-center">
+              <div>
+                <h3 className="text-2xl font-black text-white uppercase tracking-tight mb-5">
+                  Serving Central Illinois
+                </h3>
+                <p className="text-base text-white/60 leading-relaxed mb-6">
+                  Our primary service area covers McLean County including Bloomington and Normal. We also serve surrounding Central Illinois communities — contact us to confirm availability for your location.
+                </p>
+                <div className="space-y-3">
+                  {[
+                    "McLean County (primary service area)",
+                    "Bloomington–Normal Metro",
+                    "Surrounding Central Illinois counties",
+                    "Institutional / multi-site accounts by arrangement",
+                  ].map((item) => (
+                    <div key={item} className="flex items-center gap-3">
+                      <CheckCircle2 className="w-4 h-4 text-white/30 flex-shrink-0" />
+                      <span className="text-base text-white/60">{item}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="border border-white/08 p-8 bg-[#040f18]">
+                <p className="text-xs font-mono text-white/35 uppercase tracking-widest mb-4">Contact for Volume Accounts</p>
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3">
+                    <Phone className="w-4 h-4 text-white/35 flex-shrink-0" />
+                    <a href="tel:3098461070" className="text-lg font-bold text-white hover:text-white/80 transition-colors">
+                      (309) 846-1070
+                    </a>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Mail className="w-4 h-4 text-white/35 flex-shrink-0" />
+                    <a href="mailto:info@kernovate.com" className="text-base text-white/60 hover:text-white transition-colors font-mono">
+                      info@kernovate.com
+                    </a>
+                  </div>
+                </div>
+                <div className="h-px bg-white/08 my-6" />
+                <Link href="/contact">
+                  <button className="w-full bg-[#2F6B45] hover:bg-[#2F6B45]/85 text-white font-black py-4 transition-all text-sm tracking-wide uppercase flex items-center justify-center gap-2">
+                    Submit Volume Request
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── FAQ ───────────────────────────────────────────────────────────── */}
+        <section>
+          <h2 className="text-3xl font-black text-white uppercase tracking-tight mb-12">
+            Common Questions
+          </h2>
+
+          <div className="max-w-4xl space-y-px">
+            {faqs.map((faq, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0 }}
+                whileInView={{ opacity: 1 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.06 }}
+                className="border border-white/08 bg-[#040f18] p-7"
+                data-testid={`faq-${i}`}
+              >
+                <h4 className="text-base font-bold text-white mb-3">{faq.q}</h4>
+                <p className="text-base text-white/55 leading-relaxed">{faq.a}</p>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+
+        {/* ── BOTTOM CTA ────────────────────────────────────────────────────── */}
+        <section className="border border-white/10 overflow-hidden">
+          <div className="bg-white/03 border-b border-white/08 px-6 py-4">
+            <p className="text-xs font-mono text-white/35 uppercase tracking-widest">Get Started</p>
+          </div>
+          <div className="p-10 md:p-14 flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
+            <div>
+              <h3 className="text-2xl font-black text-white uppercase tracking-tight mb-3">
+                Ready to Schedule Volume Pickup?
+              </h3>
+              <p className="text-base text-white/55 max-w-lg leading-relaxed">
+                Call us directly, or submit a volume request and we'll respond within one business day.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-3 flex-shrink-0">
+              <a href="tel:3098461070">
+                <button className="inline-flex items-center gap-3 border border-white/20 hover:border-white/40 text-white font-bold py-4 px-7 transition-all text-base tracking-wide uppercase">
+                  <Phone className="w-4 h-4" />
+                  Call Now
+                </button>
+              </a>
+              <Link href="/contact">
+                <button
+                  data-testid="button-volume-request"
+                  className="inline-flex items-center gap-3 bg-[#2F6B45] hover:bg-[#2F6B45]/85 text-white font-black py-4 px-7 transition-all text-base tracking-wide uppercase"
+                >
+                  Submit Request
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </Link>
+            </div>
           </div>
         </section>
 

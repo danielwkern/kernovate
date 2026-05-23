@@ -1,362 +1,460 @@
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { ArrowRight, Recycle, BedDouble, HardHat, Activity } from "lucide-react";
+import { ArrowRight, Recycle, BedDouble, HardHat, RotateCcw, ArrowDown } from "lucide-react";
 import { ImpactTicker } from "@/components/ImpactTicker";
 
-// Mechanical easing token — snap-in, ease-settle
-const MECHANICAL = [0.25, 1, 0.5, 1] as const;
+const programs = [
+  {
+    label: "SPRINGS",
+    sub: "LANDFILL DIVERSION",
+    icon: Recycle,
+    href: "/recycling",
+    cta: "Schedule Pickup",
+    status: "OPERATIONAL",
+    statusColor: "#2F6B45",
+    body: "Deconstruction and material recovery that diverts mattresses and box springs from McLean County landfills. The operational revenue engine that funds BEDS and WORKS.",
+    metric: { val: "90%", label: "Material Recovery Rate" },
+  },
+  {
+    label: "BEDS",
+    sub: "EMERGENCY LOGISTICS",
+    icon: BedDouble,
+    href: "/beds",
+    cta: "Submit Referral",
+    status: "ACTIVE INTAKE",
+    statusColor: "#2F6B45",
+    body: "Recovered mattresses are inspected, sanitized, and deployed to households in crisis through a referral network of Continuum of Care agencies and shelters.",
+    metric: { val: "48hr", label: "Avg. Delivery Window" },
+  },
+  {
+    label: "WORKS",
+    sub: "WORKFORCE PATHWAYS",
+    icon: HardHat,
+    href: "/works",
+    cta: "View Pathways",
+    status: "ENROLLING",
+    statusColor: "#C6A64F",
+    body: "Stable employment and green job training for individuals transitioning out of homelessness, addiction recovery, and incarceration. A direct path from crisis to self-sufficiency.",
+    metric: { val: "Lvl 1", label: "OSHA Certification Track" },
+  },
+];
+
+const continuum = [
+  {
+    id: "01",
+    label: "MATTRESS INPUT",
+    sub: "Waste Stream Intake",
+    desc: "Residential and commercial mattress collection across McLean County through scheduled pickups.",
+    loop: false,
+  },
+  {
+    id: "02",
+    label: "SPRINGS RECOVERY",
+    sub: "Material Deconstruction",
+    desc: "90% of each unit deconstructed into recovered steel, foam, and fiber for regional processors.",
+    loop: false,
+  },
+  {
+    id: "03",
+    label: "MATERIAL VALUE",
+    sub: "Revenue Generation",
+    desc: "Recovered materials sold to processors. Operational revenue funds social reinvestment programs.",
+    loop: false,
+  },
+  {
+    id: "04",
+    label: "BEDS DEPLOYMENT",
+    sub: "Emergency Logistics",
+    desc: "Inspected mattresses delivered to households in crisis through agency-referral networks.",
+    loop: false,
+  },
+  {
+    id: "05",
+    label: "WORKS EMPLOYMENT",
+    sub: "Workforce Pipeline",
+    desc: "Green job training and stable employment for individuals transitioning out of crisis.",
+    loop: false,
+  },
+  {
+    id: "↺",
+    label: "SELF-SUSTAINING LOOP",
+    sub: "Closed-Loop System",
+    desc: "Revenue from SPRINGS funds BEDS and WORKS — a civic infrastructure model that scales without dependency on grants alone.",
+    loop: true,
+  },
+];
 
 export default function Home() {
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col bg-[#071826]">
 
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
-      <section className="relative min-h-[88vh] flex items-center bg-[#071826] overflow-hidden">
-
-        {/* Engineering grid texture */}
+      <section className="relative min-h-[90vh] flex items-center bg-[#040f18] overflow-hidden">
         <div
-          className="absolute inset-0 opacity-[0.04]"
+          className="absolute inset-0 opacity-[0.035] pointer-events-none"
           style={{
             backgroundImage:
-              "linear-gradient(#2F6B45 1px, transparent 1px), linear-gradient(90deg, #2F6B45 1px, transparent 1px)",
+              "linear-gradient(rgba(255,255,255,0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.4) 1px, transparent 1px)",
+            backgroundSize: "48px 48px",
+          }}
+        />
+        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-[#2F6B45]/06 rounded-full blur-[120px] pointer-events-none" />
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-20 md:py-32 w-full">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+
+            {/* left: main copy */}
+            <motion.div
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, ease: "easeOut" }}
+              className="lg:col-span-7"
+            >
+              {/* status badge — dot stays green; text is gray */}
+              <div className="inline-flex items-center gap-2.5 border border-white/12 px-3 py-1.5 mb-10">
+                <span className="w-1.5 h-1.5 bg-[#2F6B45] animate-pulse inline-block" />
+                <span className="text-xs font-mono text-white/45 tracking-widest uppercase">
+                  Bloomington, Illinois — Civic Infrastructure — Est. 2024
+                </span>
+              </div>
+
+              {/* headline */}
+              <h1 className="font-display font-black text-5xl sm:text-7xl md:text-8xl lg:text-[6rem] leading-[0.95] text-white uppercase tracking-tight mb-8">
+                RETHINK<br />
+                WASTE.<br />
+                <span className="text-[#C6A64F]">REBUILD</span><br />
+                <span className="text-[#C6A64F]">LIVES.</span>
+              </h1>
+
+              <p className="text-base md:text-lg text-white/60 mb-10 leading-relaxed max-w-xl">
+                McLean County's integrated mattress recovery infrastructure. A closed-loop civic system for environmental diversion, emergency housing logistics, and workforce reintegration.
+              </p>
+
+              {/* CTAs */}
+              <div className="flex flex-col sm:flex-row gap-3">
+                <Link href="/recycling">
+                  <button
+                    data-testid="button-hero-springs"
+                    className="group bg-[#2F6B45] hover:bg-[#2F6B45]/85 text-white font-black py-3.5 px-6 transition-all flex items-center gap-3 text-sm tracking-wide uppercase"
+                  >
+                    <Recycle className="w-4 h-4" />
+                    Schedule a Pickup
+                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                  </button>
+                </Link>
+                <Link href="/beds">
+                  <button
+                    data-testid="button-hero-beds"
+                    className="group border border-white/20 hover:border-white/40 text-white/60 hover:text-white font-bold py-3.5 px-6 transition-all flex items-center gap-3 text-sm tracking-wide uppercase"
+                  >
+                    <BedDouble className="w-4 h-4" />
+                    BEDS Referral Portal
+                  </button>
+                </Link>
+                <Link href="/works">
+                  <button
+                    data-testid="button-hero-works"
+                    className="group border border-white/20 hover:border-white/40 text-white/60 hover:text-white font-bold py-3.5 px-6 transition-all flex items-center gap-3 text-sm tracking-wide uppercase"
+                  >
+                    <HardHat className="w-4 h-4" />
+                    WORKS Pathways
+                  </button>
+                </Link>
+              </div>
+            </motion.div>
+
+            {/* right: operational status panel */}
+            <motion.div
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
+              className="lg:col-span-5 hidden lg:block"
+            >
+              <div className="border border-white/10 bg-[#071826]/80 backdrop-blur-sm">
+                {/* panel header */}
+                <div className="flex items-center justify-between px-5 py-3 border-b border-white/08 bg-white/03">
+                  <div className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 bg-[#2F6B45] animate-pulse inline-block" />
+                    <span className="text-xs font-mono text-white/40 tracking-widest uppercase">System Status</span>
+                  </div>
+                  <span className="text-xs font-mono text-white/25">KERNOVATE-01</span>
+                </div>
+
+                {/* status rows — green is ONLY for status signals */}
+                {[
+                  { module: "SPRINGS", status: "OPERATIONAL", color: "#2F6B45" },
+                  { module: "BEDS", status: "ACTIVE INTAKE", color: "#2F6B45" },
+                  { module: "WORKS", status: "ENROLLING", color: "#C6A64F" },
+                ].map((row) => (
+                  <div key={row.module} className="flex items-center justify-between px-5 py-4 border-b border-white/06 last:border-b-0">
+                    <div className="flex items-center gap-3">
+                      <div className="w-px h-5 bg-white/15" />
+                      <span className="text-sm font-bold text-white tracking-widest uppercase">{row.module}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ backgroundColor: row.color }} />
+                      <span className="text-xs font-mono tracking-widest" style={{ color: row.color }}>{row.status}</span>
+                    </div>
+                  </div>
+                ))}
+
+                {/* system metadata */}
+                <div className="px-5 py-4 border-t border-white/08 bg-white/02">
+                  <div className="grid grid-cols-2 gap-4">
+                    {[
+                      { label: "Jurisdiction", val: "McLean County" },
+                      { label: "Class", val: "501(c)(3) Nonprofit" },
+                      { label: "Model", val: "Circular Recovery" },
+                      { label: "Region", val: "Bloomington-Normal" },
+                    ].map((item) => (
+                      <div key={item.label}>
+                        <p className="text-xs font-mono text-white/30 uppercase mb-0.5">{item.label}</p>
+                        <p className="text-sm font-mono text-white/60">{item.val}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="px-5 py-3 border-t border-white/06 flex items-center justify-between">
+                  <span className="text-xs font-mono text-white/20">EIN: 41-2681068</span>
+                  <span className="text-xs font-mono text-white/20">EST. 2024</span>
+                </div>
+              </div>
+            </motion.div>
+
+          </div>
+        </div>
+      </section>
+
+      {/* ── IMPACT TELEMETRY ───────────────────────────────────────────────── */}
+      <ImpactTicker />
+
+      {/* ── SYSTEM CONTINUUM DIAGRAM ───────────────────────────────────────── */}
+      <section className="py-20 md:py-32 bg-[#030d16] relative overflow-hidden">
+        <div
+          className="absolute inset-0 opacity-[0.025] pointer-events-none"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(255,255,255,0.3) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.3) 1px, transparent 1px)",
             backgroundSize: "48px 48px",
           }}
         />
 
-        {/* Directional light falloff — right edge, no glow blobs */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#071826] via-[#071826]/80 to-transparent pointer-events-none z-10" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
 
-        {/* Documentary warehouse photography — operational physicality */}
-        <div className="absolute inset-0">
-          <img
-            src="https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?w=1400&q=75"
-            alt="Warehouse operations"
-            className="absolute right-0 top-0 h-full w-1/2 object-cover object-center opacity-30"
-          />
-          {/* Grid overlay on photo — keeps it structural */}
-          <div
-            className="absolute right-0 top-0 h-full w-1/2 opacity-[0.06]"
-            style={{
-              backgroundImage:
-                "linear-gradient(#2F6B45 1px, transparent 1px), linear-gradient(90deg, #2F6B45 1px, transparent 1px)",
-              backgroundSize: "48px 48px",
-            }}
-          />
-        </div>
-
-        <div className="container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-20 py-16 md:py-28">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: MECHANICAL }}
-            className="max-w-2xl"
-          >
-            {/* System status pill — JetBrains Mono, Recovery Gold */}
-            <div className="inline-flex items-center gap-2 border border-[#D9A441]/50 px-3 py-1.5 mb-8">
-              <span className="w-1.5 h-1.5 bg-[#D9A441] animate-pulse" />
-              <span className="text-[10px] font-black tracking-[0.2em] text-[#D9A441] uppercase font-mono">
-                Bloomington, Illinois — Est. 2024
-              </span>
-            </div>
-
-            {/* Master headline — Space Grotesk, forced uppercase */}
-            <h1 className="font-display font-black text-4xl sm:text-6xl md:text-7xl lg:text-8xl leading-[1.0] text-white uppercase tracking-tight mb-6">
-              Divert Waste.<br />
-              <span className="text-[#D9A441]">Rebuild Lives.</span>
-            </h1>
-
-            {/* Sub-headline — Inter body copy, not mono */}
-            <p className="text-base md:text-lg text-white/60 mb-10 leading-relaxed max-w-xl">
-              McLean County's circular mattress recovery infrastructure. An integrated system for environmental recovery and structured workforce reintegration.
+          <div className="mb-16">
+            <p className="text-xs font-mono text-white/35 tracking-widest uppercase mb-4">Operational Model</p>
+            <h2 className="font-display font-black text-4xl md:text-6xl text-white uppercase leading-tight">
+              THE KERNOVATE<br />
+              <span className="text-[#C6A64F]">CONTINUUM</span>
+            </h2>
+            <p className="text-base text-white/50 mt-5 max-w-xl leading-relaxed">
+              A closed-loop civic recovery system. Each module feeds the next — waste diverted becomes housing stabilized becomes workforce employed.
             </p>
+          </div>
 
-            {/* ── CTA Pipeline Array ── three audience entry points */}
-            <div className="flex flex-col sm:flex-row gap-3 flex-wrap">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px bg-white/08">
+            {continuum.map((node, i) => (
+              <motion.div
+                key={node.id}
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.08 }}
+                className={`bg-[#040f18] p-7 flex flex-col gap-4 relative ${node.loop ? "border border-[#C6A64F]/25" : ""}`}
+                data-testid={`card-continuum-${i + 1}`}
+              >
+                <div className="flex items-start justify-between">
+                  <span className={`text-3xl font-black font-mono leading-none ${node.loop ? "text-[#C6A64F]" : "text-white/15"}`}>
+                    {node.id}
+                  </span>
+                  {i < continuum.length - 1 ? (
+                    <ArrowDown className="w-3.5 h-3.5 rotate-[-45deg] md:rotate-0 lg:rotate-[-45deg] text-white/20" />
+                  ) : (
+                    <RotateCcw className="w-4 h-4 text-[#C6A64F]/40" />
+                  )}
+                </div>
 
-              {/* CTA 1: Commercial & Residential — Recovery Gold fill */}
-              <Link href="/schedule-pickup">
-                <button
-                  data-testid="button-hero-springs"
-                  className="
-                    flex items-center gap-3 text-xs font-black tracking-[0.14em] uppercase
-                    bg-[#D9A441] hover:bg-[#D9A441]/85 active:bg-[#D9A441]/75
-                    text-[#071826] py-3.5 px-6
-                    border border-[#D9A441]
-                    transition-colors duration-[220ms]
-                  "
-                  style={{ transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)" }}
-                >
-                  <Recycle className="w-4 h-4 flex-shrink-0" />
-                  SCHEDULE PICKUP // SPRINGS ENTRY
-                  <ArrowRight className="w-3 h-3 flex-shrink-0" />
-                </button>
-              </Link>
+                <div>
+                  <p className={`text-sm font-black tracking-widest uppercase leading-tight mb-1 ${node.loop ? "text-[#C6A64F]" : "text-white"}`}>
+                    {node.label}
+                  </p>
+                  <p className="text-xs font-mono text-white/30 tracking-widest uppercase">{node.sub}</p>
+                </div>
 
-              {/* CTA 2: Municipalities & Funders — Steel Blue outline */}
-              <Link href="/recycling">
-                <button
-                  data-testid="button-hero-data"
-                  className="
-                    flex items-center gap-3 text-xs font-black tracking-[0.14em] uppercase
-                    border border-[#3A78C2] text-[#3A78C2]
-                    hover:bg-[#3A78C2]/10 hover:border-[#3A78C2]
-                    py-3.5 px-6
-                    transition-colors duration-[220ms]
-                  "
-                  style={{ transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)" }}
-                >
-                  <Activity className="w-4 h-4 flex-shrink-0" />
-                  REVIEW INFRASTRUCTURE DATA
-                </button>
-              </Link>
+                <div className="h-px bg-white/08" />
 
-              {/* CTA 3: Social Workers & COC Agencies — text + arrow */}
-              <Link href="/referral-portal">
-                <button
-                  data-testid="button-hero-beds"
-                  className="
-                    flex items-center gap-3 text-xs font-black tracking-[0.14em] uppercase
-                    border border-white/15 hover:border-[#2F6B45]
-                    text-white/55 hover:text-white
-                    py-3.5 px-6
-                    transition-colors duration-[220ms]
-                  "
-                  style={{ transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)" }}
-                >
-                  <BedDouble className="w-4 h-4 flex-shrink-0" />
-                  REFER CLIENT // BEDS PORTAL
-                  <ArrowRight className="w-3 h-3 flex-shrink-0" />
-                </button>
-              </Link>
-            </div>
-          </motion.div>
+                <p className="text-sm text-white/50 leading-relaxed flex-1">
+                  {node.desc}
+                </p>
+              </motion.div>
+            ))}
+          </div>
+
+          <div className="mt-8 flex items-center gap-4">
+            <div className="h-px flex-1 bg-white/08" />
+            <span className="text-xs font-mono text-white/20 uppercase tracking-widest">
+              Waste → Recovery → Revenue → Housing → Workforce → Repeat
+            </span>
+            <div className="h-px flex-1 bg-white/08" />
+          </div>
+
         </div>
       </section>
 
-      {/* ── IMPACT TICKER ─────────────────────────────────────────────────── */}
-      <ImpactTicker />
-
-      {/* ── CORE CONTINUUM BENTO GRID ─────────────────────────────────────── */}
-      <section className="py-16 md:py-24 bg-[#071826] relative overflow-hidden">
-        {/* Background grid texture */}
+      {/* ── OPERATIONAL PROGRAM MODULES ────────────────────────────────────── */}
+      <section className="py-20 md:py-28 bg-[#071826] relative overflow-hidden">
         <div
-          className="absolute inset-0 opacity-[0.03]"
+          className="absolute inset-0 opacity-[0.02] pointer-events-none"
           style={{
             backgroundImage:
-              "linear-gradient(#2F6B45 1px, transparent 1px), linear-gradient(90deg, #2F6B45 1px, transparent 1px)",
+              "linear-gradient(rgba(255,255,255,0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.4) 1px, transparent 1px)",
             backgroundSize: "48px 48px",
           }}
         />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
 
-          {/* Section label */}
-          <div className="flex items-center gap-4 mb-3">
-            <div className="h-px flex-1 bg-[#2F6B45]/30" />
-            <span className="text-[9px] font-black tracking-[0.28em] text-[#2F6B45] uppercase font-mono">DATA SYSTEM // CORE_CONTINUUM_INDEX</span>
-            <div className="h-px flex-1 bg-[#2F6B45]/30" />
-          </div>
-          <p className="text-center text-[9px] font-mono text-[#2F6B45]/50 tracking-widest mb-10 uppercase">Integrated Program Infrastructure</p>
+          <p className="text-xs font-mono text-white/35 tracking-widest uppercase mb-12">Integrated Program Infrastructure</p>
 
-          {/* ── Bento Grid: SPRINGS (left, full-height) + BEDS/WORKS (right, stacked) ── */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-[#2F6B45]/20">
-
-            {/* SPRINGS — left column, spans 2 rows */}
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0, duration: 0.38, ease: MECHANICAL }}
-              className="
-                md:row-span-2
-                bg-[#071826] border border-[#2F6B45]/30 hover:border-[#2F6B45]
-                p-8 flex flex-col gap-6
-                transition-colors duration-[220ms] group
-              "
-              style={{ transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)" }}
-              data-testid="card-program-springs"
-            >
-              {/* Program label */}
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <Recycle className="w-4 h-4 text-[#2F6B45]" />
-                  <span className="text-[11px] font-black tracking-[0.22em] text-white uppercase font-display">SPRINGS</span>
-                  <span className="text-[#D9A441] font-black">//</span>
-                  <span className="text-[9px] font-black tracking-[0.18em] text-[#2F6B45] uppercase font-mono">LANDFILL DIVERSION</span>
-                </div>
-                <div className="h-px bg-[#2F6B45]/30 mt-3" />
-              </div>
-
-              {/* Body copy */}
-              <p className="text-white/60 text-sm leading-relaxed">
-                The mechanical engine. SPRINGS deconstructs post-consumer bedding waste, recovering raw bulk steel, polyurethane foam, structural timber, and textile fiber — keeping materials out of McLean County landfills while generating the operational revenue that funds BEDS and WORKS.
-              </p>
-
-              {/* Material manifest — dashed grid divider */}
-              <div className="border border-dashed border-[#2F6B45]/20 p-4 flex flex-col gap-2">
-                <p className="text-[9px] font-mono font-black tracking-[0.2em] text-[#2F6B45] uppercase mb-1">Input Manifest: 1× Mattress Unit</p>
-                {[
-                  { label: "HIGH-CARBON STEEL", pct: "56%", dest: "Smelted / Reclaimed" },
-                  { label: "POLYURETHANE FOAM", pct: "18%", dest: "Re-bonded Underlay" },
-                  { label: "STRUCTURAL TIMBER", pct: "15%", dest: "Mulch / Bio-fuel" },
-                  { label: "TEXTILE / COTTON",  pct: "11%", dest: "Industrial Fiber" },
-                ].map((m) => (
-                  <div key={m.label} className="flex items-center justify-between gap-4">
-                    <span className="text-[9px] font-mono font-bold tracking-wider text-white/40 uppercase">{m.label}</span>
-                    <span className="text-[9px] font-mono text-[#D9A441]">{m.pct}</span>
-                    <span className="text-[9px] font-mono text-white/25 flex-1 text-right">{m.dest}</span>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-white/08">
+            {programs.map((p, i) => (
+              <motion.div
+                key={p.label}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.1 }}
+                className="bg-[#040f18] hover:bg-[#060e18] flex flex-col gap-0 transition-all group"
+                data-testid={`card-program-${p.label.toLowerCase()}`}
+              >
+                {/* module header */}
+                <div className="px-7 pt-7 pb-5 border-b border-white/08">
+                  <div className="flex items-center gap-2 mb-3">
+                    <p.icon className="w-4 h-4 text-white/40" />
+                    <span className="text-sm font-black tracking-widest text-white uppercase">{p.label}</span>
+                    <span className="text-white/20 font-black text-sm">//</span>
+                    <span className="text-xs font-mono text-white/35 tracking-widest uppercase">{p.sub}</span>
                   </div>
-                ))}
-              </div>
-
-              <Link href="/recycling">
-                <span
-                  className="
-                    inline-flex items-center gap-2 text-[10px] font-black tracking-[0.2em] uppercase font-mono
-                    text-[#2F6B45] group-hover:text-[#D9A441]
-                    transition-colors duration-[220ms]
-                  "
-                  style={{ transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)" }}
-                >
-                  ACCESS SPRINGS LOGISTICS
-                  <ArrowRight className="w-3 h-3" />
-                </span>
-              </Link>
-            </motion.div>
-
-            {/* BEDS — right column, top row */}
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.08, duration: 0.38, ease: MECHANICAL }}
-              className="
-                bg-[#071826] border border-[#2F6B45]/30 hover:border-[#2F6B45]
-                p-8 flex flex-col gap-4
-                transition-colors duration-[220ms] group
-              "
-              style={{ transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)" }}
-              data-testid="card-program-beds"
-            >
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <BedDouble className="w-4 h-4 text-[#2F6B45]" />
-                  <span className="text-[11px] font-black tracking-[0.22em] text-white uppercase font-display">BEDS</span>
-                  <span className="text-[#D9A441] font-black">//</span>
-                  <span className="text-[9px] font-black tracking-[0.18em] text-[#2F6B45] uppercase font-mono">EMERGENCY LOGISTICS</span>
+                  {/* status indicator — green is correct here, it's a system state */}
+                  <div className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 animate-pulse inline-block rounded-full" style={{ backgroundColor: p.statusColor }} />
+                    <span className="text-xs font-mono tracking-widest" style={{ color: p.statusColor }}>{p.status}</span>
+                  </div>
                 </div>
-                <div className="h-px bg-[#2F6B45]/30 mt-3" />
-              </div>
 
-              <p className="text-white/60 text-sm leading-relaxed flex-1">
-                Recovered materials are thoroughly inspected, sanitized, and deployed directly to families in crisis via our Coordinated Entry referral networks. Kernovate's BEDS program serves housing agencies, shelters, and case workers across McLean County.
-              </p>
-
-              <Link href="/beds">
-                <span
-                  className="
-                    inline-flex items-center gap-2 text-[10px] font-black tracking-[0.2em] uppercase font-mono
-                    text-[#2F6B45] group-hover:text-[#D9A441]
-                    transition-colors duration-[220ms]
-                  "
-                  style={{ transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)" }}
-                >
-                  BEDS LOGISTICS PORTAL
-                  <ArrowRight className="w-3 h-3" />
-                </span>
-              </Link>
-            </motion.div>
-
-            {/* WORKS — right column, bottom row */}
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.16, duration: 0.38, ease: MECHANICAL }}
-              className="
-                bg-[#071826] border border-[#2F6B45]/30 hover:border-[#2F6B45]
-                p-8 flex flex-col gap-4
-                transition-colors duration-[220ms] group
-              "
-              style={{ transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)" }}
-              data-testid="card-program-works"
-            >
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <HardHat className="w-4 h-4 text-[#2F6B45]" />
-                  <span className="text-[11px] font-black tracking-[0.22em] text-white uppercase font-display">WORKS</span>
-                  <span className="text-[#D9A441] font-black">//</span>
-                  <span className="text-[9px] font-black tracking-[0.18em] text-[#2F6B45] uppercase font-mono">WORKFORCE PATHWAYS</span>
+                {/* module body */}
+                <div className="px-7 py-6 flex-1">
+                  <p className="text-sm text-white/55 leading-relaxed">{p.body}</p>
                 </div>
-                <div className="h-px bg-[#2F6B45]/30 mt-3" />
-              </div>
 
-              <p className="text-white/60 text-sm leading-relaxed flex-1">
-                Low-barrier green employment. Trainees design and run real sorting loops and machinery, building transferable technical skills. A direct path from acute crisis to stable self-sufficiency under one organizational roof.
-              </p>
+                {/* metric */}
+                <div className="px-7 py-4 border-t border-white/08 bg-white/02">
+                  <p className="text-xs font-mono text-white/30 uppercase tracking-widest mb-1">{p.metric.label}</p>
+                  <p className="text-2xl font-black text-white font-mono">{p.metric.val}</p>
+                </div>
 
-              <Link href="/works">
-                <span
-                  className="
-                    inline-flex items-center gap-2 text-[10px] font-black tracking-[0.2em] uppercase font-mono
-                    text-[#2F6B45] group-hover:text-[#D9A441]
-                    transition-colors duration-[220ms]
-                  "
-                  style={{ transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)" }}
-                >
-                  WORKS PATHWAY INFO
-                  <ArrowRight className="w-3 h-3" />
-                </span>
-              </Link>
-            </motion.div>
+                {/* CTA */}
+                <div className="px-7 py-4 border-t border-white/06">
+                  <Link href={p.href}>
+                    <span className="inline-flex items-center gap-2 text-sm font-bold text-white/50 group-hover:text-white transition-colors uppercase tracking-wide">
+                      {p.cta}
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                    </span>
+                  </Link>
+                </div>
+              </motion.div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* ── FOUNDER VIDEO ─────────────────────────────────────────────────── */}
-      <section className="py-16 md:py-24 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-4 mb-10">
-            <div className="h-px flex-1 bg-border" />
-            <span className="text-[10px] font-black tracking-[0.25em] text-primary/50 uppercase font-mono">Founder's Statement</span>
-            <div className="h-px flex-1 bg-border" />
-          </div>
+      {/* ── FOUNDER STATEMENT ─────────────────────────────────────────────── */}
+      <section className="py-20 md:py-28 bg-[#030d16] relative overflow-hidden border-t border-white/08">
+        <div
+          className="absolute inset-0 opacity-[0.02] pointer-events-none"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(255,255,255,0.3) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.3) 1px, transparent 1px)",
+            backgroundSize: "48px 48px",
+          }}
+        />
 
-          <div className="max-w-4xl mx-auto">
-            <div className="relative overflow-hidden bg-black aspect-video">
-              <iframe
-                className="absolute inset-0 w-full h-full"
-                src="https://www.youtube.com/embed/4Qmpm7GvKCY?si=NoAutoplay"
-                title="Message from Founder Kerry Kern"
-                frameBorder="0"
-                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                referrerPolicy="strict-origin-when-cross-origin"
-                allowFullScreen
-              />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+
+            {/* left: video */}
+            <div className="lg:col-span-7">
+              <p className="text-xs font-mono text-white/35 tracking-widest uppercase mb-8">Founder's Statement</p>
+              <div className="relative overflow-hidden bg-black aspect-video border border-white/10">
+                <iframe
+                  className="absolute inset-0 w-full h-full"
+                  src="https://www.youtube.com/embed/4Qmpm7GvKCY?si=NoAutoplay"
+                  title="Message from Founder Kerry Kern"
+                  frameBorder="0"
+                  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allowFullScreen
+                />
+              </div>
             </div>
 
-            <div className="mt-12 border border-[#2F6B45]/40 bg-[#071826] p-8 text-center">
-              <p className="text-[9px] font-black tracking-[0.22em] text-[#2F6B45] uppercase mb-3 font-mono">BEDS // Emergency Logistics</p>
-              <h3 className="font-display font-bold text-xl text-white mb-3">Partner with BEDS</h3>
-              <p className="text-white/60 mb-6 max-w-md mx-auto text-sm">
-                Housing agencies and case workers can submit referrals directly through our partner portal.
-              </p>
-              <a
-                href="https://docs.google.com/forms/d/1Svtst7voBrIH2WgBbc3OpWuiMPF8gUdI1fic9QfEYCs/viewform"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="
-                  inline-flex items-center gap-2
-                  border border-[#2F6B45] bg-[#2F6B45]/10 hover:bg-[#2F6B45]
-                  text-white font-black py-3 px-6
-                  text-xs tracking-widest uppercase
-                  transition-colors duration-[220ms]
-                "
-                style={{ transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)" }}
-              >
-                Submit a Referral
-                <ArrowRight className="w-3 h-3" />
-              </a>
+            {/* right: BEDS referral panel */}
+            <div className="lg:col-span-5">
+              <div className="border border-white/10 bg-[#071826]">
+                {/* panel header */}
+                <div className="flex items-center justify-between px-6 py-4 border-b border-white/08 bg-white/03">
+                  <div className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 bg-[#2F6B45] animate-pulse inline-block" />
+                    <span className="text-xs font-mono text-white/40 tracking-widest uppercase">BEDS — Referral Intake</span>
+                  </div>
+                  <BedDouble className="w-4 h-4 text-white/25" />
+                </div>
+
+                <div className="px-6 py-6">
+                  <h3 className="font-display font-black text-2xl text-white uppercase leading-tight mb-4">
+                    Partner with<br />
+                    <span className="text-[#C6A64F]">BEDS Program</span>
+                  </h3>
+                  <p className="text-sm text-white/50 leading-relaxed mb-6">
+                    Referral-based emergency bed deployment for McLean County. Housing agencies and certified case workers submit requests through the partner portal. No family turned away.
+                  </p>
+
+                  {[
+                    { label: "Access Model", val: "Agency referral only" },
+                    { label: "Response Window", val: "24–48 hours" },
+                    { label: "Service Area", val: "McLean County, IL" },
+                  ].map((row) => (
+                    <div key={row.label} className="flex items-center justify-between py-3 border-b border-white/06 last:border-b-0">
+                      <span className="text-xs font-mono text-white/30 uppercase tracking-widest">{row.label}</span>
+                      <span className="text-sm font-semibold text-white/70">{row.val}</span>
+                    </div>
+                  ))}
+
+                  <a
+                    href="https://docs.google.com/forms/d/1Svtst7voBrIH2WgBbc3OpWuiMPF8gUdI1fic9QfEYCs/viewform"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-6 w-full inline-flex items-center justify-center gap-2 bg-[#2F6B45] hover:bg-[#2F6B45]/85 text-white font-black py-4 px-6 transition-all text-sm tracking-wide uppercase"
+                    data-testid="button-beds-referral"
+                  >
+                    Submit Agency Referral
+                    <ArrowRight className="w-4 h-4" />
+                  </a>
+                </div>
+              </div>
+
+              {/* secondary link */}
+              <div className="mt-4 border border-white/06 px-6 py-4">
+                <p className="text-xs font-mono text-white/25 uppercase tracking-widest mb-2">Mattress Recycling Program</p>
+                <Link href="/recycling">
+                  <span className="inline-flex items-center gap-2 text-sm font-bold text-white/50 hover:text-white transition-colors uppercase tracking-wide">
+                    Schedule a Pickup — $30/unit
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </Link>
+              </div>
             </div>
+
           </div>
         </div>
       </section>

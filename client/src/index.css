@@ -1,139 +1,160 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;0,900;1,700;1,800&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* ── DESIGN TOKENS ────────────────────────────────────────────────────────── */
 :root {
-  /* ── Brand Palette ───────────────────────────────────────────────────────
-     60% Canvas:     Midnight Navy  [#071826] → 207 68%  9%
-     20% Structure:  Deep Eco Green [#2F6B45] → 149 41% 31%
-     10% Action:     Recovery Gold  [#D9A441] →  39 67% 55%
-     10% System:     Steel Blue     [#3A78C2] → 213 54% 49%
-  ── ──────────────────────────────────────────────────────────────────── */
+  /* Fonts — these must match Tailwind fontFamily keys */
+  --font-body:    'DM Sans', system-ui, sans-serif;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-mono:    ui-monospace, 'SFMono-Regular', 'Fira Code', Menlo, monospace;
 
-  --font-body: 'Inter', sans-serif;
-  --font-display: 'Space Grotesk', sans-serif;
-  --font-sans: 'Inter', sans-serif;
-  --font-serif: 'Space Grotesk', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  /* Tailwind font-family shims */
+  --font-sans:    var(--font-body);
+  --font-serif:   var(--font-display);
 
-  /* ── Core Surfaces ────────────────────────────────────────────────────── */
-  --background: 60 9% 97%;
-  --foreground: 0 0% 12%;
-
-  --card: 0 0% 100%;
-  --card-foreground: 0 0% 12%;
-
-  --popover: 0 0% 100%;
-  --popover-foreground: 0 0% 12%;
-
-  /* Deep Eco Green */
-  --primary: 149 41% 31%;
-  --primary-foreground: 60 9% 97%;
-
-  /* Earth Tan */
-  --secondary: 33 18% 81%;
+  /* shadcn / Radix design tokens (light mode — used on form pages) */
+  --background:           60 9% 97%;
+  --foreground:           0 0% 12%;
+  --card:                 0 0% 100%;
+  --card-foreground:      0 0% 12%;
+  --popover:              0 0% 100%;
+  --popover-foreground:   0 0% 12%;
+  --primary:              149 41% 31%;        /* Deep Green #2F6F4E */
+  --primary-foreground:   60 9% 97%;
+  --secondary:            33 18% 81%;         /* Earth Tan */
   --secondary-foreground: 149 41% 31%;
-
-  --muted: 33 18% 90%;
-  --muted-foreground: 149 30% 25%;
-
-  /* Recovery Gold — action triggers, economic mobility */
-  --accent: 39 67% 55%;
-  --accent-foreground: 207 68% 9%;
-
-  --destructive: 0 84.2% 60.2%;
+  --muted:                33 18% 90%;
+  --muted-foreground:     149 30% 25%;
+  --accent:               44 49% 54%;         /* Muted Gold #C6A64F */
+  --accent-foreground:    0 0% 5%;
+  --destructive:          0 84.2% 60.2%;
   --destructive-foreground: 210 40% 98%;
+  --border:               33 18% 85%;
+  --input:                33 18% 85%;
+  --ring:                 149 41% 31%;
+  --radius:               0.5rem;
 
-  --border: 33 18% 85%;
-  --input: 33 18% 85%;
-  --ring: 149 41% 31%;
+  /* Hierarchy contrast tokens — dark-page context */
+  --text-primary:   rgba(255, 255, 255, 1);     /* white — headings, dominant labels */
+  --text-body:      rgba(255, 255, 255, 0.68);  /* white/68 — body copy */
+  --text-secondary: rgba(255, 255, 255, 0.50);  /* white/50 — supporting text */
+  --text-meta:      rgba(255, 255, 255, 0.38);  /* white/38 — metadata, mono labels */
+  --text-dim:       rgba(255, 255, 255, 0.25);  /* white/25 — EINs, timestamps, ghosts */
 
-  /* Steel Blue — infrastructure logistics and mechanical telemetry */
-  --steel-blue: 213 54% 49%;
-  --steel-blue-foreground: 0 0% 100%;
-
-  /* ── Geometry ─────────────────────────────────────────────────────────────
-     Zero-radius: fabricated precision, engineered systems.
-     rounded-sm (4px) is the maximum acceptable curve in this system.
-  ── ──────────────────────────────────────────────────────────────────── */
-  --radius: 0rem;
-
-  /* ── Operational Surface Tokens ──────────────────────────────────────────
-     Different atmospheric contexts for different program areas.
-  ── ──────────────────────────────────────────────────────────────────── */
-  --surface-warehouse: 207 68% 9%;      /* Midnight Navy — SPRINGS / WORKS operational */
-  --surface-dashboard: 210 40% 7%;      /* Near-black — admin / data / metrics */
-  --surface-panel:     0 0% 100%;       /* Pure white — clean content panels */
-  --surface-muted:     60 9% 95%;       /* Off-white with slight warmth — reading sections */
-  --surface-industrial:149 20% 14%;     /* Dark green — BEDS / continuum callouts */
-
-  /* ── Mechanical Motion Tokens ────────────────────────────────────────────
-     Precise, fabricated movement. Not cinematic drift.
-  ── ──────────────────────────────────────────────────────────────────── */
-  --motion-mechanical: cubic-bezier(0.25, 1, 0.5, 1);   /* snap-in, ease-settle */
-  --motion-conveyor:   cubic-bezier(0.77, 0, 0.175, 1); /* hard-in, hard-out */
-  --motion-duration-fast:   120ms;
-  --motion-duration-base:   220ms;
-  --motion-duration-slow:   380ms;
+  /* Status color — ONLY used for system state signals */
+  --status-operational: #2F6B45;
+  --status-enrolling:   #C6A64F;
 }
 
+/* ── GLOBAL BASE ──────────────────────────────────────────────────────────── */
 @layer base {
   * {
     @apply border-border;
   }
+
+  html {
+    scroll-behavior: smooth;
+    /* 16px base = Tailwind default; explicit here for clarity */
+    font-size: 16px;
+  }
+
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-body);
+    font-size: 1rem;          /* 16px */
+    line-height: 1.65;        /* breathing room — was browser default ~1.2 */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
-  /* Headings: Space Grotesk display font. Color is context-dependent —
-     set at the section level, never globally. */
+
+  /* Headings: Playfair Display, tight tracking */
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
     @apply font-bold tracking-tight;
+    line-height: 1.05;
+  }
+
+  /* Prevent tiny type globally — 12px floor for all visible text */
+  small {
+    font-size: 0.75rem; /* 12px */
   }
 }
 
-/* ── Structural Panel System ─────────────────────────────────────────────────
-   Hard surfaces, subtle depth, no blur. Zero glassmorphism.
-── ───────────────────────────────────────────────────────────────────────── */
-@layer components {
-  .infrastructure-panel {
-    @apply bg-card border border-border;
-    box-shadow:
-      0 1px 0 rgba(0, 0, 0, 0.04),
-      0 8px 24px rgba(0, 0, 0, 0.06);
+/* ── SEMANTIC UTILITY CLASSES (dark-page hierarchy) ──────────────────────── */
+@layer utilities {
+  /* Tier 1 — primary content, headings */
+  .text-t1 {
+    color: var(--text-primary);
   }
 
-  .infrastructure-panel-dark {
-    background-color: hsl(var(--surface-warehouse));
-    border: 1px solid rgba(47, 107, 69, 0.30);
-    box-shadow:
-      0 1px 0 rgba(0, 0, 0, 0.12),
-      0 8px 24px rgba(0, 0, 0, 0.24);
+  /* Tier 2 — body copy, explanatory text ≥16px */
+  .text-t2 {
+    color: var(--text-body);
+    font-size: 1rem;
+    line-height: 1.7;
   }
 
-  .infrastructure-panel-industrial {
-    background-color: hsl(var(--surface-industrial));
-    border: 1px solid rgba(47, 107, 69, 0.50);
+  /* Tier 3 — supporting / secondary text */
+  .text-t3 {
+    color: var(--text-secondary);
+    font-size: 1rem;
+    line-height: 1.65;
   }
 
-  /* Mechanical transition shorthand — apply to interactive elements */
-  .transition-mechanical {
-    transition-timing-function: var(--motion-mechanical);
-    transition-duration: var(--motion-duration-base);
+  /* Tier 4 — metadata ONLY: mono, 12px, all-caps */
+  .text-meta {
+    color: var(--text-meta);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;    /* 12px */
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    line-height: 1.4;
   }
 
-  .transition-conveyor {
-    transition-timing-function: var(--motion-conveyor);
-    transition-duration: var(--motion-duration-base);
+  /* Status signal — green/gold, system-state text only */
+  .text-status-green {
+    color: var(--status-operational);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
   }
-}
+  .text-status-gold {
+    color: var(--status-enrolling);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
 
-/* ── Scroll ──────────────────────────────────────────────────────────────────
-   Smooth but precise — not cinematic.
-── ───────────────────────────────────────────────────────────────────────── */
-html {
-  scroll-behavior: smooth;
+  /* Glass panel */
+  .bg-glass {
+    @apply bg-white/70 backdrop-blur-md border border-white/20;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  /* Subtle grid texture — single declaration, no inline duplication */
+  .grid-texture {
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  /* Dense grid (hero sections) — slightly more visible */
+  .grid-texture-dense {
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
 }

@@ -34,6 +34,7 @@ import McLeanCounty from "@/pages/McLeanCounty";
 import Services from "@/pages/Services";
 import ServicesResidential from "@/pages/ServicesResidential";
 import ServicesCommercial from "@/pages/ServicesCommercial";
+import Impact from "@/pages/Impact";
 import NotFound from "@/pages/not-found";
 
 function ScrollToTop() {
@@ -81,6 +82,7 @@ function Router() {
           <Route path="/services/residential" component={ServicesResidential} />
           <Route path="/services/commercial" component={ServicesCommercial} />
           <Route path="/services" component={Services} />
+          <Route path="/impact" component={Impact} />
           <Route component={NotFound} />
         </Switch>
       </motion.div>
