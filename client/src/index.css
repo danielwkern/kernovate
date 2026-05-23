@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;500;600;700&family=Playfair+Display:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,16 +6,17 @@
 
 :root {
   /* ── Brand Palette ───────────────────────────────────────────────────────
-     Deep Eco Green:  #2F6B45 → 149 41% 31%
-     Earth Tan:       #D8CFC4 → 33 18% 81%
-     Muted Gold:      #C6A64F → 44 49% 54%
-     Off-white:       #F7F7F5 → 60 9% 97%
-     Midnight Navy:   #071826 → 207 68% 9%
-     Foreground:      #1F1F1F → 0 0% 12%
+     60% Canvas:     Midnight Navy  [#071826] → 207 68%  9%
+     20% Structure:  Deep Eco Green [#2F6B45] → 149 41% 31%
+     10% Action:     Recovery Gold  [#D9A441] →  39 67% 55%
+     10% System:     Steel Blue     [#3A78C2] → 213 54% 49%
   ── ──────────────────────────────────────────────────────────────────── */
 
-  --font-body: 'DM Sans', sans-serif;
-  --font-display: 'Playfair Display', serif;
+  --font-body: 'Inter', sans-serif;
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-sans: 'Inter', sans-serif;
+  --font-serif: 'Space Grotesk', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
 
   /* ── Core Surfaces ────────────────────────────────────────────────────── */
   --background: 60 9% 97%;
@@ -35,13 +36,12 @@
   --secondary: 33 18% 81%;
   --secondary-foreground: 149 41% 31%;
 
-  /* Earth Tan lighter for muted backgrounds */
   --muted: 33 18% 90%;
   --muted-foreground: 149 30% 25%;
 
-  /* Muted Gold */
-  --accent: 44 49% 54%;
-  --accent-foreground: 0 0% 5%;
+  /* Recovery Gold — action triggers, economic mobility */
+  --accent: 39 67% 55%;
+  --accent-foreground: 207 68% 9%;
 
   --destructive: 0 84.2% 60.2%;
   --destructive-foreground: 210 40% 98%;
@@ -50,10 +50,15 @@
   --input: 33 18% 85%;
   --ring: 149 41% 31%;
 
+  /* Steel Blue — infrastructure logistics and mechanical telemetry */
+  --steel-blue: 213 54% 49%;
+  --steel-blue-foreground: 0 0% 100%;
+
   /* ── Geometry ─────────────────────────────────────────────────────────────
-     Sharper corners = engineered systems, not lifestyle startup.
+     Zero-radius: fabricated precision, engineered systems.
+     rounded-sm (4px) is the maximum acceptable curve in this system.
   ── ──────────────────────────────────────────────────────────────────── */
-  --radius: 0.25rem;
+  --radius: 0rem;
 
   /* ── Operational Surface Tokens ──────────────────────────────────────────
      Different atmospheric contexts for different program areas.
@@ -82,10 +87,8 @@
     @apply bg-background text-foreground;
     font-family: var(--font-body);
   }
-  /* Headings: display font + tight tracking only.
-     Color is intentionally NOT set here — heading color is
-     context-dependent (charcoal on light, white on dark, gold for accent).
-     Control color at the section level, not globally. */
+  /* Headings: Space Grotesk display font. Color is context-dependent —
+     set at the section level, never globally. */
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
     @apply font-bold tracking-tight;
@@ -93,8 +96,7 @@
 }
 
 /* ── Structural Panel System ─────────────────────────────────────────────────
-   Replaces glassmorphism entirely. Hard surfaces, subtle depth, no blur.
-   Use these instead of bg-white/70 + backdrop-blur anywhere in the UI.
+   Hard surfaces, subtle depth, no blur. Zero glassmorphism.
 ── ───────────────────────────────────────────────────────────────────────── */
 @layer components {
   .infrastructure-panel {
@@ -130,7 +132,7 @@
 }
 
 /* ── Scroll ──────────────────────────────────────────────────────────────────
-   Smooth but not floaty — keep animation durations precise throughout the app.
+   Smooth but precise — not cinematic.
 ── ───────────────────────────────────────────────────────────────────────── */
 html {
   scroll-behavior: smooth;

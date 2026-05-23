@@ -52,6 +52,10 @@ export default {
           border: "var(--destructive-border)",
         },
         ring: "hsl(var(--ring) / <alpha-value>)",
+        "steel-blue": {
+          DEFAULT: "hsl(var(--steel-blue) / <alpha-value>)",
+          foreground: "hsl(var(--steel-blue-foreground) / <alpha-value>)",
+        },
         chart: {
           "1": "hsl(var(--chart-1) / <alpha-value>)",
           "2": "hsl(var(--chart-2) / <alpha-value>)",
@@ -86,6 +90,8 @@ export default {
         sans: ["var(--font-sans)"],
         serif: ["var(--font-serif)"],
         mono: ["var(--font-mono)"],
+        body: ["var(--font-body)"],
+        display: ["var(--font-display)"],
       },
       keyframes: {
         "accordion-down": {
