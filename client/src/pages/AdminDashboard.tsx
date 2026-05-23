@@ -488,7 +488,7 @@ function CalendarTab() {
 
       const bgColor =
         evt.type === "recycling" ? "#FF6B35" :
-        evt.type === "dropoff"   ? "#2F6F4E" :
+        evt.type === "dropoff"   ? "#6FA34D" :
         evt.type === "agency_pickup" ? "#6B46C1" :
         "#1B2A4A";
 
@@ -1326,7 +1326,7 @@ function RecyclingTab() {
           <Button
             size="sm"
             onClick={() => setShowPickupModal(true)}
-            className="bg-[#2F6F4E] border-[#2F6F4E] text-white hover:bg-[#2F6F4E]/90 shrink-0"
+            className="bg-springs border-springs text-white hover:bg-springs/90 shrink-0"
             data-testid="button-log-pickup"
           >
             <Plus className="w-4 h-4 mr-1" /> Log Pickup
@@ -2710,7 +2710,7 @@ function SettingsTab() {
           <Button
             type="submit"
             disabled={addMutation.isPending || !newEmail.trim()}
-            className="bg-[#2F6F4E] hover:bg-[#245a3e] text-white shrink-0"
+            className="bg-springs hover:bg-[#245a3e] text-white shrink-0"
             data-testid="button-add-admin"
           >
             {addMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Plus className="w-4 h-4 mr-1.5" />Add Admin</>}

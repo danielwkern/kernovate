@@ -49,7 +49,7 @@ export function MattressHero() {
       transition: { delay: 3.2, duration: 1, ease: "easeOut" }
     },
     glow: {
-      filter: ["drop-shadow(0 0 2px #C6A64F)", "drop-shadow(0 0 12px #C6A64F)", "drop-shadow(0 0 2px #C6A64F)"],
+      filter: ["drop-shadow(0 0 2px #D4A845)", "drop-shadow(0 0 12px #D4A845)", "drop-shadow(0 0 2px #D4A845)"],
       scale: [1, 1.05, 1],
       transition: { repeat: Infinity, duration: 3, ease: "easeInOut" }
     }

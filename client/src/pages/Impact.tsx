@@ -82,7 +82,7 @@ function MaterialBar({ label, pct, lbs }: { label: string; pct: number; lbs: num
       </div>
       <div className="h-1.5 bg-white/06 overflow-hidden">
         <motion.div
-          className="h-full bg-[#C6A64F]"
+          className="h-full bg-beds"
           initial={{ width: 0 }}
           animate={{ width: visible ? `${pct}%` : 0 }}
           transition={{ duration: 1.4, ease: "easeOut", delay: 0.1 }}
@@ -125,10 +125,10 @@ export default function Impact() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#071826] pb-24">
+    <div className="min-h-screen bg-surface-base pb-24">
 
       {/* ── HERO ──────────────────────────────────────────────────────────── */}
-      <div className="relative bg-[#040f18] border-b border-white/08 py-16 md:py-24 overflow-hidden">
+      <div className="relative bg-surface-card border-b border-white/08 py-16 md:py-24 overflow-hidden">
         <div className="absolute inset-0 grid-texture pointer-events-none" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
@@ -137,7 +137,7 @@ export default function Impact() {
             </p>
             <h1 className="font-display font-black text-4xl md:text-6xl text-white uppercase tracking-tight mb-5 leading-tight">
               Measuring<br />
-              <span className="text-[#C6A64F]">the Mission</span>
+              <span className="text-beds">the Mission</span>
             </h1>
             <p className="text-lg text-white/60 max-w-xl leading-relaxed">
               Live operational data from SPRINGS, BEDS, and WORKS — updated continuously as units are processed and deliveries are made.
@@ -184,7 +184,7 @@ export default function Impact() {
             {/* SPRINGS */}
             <motion.div
               initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-              className="bg-[#040f18] border border-white/06 p-7 flex flex-col gap-5"
+              className="bg-surface-card border border-white/06 p-7 flex flex-col gap-5"
             >
               <div className="flex items-center gap-3">
                 <Recycle className="w-4 h-4 text-white/40" />
@@ -193,8 +193,8 @@ export default function Impact() {
                   <p className="text-[10px] font-mono text-white/25 uppercase tracking-widest">Landfill Diversion</p>
                 </div>
                 <div className="ml-auto flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 bg-[#2F6B45] animate-pulse inline-block" />
-                  <span className="text-xs font-mono text-[#2F6B45]">Operational</span>
+                  <span className="w-1.5 h-1.5 bg-springs animate-pulse inline-block" />
+                  <span className="text-xs font-mono text-springs">Operational</span>
                 </div>
               </div>
 
@@ -227,7 +227,7 @@ export default function Impact() {
             {/* BEDS */}
             <motion.div
               initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.08 }}
-              className="bg-[#040f18] border border-white/06 p-7 flex flex-col gap-5"
+              className="bg-surface-card border border-white/06 p-7 flex flex-col gap-5"
             >
               <div className="flex items-center gap-3">
                 <BedDouble className="w-4 h-4 text-white/40" />
@@ -236,8 +236,8 @@ export default function Impact() {
                   <p className="text-[10px] font-mono text-white/25 uppercase tracking-widest">Emergency Logistics</p>
                 </div>
                 <div className="ml-auto flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 bg-[#2F6B45] animate-pulse inline-block" />
-                  <span className="text-xs font-mono text-[#2F6B45]">Active Intake</span>
+                  <span className="w-1.5 h-1.5 bg-springs animate-pulse inline-block" />
+                  <span className="text-xs font-mono text-springs">Active Intake</span>
                 </div>
               </div>
 
@@ -270,7 +270,7 @@ export default function Impact() {
             {/* WORKS */}
             <motion.div
               initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.16 }}
-              className="bg-[#040f18] border border-white/06 p-7 flex flex-col gap-5"
+              className="bg-surface-card border border-white/06 p-7 flex flex-col gap-5"
             >
               <div className="flex items-center gap-3">
                 <HardHat className="w-4 h-4 text-white/40" />
@@ -279,8 +279,8 @@ export default function Impact() {
                   <p className="text-[10px] font-mono text-white/25 uppercase tracking-widest">Workforce Pathways</p>
                 </div>
                 <div className="ml-auto flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 bg-[#C6A64F] animate-pulse inline-block" />
-                  <span className="text-xs font-mono text-[#C6A64F]">Enrolling</span>
+                  <span className="w-1.5 h-1.5 bg-beds animate-pulse inline-block" />
+                  <span className="text-xs font-mono text-beds">Enrolling</span>
                 </div>
               </div>
 
@@ -336,7 +336,7 @@ export default function Impact() {
             <div className="bg-white/03 border-b border-white/08 px-6 py-4">
               <p className="text-xs font-mono text-white/35 uppercase tracking-widest">Landfill Avoidance — Cumulative</p>
             </div>
-            <div className="p-8 space-y-6 bg-[#071826]">
+            <div className="p-8 space-y-6 bg-surface-base">
               {[
                 { label: "Total Weight Diverted", val: stats?.totalWeightLbs ?? 35495, suffix: " lbs" },
                 { label: "Equivalent Tonnage",    val: stats?.lifetimeTonnageDiverted ?? 17.75, dec: 2, suffix: " tons" },
@@ -360,7 +360,7 @@ export default function Impact() {
             <p className="text-xs font-mono text-white/35 uppercase tracking-widest">Geographic Footprint — Central Illinois</p>
           </div>
           <div className="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-white/08">
-            <div className="p-8 bg-[#071826]">
+            <div className="p-8 bg-surface-base">
               <h3 className="text-xl font-black text-white uppercase tracking-tight mb-4">McLean County, Illinois</h3>
               <p className="text-base text-white/55 leading-relaxed mb-6">
                 Kernovate's primary service area covers McLean County — including Bloomington and Normal — with an estimated 170,000 residents and one of the highest municipal solid waste volumes in downstate Illinois.
@@ -379,7 +379,7 @@ export default function Impact() {
                 ))}
               </div>
             </div>
-            <div className="p-8 bg-[#040f18]">
+            <div className="p-8 bg-surface-card">
               <h3 className="text-xl font-black text-white uppercase tracking-tight mb-4">Illinois Context</h3>
               <div className="space-y-5 text-base text-white/55 leading-relaxed">
                 <p>Illinois landfills receive an estimated 1.5–2 million mattresses annually — with McLean County contributing tens of thousands of units each year.</p>
@@ -402,7 +402,7 @@ export default function Impact() {
           <div className="bg-white/03 border-b border-white/08 px-6 py-4">
             <p className="text-xs font-mono text-white/35 uppercase tracking-widest">Add to the Impact</p>
           </div>
-          <div className="p-8 md:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-8 bg-[#071826]">
+          <div className="p-8 md:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-8 bg-surface-base">
             <div>
               <h3 className="text-2xl font-black text-white uppercase tracking-tight mb-3">Every Unit Counts</h3>
               <p className="text-base text-white/55 max-w-lg leading-relaxed">
@@ -411,7 +411,7 @@ export default function Impact() {
             </div>
             <div className="flex flex-col sm:flex-row gap-3 flex-shrink-0">
               <Link href="/schedule-pickup">
-                <button data-testid="impact-cta-pickup" className="inline-flex items-center gap-2 bg-[#2F6B45] hover:bg-[#2F6B45]/85 text-white font-black py-4 px-7 transition-all text-sm tracking-wide uppercase">
+                <button data-testid="impact-cta-pickup" className="inline-flex items-center gap-2 bg-springs hover:bg-springs/85 text-white font-black py-4 px-7 transition-all text-sm tracking-wide uppercase">
                   <Truck className="w-4 h-4" />
                   Schedule Pickup
                 </button>
@@ -423,7 +423,7 @@ export default function Impact() {
                 </button>
               </Link>
               <Link href="/donate">
-                <button data-testid="impact-cta-donate" className="inline-flex items-center gap-2 bg-[#C6A64F] hover:bg-[#C6A64F]/90 text-[#071826] font-black py-4 px-7 transition-all text-sm tracking-wide uppercase">
+                <button data-testid="impact-cta-donate" className="inline-flex items-center gap-2 bg-beds hover:bg-beds/90 text-surface-base font-black py-4 px-7 transition-all text-sm tracking-wide uppercase">
                   <Heart className="w-4 h-4" />
                   Donate
                 </button>

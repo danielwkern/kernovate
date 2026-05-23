@@ -52,6 +52,23 @@ export default {
           border: "var(--destructive-border)",
         },
         ring: "hsl(var(--ring) / <alpha-value>)",
+        /* ── PROGRAM IDENTITY TOKENS ──────────────────────────────────────────
+         *  Three colors locked to three programs. Never swap them.
+         *  Supports opacity modifiers: bg-springs/85, text-beds/60, etc.
+         * ────────────────────────────────────────────────────────────────── */
+        springs:       { DEFAULT: "#6FA34D" },   /* SPRINGS — mattress recovery */
+        beds:          { DEFAULT: "#D4A845" },   /* BEDS — emergency delivery */
+        works:         { DEFAULT: "#4A8BC9" },   /* WORKS — workforce re-entry */
+        tan:           { DEFAULT: "#C9A276" },   /* Earth tan — story/human moments */
+        "gold-pale":   { DEFAULT: "#F5E6C4" },   /* Pale gold — wordmark, display */
+
+        /* ── SURFACE TOKENS ─────────────────────────────────────────────────
+         *  Three depths. Always use these — never hardcode the hex.
+         * ────────────────────────────────────────────────────────────────── */
+        "surface-base": { DEFAULT: "#0A1628" },  /* page background */
+        "surface-card": { DEFAULT: "#112236" },  /* panels, telemetry, cards */
+        "surface-elev": { DEFAULT: "#1A2D45" },  /* dropdowns, hover, active */
+
         "steel-blue": {
           DEFAULT: "hsl(var(--steel-blue) / <alpha-value>)",
           foreground: "hsl(var(--steel-blue-foreground) / <alpha-value>)",

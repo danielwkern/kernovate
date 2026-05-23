@@ -5,7 +5,7 @@ export function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="bg-[#040f18] text-white border-t border-white/08">
+    <footer className="bg-surface-card text-white border-t border-white/08">
 
       {/* ── CONVERSION STRIP ────────────────────────────────────────────── */}
       <div className="border-b border-white/08 bg-[#030d16]">
@@ -23,7 +23,7 @@ export function Footer() {
               <Link href="/schedule-pickup">
                 <button
                   data-testid="footer-button-schedule"
-                  className="inline-flex items-center gap-2 bg-[#2F6B45] hover:bg-[#2F6B45]/85 text-white font-black py-3 px-6 transition-all text-sm tracking-wide uppercase"
+                  className="inline-flex items-center gap-2 bg-springs hover:bg-springs/85 text-white font-black py-3 px-6 transition-all text-sm tracking-wide uppercase"
                 >
                   <Truck className="w-4 h-4" />
                   Schedule Pickup
@@ -35,7 +35,7 @@ export function Footer() {
                 </button>
               </Link>
               <Link href="/donate">
-                <button className="inline-flex items-center gap-2 bg-[#C6A64F] hover:bg-[#C6A64F]/90 text-[#071826] font-black py-3 px-6 transition-all text-sm tracking-wide uppercase">
+                <button className="inline-flex items-center gap-2 bg-beds hover:bg-beds/90 text-surface-base font-black py-3 px-6 transition-all text-sm tracking-wide uppercase">
                   <Heart className="w-4 h-4" />
                   Donate
                 </button>

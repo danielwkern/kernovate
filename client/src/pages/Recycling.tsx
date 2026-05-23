@@ -70,10 +70,10 @@ const participants = [
 
 export default function Recycling() {
   return (
-    <div className="min-h-screen bg-[#071826] pb-24">
+    <div className="min-h-screen bg-surface-base pb-24">
 
       {/* ── HERO ──────────────────────────────────────────────────────────── */}
-      <div className="relative bg-[#040f18] border-b border-white/08 py-16 md:py-28 overflow-hidden">
+      <div className="relative bg-surface-card border-b border-white/08 py-16 md:py-28 overflow-hidden">
         <div className="absolute inset-0 grid-texture pointer-events-none" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
@@ -88,7 +88,7 @@ export default function Recycling() {
 
             <h1 className="font-display font-black text-5xl md:text-6xl lg:text-7xl text-white uppercase tracking-tight leading-tight mb-6 max-w-3xl">
               Deconstruction &amp;<br />
-              <span className="text-[#C6A64F]">Material Recovery</span>
+              <span className="text-beds">Material Recovery</span>
             </h1>
 
             <p className="text-lg text-white/65 max-w-2xl leading-relaxed mb-10">
@@ -99,7 +99,7 @@ export default function Recycling() {
               <Link href="/schedule-pickup">
                 <button
                   data-testid="button-schedule-pickup-hero"
-                  className="inline-flex items-center gap-3 bg-[#2F6B45] hover:bg-[#2F6B45]/85 text-white font-black py-4 px-8 transition-all text-base tracking-wide uppercase"
+                  className="inline-flex items-center gap-3 bg-springs hover:bg-springs/85 text-white font-black py-4 px-8 transition-all text-base tracking-wide uppercase"
                 >
                   <Truck className="w-5 h-5" />
                   Schedule a Pickup — $30
@@ -126,13 +126,13 @@ export default function Recycling() {
       <ImpactTicker variant="recycling" />
 
       {/* ── THREE SERVICE PATHS ───────────────────────────────────────────── */}
-      <section className="bg-[#071826] border-b border-white/06 py-12">
+      <section className="bg-surface-base border-b border-white/06 py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <p className="text-xs font-mono text-white/35 tracking-widest uppercase mb-6">How to Work With SPRINGS — Choose Your Path</p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-white/08">
 
             {/* Path 1: Drop-Off */}
-            <div className="bg-[#040f18] border border-white/06 p-7 flex flex-col gap-5">
+            <div className="bg-surface-card border border-white/06 p-7 flex flex-col gap-5">
               <div>
                 <p className="text-xs font-mono text-white/25 uppercase tracking-widest mb-2">Path 1</p>
                 <h3 className="text-xl font-black text-white uppercase tracking-tight mb-1">Drop-Off</h3>
@@ -159,12 +159,12 @@ export default function Recycling() {
             </div>
 
             {/* Path 2: Residential Pickup — highlighted as primary */}
-            <div className="bg-[#040f18] border border-[#2F6B45]/30 p-7 flex flex-col gap-5 relative">
-              <div className="absolute top-0 left-0 right-0 h-0.5 bg-[#2F6B45]" />
+            <div className="bg-surface-card border border-springs/30 p-7 flex flex-col gap-5 relative">
+              <div className="absolute top-0 left-0 right-0 h-0.5 bg-springs" />
               <div>
                 <p className="text-xs font-mono text-white/25 uppercase tracking-widest mb-2">Path 2</p>
                 <h3 className="text-xl font-black text-white uppercase tracking-tight mb-1">Residential Pickup</h3>
-                <p className="text-sm font-mono text-[#2F6B45] uppercase tracking-widest">$30 Per Unit</p>
+                <p className="text-sm font-mono text-springs uppercase tracking-widest">$30 Per Unit</p>
               </div>
               <div className="h-px bg-white/08" />
               <p className="text-base text-white/60 leading-relaxed flex-1">
@@ -177,7 +177,7 @@ export default function Recycling() {
               <Link href="/schedule-pickup">
                 <button
                   data-testid="button-schedule-path"
-                  className="w-full bg-[#2F6B45] hover:bg-[#2F6B45]/85 text-white font-black py-3.5 transition-all text-sm tracking-wide uppercase flex items-center justify-center gap-2"
+                  className="w-full bg-springs hover:bg-springs/85 text-white font-black py-3.5 transition-all text-sm tracking-wide uppercase flex items-center justify-center gap-2"
                 >
                   <Truck className="w-4 h-4" />
                   Schedule Pickup
@@ -187,11 +187,11 @@ export default function Recycling() {
             </div>
 
             {/* Path 3: Commercial */}
-            <div className="bg-[#040f18] border border-white/06 p-7 flex flex-col gap-5">
+            <div className="bg-surface-card border border-white/06 p-7 flex flex-col gap-5">
               <div>
                 <p className="text-xs font-mono text-white/25 uppercase tracking-widest mb-2">Path 3</p>
                 <h3 className="text-xl font-black text-white uppercase tracking-tight mb-1">Commercial Contract</h3>
-                <p className="text-sm font-mono text-[#C6A64F] uppercase tracking-widest">Volume Pricing</p>
+                <p className="text-sm font-mono text-beds uppercase tracking-widest">Volume Pricing</p>
               </div>
               <div className="h-px bg-white/08" />
               <p className="text-base text-white/60 leading-relaxed flex-1">
@@ -219,7 +219,7 @@ export default function Recycling() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
 
           <div className="flex items-start gap-4 mb-12">
-            <AlertTriangle className="w-5 h-5 text-[#C6A64F] flex-shrink-0 mt-1" />
+            <AlertTriangle className="w-5 h-5 text-beds flex-shrink-0 mt-1" />
             <div>
               <p className="text-xs font-mono text-white/35 tracking-widest uppercase mb-2">Environmental Context</p>
               <h2 className="text-3xl font-black text-white uppercase tracking-tight">
@@ -236,11 +236,11 @@ export default function Recycling() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.08 }}
-                className="bg-[#040f18] border border-white/06 p-7 flex flex-col gap-4"
+                className="bg-surface-card border border-white/06 p-7 flex flex-col gap-4"
                 data-testid={`stat-why-${i}`}
               >
                 <div>
-                  <p className="text-4xl font-black text-[#C6A64F] font-mono leading-none mb-2">{s.val}</p>
+                  <p className="text-4xl font-black text-beds font-mono leading-none mb-2">{s.val}</p>
                   <p className="text-sm font-bold text-white/70 uppercase tracking-wide leading-tight">{s.unit}</p>
                 </div>
                 <div className="h-px bg-white/08" />
@@ -256,7 +256,7 @@ export default function Recycling() {
       </section>
 
       {/* ── HOW IT WORKS ──────────────────────────────────────────────────── */}
-      <section className="py-16 md:py-24 bg-[#071826] border-b border-white/06">
+      <section className="py-16 md:py-24 bg-surface-base border-b border-white/06">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
           <h2 className="text-3xl font-black text-white uppercase tracking-tight mb-3">
@@ -274,7 +274,7 @@ export default function Recycling() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.07 }}
-                className="bg-[#040f18] border border-white/06 hover:border-white/14 p-7 flex flex-col gap-5 transition-all"
+                className="bg-surface-card border border-white/06 hover:border-white/14 p-7 flex flex-col gap-5 transition-all"
                 data-testid={`how-step-${i}`}
               >
                 <div className="flex items-end justify-between">
@@ -333,7 +333,7 @@ export default function Recycling() {
                 "Supports Local Families",
                 "Funds WORKS Job Training",
               ].map((item) => (
-                <div key={item} className="flex items-center gap-3 bg-[#071826] border border-white/06 p-5">
+                <div key={item} className="flex items-center gap-3 bg-surface-base border border-white/06 p-5">
                   <Recycle className="w-4 h-4 text-white/35 flex-shrink-0" />
                   <span className="text-sm font-semibold text-white/70 uppercase tracking-wide">{item}</span>
                 </div>
@@ -346,14 +346,14 @@ export default function Recycling() {
             <div className="bg-white/03 border-b border-white/08 px-6 py-4 flex items-center justify-between">
               <p className="text-xs font-mono text-white/35 tracking-widest uppercase">Who We Accept</p>
               <div className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 bg-[#2F6B45] animate-pulse inline-block" />
-                <span className="text-xs font-mono text-[#2F6B45] tracking-widest uppercase">Operational</span>
+                <span className="w-1.5 h-1.5 bg-springs animate-pulse inline-block" />
+                <span className="text-xs font-mono text-springs tracking-widest uppercase">Operational</span>
               </div>
             </div>
 
             <div className="divide-y divide-white/06">
               {participants.map((p) => (
-                <div key={p.title} className="flex gap-5 p-6 bg-[#071826]">
+                <div key={p.title} className="flex gap-5 p-6 bg-surface-base">
                   <div className="w-10 h-10 border border-white/10 flex items-center justify-center flex-shrink-0">
                     <p.icon className="w-4 h-4 text-white/40" />
                   </div>
@@ -365,11 +365,11 @@ export default function Recycling() {
               ))}
             </div>
 
-            <div className="p-6 bg-[#040f18] border-t border-white/08">
+            <div className="p-6 bg-surface-card border-t border-white/08">
               <Link href="/schedule-pickup">
                 <button
                   data-testid="button-schedule-pickup"
-                  className="w-full bg-[#2F6B45] hover:bg-[#2F6B45]/85 text-white font-black py-4 transition-all flex items-center justify-center gap-3 text-base tracking-wide uppercase mb-3"
+                  className="w-full bg-springs hover:bg-springs/85 text-white font-black py-4 transition-all flex items-center justify-center gap-3 text-base tracking-wide uppercase mb-3"
                 >
                   <Truck className="w-5 h-5" />
                   Schedule Pickup — $30

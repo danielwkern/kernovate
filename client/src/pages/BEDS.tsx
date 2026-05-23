@@ -5,15 +5,15 @@ import { motion } from "framer-motion";
 
 export default function BEDS() {
   return (
-    <div className="min-h-screen bg-[#071826] pb-24">
+    <div className="min-h-screen bg-surface-base pb-24">
 
       {/* ── HERO — action first ───────────────────────────────────────────── */}
-      <div className="relative bg-[#040f18] border-b border-white/10 py-16 md:py-28 overflow-hidden">
+      <div className="relative bg-surface-card border-b border-white/10 py-16 md:py-28 overflow-hidden">
         <div
           className="absolute inset-0 opacity-[0.03] pointer-events-none"
           style={{
             backgroundImage:
-              "linear-gradient(#2F6B45 1px, transparent 1px), linear-gradient(90deg, #2F6B45 1px, transparent 1px)",
+              "linear-gradient(#6FA34D 1px, transparent 1px), linear-gradient(90deg, #6FA34D 1px, transparent 1px)",
             backgroundSize: "48px 48px",
           }}
         />
@@ -31,7 +31,7 @@ export default function BEDS() {
 
             <h1 className="font-display font-black text-5xl md:text-6xl lg:text-7xl text-white uppercase tracking-tight leading-tight mb-6 max-w-3xl">
               Beds Emergency<br />
-              <span className="text-[#C6A64F]">Delivery Service</span>
+              <span className="text-beds">Delivery Service</span>
             </h1>
 
             <p className="text-lg text-white/65 max-w-2xl leading-relaxed mb-8">
@@ -60,16 +60,16 @@ export default function BEDS() {
               </div>
 
               {/* Path 2: Refer a Client */}
-              <div className="border border-[#2F6B45]/35 bg-[#2F6B45]/08 p-6 flex flex-col gap-4">
+              <div className="border border-springs/35 bg-springs/08 p-6 flex flex-col gap-4">
                 <div>
-                  <p className="text-xs font-mono text-[#2F6B45] uppercase tracking-widest mb-2">For Partner Agencies</p>
+                  <p className="text-xs font-mono text-springs uppercase tracking-widest mb-2">For Partner Agencies</p>
                   <h3 className="text-xl font-black text-white uppercase tracking-tight">Refer a Client</h3>
                 </div>
                 <p className="text-sm text-white/60 leading-relaxed flex-1">
                   Case worker at a housing agency, shelter, or social services org? Submit a referral to coordinate bed delivery for a household in crisis.
                 </p>
                 <Link href="/referral-portal" data-testid="button-refer-client">
-                  <button className="w-full bg-[#2F6B45] hover:bg-[#2F6B45]/85 text-white font-black py-3.5 transition-all text-sm tracking-wide uppercase flex items-center justify-center gap-2">
+                  <button className="w-full bg-springs hover:bg-springs/85 text-white font-black py-3.5 transition-all text-sm tracking-wide uppercase flex items-center justify-center gap-2">
                     <Building2 className="w-4 h-4" />
                     Agency Portal
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -135,12 +135,12 @@ export default function BEDS() {
             <div className="bg-white/04 border-b border-white/10 px-6 py-4 flex items-center justify-between">
               <p className="text-xs font-mono text-white/40 tracking-widest uppercase">Agency Portal</p>
               <div className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 bg-[#2F6B45] animate-pulse inline-block" />
-                <span className="text-xs font-mono text-[#2F6B45] tracking-widest">Active Intake</span>
+                <span className="w-1.5 h-1.5 bg-springs animate-pulse inline-block" />
+                <span className="text-xs font-mono text-springs tracking-widest">Active Intake</span>
               </div>
             </div>
 
-            <div className="p-6 bg-[#071826] space-y-6">
+            <div className="p-6 bg-surface-base space-y-6">
               <div>
                 <h3 className="text-xl font-bold text-white mb-2" data-testid="text-housing-partners">
                   Housing Partners
@@ -171,7 +171,7 @@ export default function BEDS() {
                 <Link href="/referral-portal">
                   <button
                     data-testid="link-referral-portal"
-                    className="w-full bg-[#2F6B45] hover:bg-[#2F6B45]/85 text-white font-black py-4 transition-all flex items-center justify-center gap-3 text-base tracking-wide uppercase"
+                    className="w-full bg-springs hover:bg-springs/85 text-white font-black py-4 transition-all flex items-center justify-center gap-3 text-base tracking-wide uppercase"
                   >
                     <Building2 className="w-5 h-5" />
                     Agency Referral Portal
@@ -193,7 +193,7 @@ export default function BEDS() {
             </div>
 
             {/* continuum link */}
-            <div className="px-6 py-5 border-t border-white/08 bg-[#040f18]">
+            <div className="px-6 py-5 border-t border-white/08 bg-surface-card">
               <p className="text-sm text-white/40 leading-relaxed mb-3">
                 Clients stabilized through BEDS may be referred into the WORKS Workforce Pathways program for employment training.
               </p>
@@ -230,11 +230,11 @@ export default function BEDS() {
               initial={{ opacity: 0, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              className="bg-[#040f18] border border-white/06 p-7 flex flex-col gap-5"
+              className="bg-surface-card border border-white/06 p-7 flex flex-col gap-5"
               data-testid="story-family-transition"
             >
               <div>
-                <p className="text-xs font-mono text-[#C6A64F] uppercase tracking-widest mb-2">Family in Transition</p>
+                <p className="text-xs font-mono text-beds uppercase tracking-widest mb-2">Family in Transition</p>
                 <p className="text-xs font-mono text-white/25 uppercase tracking-widest">Bloomington, IL · 2024</p>
               </div>
               <div className="h-px bg-white/08" />
@@ -252,11 +252,11 @@ export default function BEDS() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: 0.08 }}
-              className="bg-[#040f18] border border-white/06 p-7 flex flex-col gap-5"
+              className="bg-surface-card border border-white/06 p-7 flex flex-col gap-5"
               data-testid="story-workforce-reentry"
             >
               <div>
-                <p className="text-xs font-mono text-[#C6A64F] uppercase tracking-widest mb-2">Workforce Re-Entry</p>
+                <p className="text-xs font-mono text-beds uppercase tracking-widest mb-2">Workforce Re-Entry</p>
                 <p className="text-xs font-mono text-white/25 uppercase tracking-widest">Normal, IL · 2024</p>
               </div>
               <div className="h-px bg-white/08" />
@@ -274,11 +274,11 @@ export default function BEDS() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: 0.16 }}
-              className="bg-[#040f18] border border-white/06 p-7 flex flex-col gap-5"
+              className="bg-surface-card border border-white/06 p-7 flex flex-col gap-5"
               data-testid="story-single-parent"
             >
               <div>
-                <p className="text-xs font-mono text-[#C6A64F] uppercase tracking-widest mb-2">Single-Parent Household</p>
+                <p className="text-xs font-mono text-beds uppercase tracking-widest mb-2">Single-Parent Household</p>
                 <p className="text-xs font-mono text-white/25 uppercase tracking-widest">McLean County · 2024</p>
               </div>
               <div className="h-px bg-white/08" />
@@ -297,7 +297,7 @@ export default function BEDS() {
               All BEDS deliveries are coordinated through verified partner agencies. If you represent a housing agency or social services organization and want to become a referral partner, contact us.
             </p>
             <Link href="/referral-portal" className="flex-shrink-0">
-              <button className="inline-flex items-center gap-2 bg-[#2F6B45] hover:bg-[#2F6B45]/85 text-white font-black py-3.5 px-7 transition-all text-sm tracking-wide uppercase whitespace-nowrap">
+              <button className="inline-flex items-center gap-2 bg-springs hover:bg-springs/85 text-white font-black py-3.5 px-7 transition-all text-sm tracking-wide uppercase whitespace-nowrap">
                 Agency Portal
                 <ArrowRight className="w-4 h-4" />
               </button>

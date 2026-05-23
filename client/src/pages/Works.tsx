@@ -53,15 +53,15 @@ const populations = [
 
 export default function Works() {
   return (
-    <div className="min-h-screen bg-[#071826] pb-24">
+    <div className="min-h-screen bg-surface-base pb-24">
 
       {/* ── HERO ──────────────────────────────────────────────────────────── */}
-      <div className="relative bg-[#040f18] border-b border-white/10 py-16 md:py-28 overflow-hidden">
+      <div className="relative bg-surface-card border-b border-white/10 py-16 md:py-28 overflow-hidden">
         <div
           className="absolute inset-0 opacity-[0.03] pointer-events-none"
           style={{
             backgroundImage:
-              "linear-gradient(#1E6FA8 1px, transparent 1px), linear-gradient(90deg, #1E6FA8 1px, transparent 1px)",
+              "linear-gradient(#4A8BC9 1px, transparent 1px), linear-gradient(90deg, #4A8BC9 1px, transparent 1px)",
             backgroundSize: "48px 48px",
           }}
         />
@@ -74,7 +74,7 @@ export default function Works() {
           >
             {/* launch status — status indicator only, green used correctly */}
             <div className="inline-flex items-center gap-2 border border-white/15 px-3 py-1.5 mb-6">
-              <span className="w-1.5 h-1.5 bg-[#C6A64F] animate-pulse inline-block" />
+              <span className="w-1.5 h-1.5 bg-beds animate-pulse inline-block" />
               <span className="text-xs font-mono text-white/50 tracking-widest uppercase">Launching Q2 2026</span>
             </div>
 
@@ -85,7 +85,7 @@ export default function Works() {
 
             <h1 className="font-display font-black text-5xl md:text-6xl lg:text-7xl text-white uppercase tracking-tight leading-tight mb-6 max-w-3xl">
               Green Jobs.<br />
-              <span className="text-[#C6A64F]">Real Pathways.</span>
+              <span className="text-beds">Real Pathways.</span>
             </h1>
 
             <p className="text-lg text-white/65 max-w-2xl leading-relaxed mb-10">
@@ -96,7 +96,7 @@ export default function Works() {
               <Link href="/contact">
                 <button
                   data-testid="button-works-refer"
-                  className="inline-flex items-center gap-3 bg-[#1E6FA8] hover:bg-[#1E6FA8]/85 text-white font-black py-4 px-8 transition-all text-base tracking-wide uppercase"
+                  className="inline-flex items-center gap-3 bg-works hover:bg-works/85 text-white font-black py-4 px-8 transition-all text-base tracking-wide uppercase"
                 >
                   Refer Someone
                   <ArrowRight className="w-4 h-4" />
@@ -135,7 +135,7 @@ export default function Works() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.1 }}
-                className="bg-[#040f18] border border-white/08 p-7 flex flex-col gap-5"
+                className="bg-surface-card border border-white/08 p-7 flex flex-col gap-5"
                 data-testid={`continuum-step-${i}`}
               >
                 {/* step number — large, authoritative */}
@@ -189,8 +189,8 @@ export default function Works() {
               <div className="bg-white/04 border-b border-white/10 px-6 py-4 flex items-center justify-between">
                 <p className="text-xs font-mono text-white/40 tracking-widest uppercase">Certification Track</p>
                 <div className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 bg-[#1E6FA8] animate-pulse inline-block" />
-                  <span className="text-xs font-mono text-[#1E6FA8] tracking-widest">Enrolling</span>
+                  <span className="w-1.5 h-1.5 bg-works animate-pulse inline-block" />
+                  <span className="text-xs font-mono text-works tracking-widest">Enrolling</span>
                 </div>
               </div>
 
@@ -202,7 +202,7 @@ export default function Works() {
                     whileInView={{ opacity: 1 }}
                     viewport={{ once: true }}
                     transition={{ delay: i * 0.07 }}
-                    className="p-6 bg-[#071826] flex items-start gap-5"
+                    className="p-6 bg-surface-base flex items-start gap-5"
                     data-testid={`metric-works-cert-${i}`}
                   >
                     <span className="text-2xl font-black text-white/10 font-mono flex-shrink-0 leading-none">
@@ -237,7 +237,7 @@ export default function Works() {
                 whileInView={{ opacity: 1 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.08 }}
-                className="bg-[#071826] border border-white/08 hover:border-white/18 p-8 transition-all"
+                className="bg-surface-base border border-white/08 hover:border-white/18 p-8 transition-all"
                 data-testid={`card-population-${i}`}
               >
                 <h3 className="text-xl font-bold text-white mb-4">{p.label}</h3>
@@ -266,7 +266,7 @@ export default function Works() {
               <Link href="/contact">
                 <button
                   data-testid="button-works-cta-refer"
-                  className="inline-flex items-center gap-3 bg-[#1E6FA8] hover:bg-[#1E6FA8]/85 text-white font-black py-4 px-7 transition-all text-base tracking-wide uppercase"
+                  className="inline-flex items-center gap-3 bg-works hover:bg-works/85 text-white font-black py-4 px-7 transition-all text-base tracking-wide uppercase"
                 >
                   Refer Someone
                   <ArrowRight className="w-4 h-4" />

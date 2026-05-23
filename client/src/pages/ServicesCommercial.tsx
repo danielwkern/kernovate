@@ -93,12 +93,12 @@ const faqs = [
 
 export default function ServicesCommercial() {
   return (
-    <div className="min-h-screen bg-[#071826] pb-24">
+    <div className="min-h-screen bg-surface-base pb-24">
 
       {/* ── HERO ──────────────────────────────────────────────────────────── */}
-      <div className="relative bg-[#040f18] border-b border-white/08 py-16 md:py-28 overflow-hidden">
+      <div className="relative bg-surface-card border-b border-white/08 py-16 md:py-28 overflow-hidden">
         <div className="absolute inset-0 grid-texture pointer-events-none" />
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[#2F6B45]/05 rounded-full blur-[120px] pointer-events-none" />
+        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-springs/05 rounded-full blur-[120px] pointer-events-none" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <motion.div
@@ -112,7 +112,7 @@ export default function ServicesCommercial() {
 
             <h1 className="font-display font-black text-5xl md:text-6xl lg:text-7xl text-white uppercase tracking-tight leading-tight mb-6 max-w-3xl">
               Commercial<br />
-              <span className="text-[#C6A64F]">Volume Pickup</span>
+              <span className="text-beds">Volume Pickup</span>
             </h1>
 
             <p className="text-lg text-white/65 max-w-2xl leading-relaxed mb-10">
@@ -123,7 +123,7 @@ export default function ServicesCommercial() {
               <Link href="/contact">
                 <button
                   data-testid="button-commercial-quote"
-                  className="inline-flex items-center gap-3 bg-[#2F6B45] hover:bg-[#2F6B45]/85 text-white font-black py-4 px-8 transition-all text-base tracking-wide uppercase"
+                  className="inline-flex items-center gap-3 bg-springs hover:bg-springs/85 text-white font-black py-4 px-8 transition-all text-base tracking-wide uppercase"
                 >
                   Request a Quote
                   <ArrowRight className="w-4 h-4" />
@@ -177,7 +177,7 @@ export default function ServicesCommercial() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.07 }}
-                className="bg-[#071826] border border-white/06 hover:border-white/15 p-7 flex flex-col gap-5 transition-all"
+                className="bg-surface-base border border-white/06 hover:border-white/15 p-7 flex flex-col gap-5 transition-all"
                 data-testid={`card-client-${i}`}
               >
                 <div className="flex items-start gap-4">
@@ -209,7 +209,7 @@ export default function ServicesCommercial() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.08 }}
-                className="bg-[#040f18] border border-white/06 p-7 flex flex-col gap-5"
+                className="bg-surface-card border border-white/06 p-7 flex flex-col gap-5"
                 data-testid={`card-workflow-${i}`}
               >
                 <span className="text-5xl font-black text-white/10 font-mono leading-none">{step.step}</span>
@@ -238,7 +238,7 @@ export default function ServicesCommercial() {
               <Link href="/contact">
                 <button
                   data-testid="button-documentation-cta"
-                  className="inline-flex items-center gap-3 bg-[#2F6B45] hover:bg-[#2F6B45]/85 text-white font-black py-4 px-8 transition-all text-base tracking-wide uppercase"
+                  className="inline-flex items-center gap-3 bg-springs hover:bg-springs/85 text-white font-black py-4 px-8 transition-all text-base tracking-wide uppercase"
                 >
                   Request Commercial Service
                   <ArrowRight className="w-4 h-4" />
@@ -254,7 +254,7 @@ export default function ServicesCommercial() {
                   whileInView={{ opacity: 1 }}
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.07 }}
-                  className="p-6 bg-[#071826] flex items-start gap-5"
+                  className="p-6 bg-surface-base flex items-start gap-5"
                   data-testid={`deliverable-${i}`}
                 >
                   <d.icon className="w-5 h-5 text-white/30 flex-shrink-0 mt-0.5" />
@@ -273,7 +273,7 @@ export default function ServicesCommercial() {
           <div className="bg-white/03 border-b border-white/08 px-6 py-4">
             <p className="text-xs font-mono text-white/35 uppercase tracking-widest">Service Coverage</p>
           </div>
-          <div className="p-8 md:p-12 bg-[#071826]">
+          <div className="p-8 md:p-12 bg-surface-base">
             <div className="grid md:grid-cols-2 gap-12 items-center">
               <div>
                 <h3 className="text-2xl font-black text-white uppercase tracking-tight mb-5">
@@ -296,7 +296,7 @@ export default function ServicesCommercial() {
                   ))}
                 </div>
               </div>
-              <div className="border border-white/08 p-8 bg-[#040f18]">
+              <div className="border border-white/08 p-8 bg-surface-card">
                 <p className="text-xs font-mono text-white/35 uppercase tracking-widest mb-4">Contact for Volume Accounts</p>
                 <div className="space-y-4">
                   <div className="flex items-center gap-3">
@@ -314,7 +314,7 @@ export default function ServicesCommercial() {
                 </div>
                 <div className="h-px bg-white/08 my-6" />
                 <Link href="/contact">
-                  <button className="w-full bg-[#2F6B45] hover:bg-[#2F6B45]/85 text-white font-black py-4 transition-all text-sm tracking-wide uppercase flex items-center justify-center gap-2">
+                  <button className="w-full bg-springs hover:bg-springs/85 text-white font-black py-4 transition-all text-sm tracking-wide uppercase flex items-center justify-center gap-2">
                     Submit Volume Request
                     <ArrowRight className="w-4 h-4" />
                   </button>
@@ -338,7 +338,7 @@ export default function ServicesCommercial() {
                 whileInView={{ opacity: 1 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.06 }}
-                className="border border-white/08 bg-[#040f18] p-7"
+                className="border border-white/08 bg-surface-card p-7"
                 data-testid={`faq-${i}`}
               >
                 <h4 className="text-base font-bold text-white mb-3">{faq.q}</h4>
@@ -372,7 +372,7 @@ export default function ServicesCommercial() {
               <Link href="/contact">
                 <button
                   data-testid="button-volume-request"
-                  className="inline-flex items-center gap-3 bg-[#2F6B45] hover:bg-[#2F6B45]/85 text-white font-black py-4 px-7 transition-all text-base tracking-wide uppercase"
+                  className="inline-flex items-center gap-3 bg-springs hover:bg-springs/85 text-white font-black py-4 px-7 transition-all text-base tracking-wide uppercase"
                 >
                   Submit Request
                   <ArrowRight className="w-4 h-4" />

@@ -48,7 +48,7 @@ function createPickupConfirmationEmail(pickup: PickupRequest): string {
         <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
           <!-- Header -->
           <tr>
-            <td style="background-color: #2F6B45; padding: 30px; text-align: center;">
+            <td style="background-color: #6FA34D; padding: 30px; text-align: center;">
               <h1 style="color: #ffffff; margin: 0; font-size: 28px; font-weight: 600;">Kernovate</h1>
               <p style="color: #D8CFC4; margin: 8px 0 0 0; font-size: 14px;">Mattress Recycling & BEDS Program</p>
             </td>
@@ -57,7 +57,7 @@ function createPickupConfirmationEmail(pickup: PickupRequest): string {
           <!-- Success Badge -->
           <tr>
             <td style="padding: 40px 30px 20px 30px; text-align: center;">
-              <div style="display: inline-block; background-color: #2F6B45; border-radius: 50%; width: 80px; height: 80px; line-height: 80px;">
+              <div style="display: inline-block; background-color: #6FA34D; border-radius: 50%; width: 80px; height: 80px; line-height: 80px;">
                 <span style="color: #ffffff; font-size: 40px;">✓</span>
               </div>
               <h2 style="color: #333333; margin: 20px 0 10px 0; font-size: 24px;">${serviceLabel} Scheduled!</h2>
@@ -68,9 +68,9 @@ function createPickupConfirmationEmail(pickup: PickupRequest): string {
           <!-- Confirmation Number -->
           <tr>
             <td style="padding: 0 30px;">
-              <div style="background-color: #f8f9fa; border-radius: 8px; padding: 20px; text-align: center; border: 2px dashed #2F6B45;">
+              <div style="background-color: #f8f9fa; border-radius: 8px; padding: 20px; text-align: center; border: 2px dashed #6FA34D;">
                 <p style="color: #666666; margin: 0 0 5px 0; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">Confirmation Number</p>
-                <p style="color: #2F6B45; margin: 0; font-size: 28px; font-weight: 700; font-family: monospace;">${pickup.confirmationNumber}</p>
+                <p style="color: #6FA34D; margin: 0; font-size: 28px; font-weight: 700; font-family: monospace;">${pickup.confirmationNumber}</p>
               </div>
             </td>
           </tr>
@@ -113,7 +113,7 @@ function createPickupConfirmationEmail(pickup: PickupRequest): string {
                     <span style="color: #666666; font-size: 14px;">💰 Total Paid</span>
                   </td>
                   <td style="padding: 12px 0; text-align: right;">
-                    <span style="color: #2F6B45; font-size: 20px; font-weight: 700;">$${pickup.amount}.00</span>
+                    <span style="color: #6FA34D; font-size: 20px; font-weight: 700;">$${pickup.amount}.00</span>
                   </td>
                 </tr>
               </table>
@@ -123,7 +123,7 @@ function createPickupConfirmationEmail(pickup: PickupRequest): string {
           <!-- What's Next -->
           <tr>
             <td style="padding: 0 30px 30px 30px;">
-              <div style="background-color: #FFF8E7; border-radius: 8px; padding: 20px; border-left: 4px solid #C6A64F;">
+              <div style="background-color: #FFF8E7; border-radius: 8px; padding: 20px; border-left: 4px solid #D4A845;">
                 <h4 style="color: #333333; margin: 0 0 10px 0; font-size: 16px;">What's Next?</h4>
                 <ul style="color: #666666; margin: 0; padding: 0 0 0 20px; font-size: 14px; line-height: 1.8;">
                   ${whatsNext}
@@ -137,7 +137,7 @@ function createPickupConfirmationEmail(pickup: PickupRequest): string {
             <td style="background-color: #f8f9fa; padding: 30px; text-align: center; border-top: 1px solid #eeeeee;">
               <p style="color: #666666; margin: 0 0 10px 0; font-size: 14px;">
                 Need to reschedule? Contact us at<br>
-                <a href="mailto:info@kernovate.com" style="color: #2F6B45; text-decoration: none; font-weight: 600;">info@kernovate.com</a>
+                <a href="mailto:info@kernovate.com" style="color: #6FA34D; text-decoration: none; font-weight: 600;">info@kernovate.com</a>
               </p>
               <p style="color: #999999; margin: 20px 0 0 0; font-size: 12px;">
                 Kernovate • McLean County, Illinois<br>
@@ -185,7 +185,7 @@ function getFundingStatusHtml(referral: AgencyReferral): { label: string; detail
       return {
         label: 'Paid',
         detail: `Payment of $${referral.amount}.00 has been confirmed.`,
-        color: '#2F6B45',
+        color: '#6FA34D',
       };
   }
 }
@@ -213,7 +213,7 @@ function createReferralConfirmationEmail(referral: AgencyReferral, stripeInvoice
       <td align="center">
         <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
           <tr>
-            <td style="background-color: #2F6B45; padding: 30px; text-align: center;">
+            <td style="background-color: #6FA34D; padding: 30px; text-align: center;">
               <h1 style="color: #ffffff; margin: 0; font-size: 28px; font-weight: 600;">Kernovate</h1>
               <p style="color: #D8CFC4; margin: 8px 0 0 0; font-size: 14px;">BEDS Program — ${typeLabel} Confirmation</p>
             </td>
@@ -221,7 +221,7 @@ function createReferralConfirmationEmail(referral: AgencyReferral, stripeInvoice
 
           <tr>
             <td style="padding: 40px 30px 20px 30px; text-align: center;">
-              <div style="display: inline-block; background-color: #2F6B45; border-radius: 50%; width: 80px; height: 80px; line-height: 80px;">
+              <div style="display: inline-block; background-color: #6FA34D; border-radius: 50%; width: 80px; height: 80px; line-height: 80px;">
                 <span style="color: #ffffff; font-size: 40px;">✓</span>
               </div>
               <h2 style="color: #333333; margin: 20px 0 10px 0; font-size: 24px;">Referral Submitted!</h2>
@@ -231,9 +231,9 @@ function createReferralConfirmationEmail(referral: AgencyReferral, stripeInvoice
 
           <tr>
             <td style="padding: 0 30px;">
-              <div style="background-color: #f8f9fa; border-radius: 8px; padding: 20px; text-align: center; border: 2px dashed #2F6B45;">
+              <div style="background-color: #f8f9fa; border-radius: 8px; padding: 20px; text-align: center; border: 2px dashed #6FA34D;">
                 <p style="color: #666666; margin: 0 0 5px 0; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">Confirmation Number</p>
-                <p style="color: #2F6B45; margin: 0; font-size: 28px; font-weight: 700; font-family: monospace;">${referral.confirmationNumber}</p>
+                <p style="color: #6FA34D; margin: 0; font-size: 28px; font-weight: 700; font-family: monospace;">${referral.confirmationNumber}</p>
               </div>
             </td>
           </tr>
@@ -326,7 +326,7 @@ function createReferralConfirmationEmail(referral: AgencyReferral, stripeInvoice
 
           <tr>
             <td style="padding: 0 30px 30px 30px;">
-              <div style="background-color: #FFF8E7; border-radius: 8px; padding: 20px; border-left: 4px solid #C6A64F;">
+              <div style="background-color: #FFF8E7; border-radius: 8px; padding: 20px; border-left: 4px solid #D4A845;">
                 <h4 style="color: #333333; margin: 0 0 10px 0; font-size: 16px;">What's Next?</h4>
                 <ul style="color: #666666; margin: 0; padding: 0 0 0 20px; font-size: 14px; line-height: 1.8;">
                   ${isWarehousePickup
@@ -347,7 +347,7 @@ function createReferralConfirmationEmail(referral: AgencyReferral, stripeInvoice
                 Pay Bill
               </a>
               <p style="color: #999999; margin: 12px 0 0 0; font-size: 12px;">
-                Or copy this link: <a href="${payBillUrl}" style="color: #2F6B45;">${payBillUrl}</a>
+                Or copy this link: <a href="${payBillUrl}" style="color: #6FA34D;">${payBillUrl}</a>
               </p>
             </td>
           </tr>
@@ -357,7 +357,7 @@ function createReferralConfirmationEmail(referral: AgencyReferral, stripeInvoice
             <td style="background-color: #f8f9fa; padding: 30px; text-align: center; border-top: 1px solid #eeeeee;">
               <p style="color: #666666; margin: 0 0 10px 0; font-size: 14px;">
                 Questions? Contact us at<br>
-                <a href="mailto:info@kernovate.com" style="color: #2F6B45; text-decoration: none; font-weight: 600;">info@kernovate.com</a>
+                <a href="mailto:info@kernovate.com" style="color: #6FA34D; text-decoration: none; font-weight: 600;">info@kernovate.com</a>
               </p>
               <p style="color: #999999; margin: 20px 0 0 0; font-size: 12px;">
                 Kernovate • McLean County, Illinois<br>
@@ -469,7 +469,7 @@ function createInvoiceEmailHtml(
   const achBlock = `
       <tr>
         <td style="padding: 0 30px 20px 30px;">
-          <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f0f5f2; border-left: 4px solid #2F6B45; border-radius: 4px; padding: 0;">
+          <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f0f5f2; border-left: 4px solid #6FA34D; border-radius: 4px; padding: 0;">
             <tr>
               <td style="padding: 14px 16px;">
                 <p style="color: #1B2A4A; font-size: 12px; font-weight: 700; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 0.5px;">ACH Payment Information</p>
@@ -503,8 +503,8 @@ function createInvoiceEmailHtml(
       <tr>
         <td style="padding: 0 30px 20px 30px; text-align: center;">
           <p style="color: #333333; margin: 0 0 16px 0; font-size: 15px; font-weight: 600;">Ready to pay online?</p>
-          <a href="${payLink}" target="_blank" style="display: inline-block; background-color: #2F6B45; color: #ffffff; text-decoration: none; font-size: 16px; font-weight: 700; padding: 14px 36px; border-radius: 8px; letter-spacing: 0.3px;">Pay Invoice</a>
-          <p style="color: #999999; margin: 12px 0 0 0; font-size: 12px;">Or copy this link: <a href="${payLink}" style="color: #2F6B45;">${payLink}</a></p>
+          <a href="${payLink}" target="_blank" style="display: inline-block; background-color: #6FA34D; color: #ffffff; text-decoration: none; font-size: 16px; font-weight: 700; padding: 14px 36px; border-radius: 8px; letter-spacing: 0.3px;">Pay Invoice</a>
+          <p style="color: #999999; margin: 12px 0 0 0; font-size: 12px;">Or copy this link: <a href="${payLink}" style="color: #6FA34D;">${payLink}</a></p>
         </td>
       </tr>${achBlock}`
     : achBlock;
@@ -527,7 +527,7 @@ function createInvoiceEmailHtml(
       <td align="center">
         <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
           <tr>
-            <td style="background-color: #2F6B45; padding: 28px 30px; text-align: center;">
+            <td style="background-color: #6FA34D; padding: 28px 30px; text-align: center;">
               ${headerContent}
               <p style="color: #D8CFC4; margin: 6px 0 0 0; font-size: 13px;">Mattress Recycling &amp; BEDS Program</p>
             </td>
@@ -545,7 +545,7 @@ function createInvoiceEmailHtml(
                 ${lineRows}
                 <tr style="background-color: #f8f9fa;">
                   <td colspan="2" style="padding: 12px 16px; font-size: 15px; font-weight: 700; color: #1B2A4A; text-align: right;">Total Due:</td>
-                  <td style="padding: 12px 16px; font-size: 15px; font-weight: 700; color: #2F6B45; text-align: right;">${totalDisplay}</td>
+                  <td style="padding: 12px 16px; font-size: 15px; font-weight: 700; color: #6FA34D; text-align: right;">${totalDisplay}</td>
                 </tr>
               </table>
               <p style="color: #888888; font-size: 13px; margin: 12px 0 0 0;">Due date: ${dueDateDisplay} &nbsp;·&nbsp; Net 30</p>
@@ -554,7 +554,7 @@ function createInvoiceEmailHtml(
           ${paySection}
           <tr>
             <td style="background-color: #f8f9fa; padding: 24px 30px; text-align: center; border-top: 1px solid #eeeeee;">
-              <p style="color: #666666; margin: 0 0 6px 0; font-size: 14px;">Questions? Contact us at <a href="mailto:daniel.kern@kernovate.com" style="color: #2F6B45; text-decoration: none; font-weight: 600;">daniel.kern@kernovate.com</a></p>
+              <p style="color: #666666; margin: 0 0 6px 0; font-size: 14px;">Questions? Contact us at <a href="mailto:daniel.kern@kernovate.com" style="color: #6FA34D; text-decoration: none; font-weight: 600;">daniel.kern@kernovate.com</a></p>
               <p style="color: #999999; margin: 0; font-size: 12px;">Kernovate Inc. &nbsp;·&nbsp; 107 Caroline St, Bloomington, IL 61701 &nbsp;·&nbsp; EIN: 41-2681068</p>
             </td>
           </tr>
@@ -671,14 +671,14 @@ function createManualPickupPaymentEmail(pickup: Pickup & { items: PickupItem[] }
       <td align="center">
         <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
           <tr>
-            <td style="background-color: #2F6B45; padding: 30px; text-align: center;">
+            <td style="background-color: #6FA34D; padding: 30px; text-align: center;">
               <h1 style="color: #ffffff; margin: 0; font-size: 28px; font-weight: 600;">Kernovate</h1>
               <p style="color: #D8CFC4; margin: 8px 0 0 0; font-size: 14px;">Mattress Recycling & BEDS Program</p>
             </td>
           </tr>
           <tr>
             <td style="padding: 40px 30px 20px 30px; text-align: center;">
-              <div style="display: inline-block; background-color: #C6A64F; border-radius: 50%; width: 80px; height: 80px; line-height: 80px;">
+              <div style="display: inline-block; background-color: #D4A845; border-radius: 50%; width: 80px; height: 80px; line-height: 80px;">
                 <span style="color: #ffffff; font-size: 40px;">💳</span>
               </div>
               <h2 style="color: #333333; margin: 20px 0 10px 0; font-size: 24px;">Pickup Scheduled – Payment Due</h2>
@@ -692,19 +692,19 @@ function createManualPickupPaymentEmail(pickup: Pickup & { items: PickupItem[] }
                 <tr><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee;"><span style="color: #666; font-size: 13px;">🕐 Window</span></td><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee; text-align: right;"><span style="color: #333; font-size: 14px; font-weight: 600;">${formatWindowLabel(pickup.scheduledWindow)}</span></td></tr>
                 <tr><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee;"><span style="color: #666; font-size: 13px;">📍 Address</span></td><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee; text-align: right;"><span style="color: #333; font-size: 14px; font-weight: 600;">${pickup.pickupAddressLine1}${pickup.pickupAddressLine2 ? ', ' + pickup.pickupAddressLine2 : ''}<br>${pickup.pickupCity}, ${pickup.pickupState} ${pickup.pickupZip}</span></td></tr>
                 <tr><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee;"><span style="color: #666; font-size: 13px;">📦 Items</span></td><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee; text-align: right;"><span style="color: #333; font-size: 14px; font-weight: 600;">${itemsList}</span></td></tr>
-                <tr><td style="padding: 12px 16px;"><span style="color: #666; font-size: 13px;">💰 Total Due</span></td><td style="padding: 12px 16px; text-align: right;"><span style="color: #2F6B45; font-size: 20px; font-weight: 700;">$${parseFloat(pickup.totalAmount).toFixed(2)}</span></td></tr>
+                <tr><td style="padding: 12px 16px;"><span style="color: #666; font-size: 13px;">💰 Total Due</span></td><td style="padding: 12px 16px; text-align: right;"><span style="color: #6FA34D; font-size: 20px; font-weight: 700;">$${parseFloat(pickup.totalAmount).toFixed(2)}</span></td></tr>
               </table>
             </td>
           </tr>
           <tr>
             <td style="padding: 0 30px 30px 30px; text-align: center;">
-              <a href="${stripeUrl}" style="display: inline-block; background-color: #2F6B45; color: #ffffff; text-decoration: none; font-size: 18px; font-weight: 700; padding: 16px 40px; border-radius: 8px;">Pay Now →</a>
+              <a href="${stripeUrl}" style="display: inline-block; background-color: #6FA34D; color: #ffffff; text-decoration: none; font-size: 18px; font-weight: 700; padding: 16px 40px; border-radius: 8px;">Pay Now →</a>
               <p style="color: #999999; margin: 16px 0 0 0; font-size: 12px;">Secure payment powered by Stripe. This link expires in 24 hours.</p>
             </td>
           </tr>
           <tr>
             <td style="background-color: #f8f9fa; padding: 24px 30px; text-align: center; border-top: 1px solid #eeeeee;">
-              <p style="color: #666666; margin: 0 0 6px 0; font-size: 14px;">Questions? Contact us at <a href="mailto:info@kernovate.com" style="color: #2F6B45; text-decoration: none; font-weight: 600;">info@kernovate.com</a></p>
+              <p style="color: #666666; margin: 0 0 6px 0; font-size: 14px;">Questions? Contact us at <a href="mailto:info@kernovate.com" style="color: #6FA34D; text-decoration: none; font-weight: 600;">info@kernovate.com</a></p>
               <p style="color: #999999; margin: 0; font-size: 12px;">Kernovate • McLean County, Illinois</p>
             </td>
           </tr>
@@ -744,14 +744,14 @@ function createManualPickupConfirmationEmail(pickup: Pickup & { items: PickupIte
       <td align="center">
         <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
           <tr>
-            <td style="background-color: #2F6B45; padding: 30px; text-align: center;">
+            <td style="background-color: #6FA34D; padding: 30px; text-align: center;">
               <h1 style="color: #ffffff; margin: 0; font-size: 28px; font-weight: 600;">Kernovate</h1>
               <p style="color: #D8CFC4; margin: 8px 0 0 0; font-size: 14px;">Mattress Recycling & BEDS Program</p>
             </td>
           </tr>
           <tr>
             <td style="padding: 40px 30px 20px 30px; text-align: center;">
-              <div style="display: inline-block; background-color: #2F6B45; border-radius: 50%; width: 80px; height: 80px; line-height: 80px;">
+              <div style="display: inline-block; background-color: #6FA34D; border-radius: 50%; width: 80px; height: 80px; line-height: 80px;">
                 <span style="color: #ffffff; font-size: 40px;">✓</span>
               </div>
               <h2 style="color: #333333; margin: 20px 0 10px 0; font-size: 24px;">Pickup Scheduled!</h2>
@@ -766,13 +766,13 @@ function createManualPickupConfirmationEmail(pickup: Pickup & { items: PickupIte
                 <tr><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee;"><span style="color: #666; font-size: 13px;">📍 Address</span></td><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee; text-align: right;"><span style="color: #333; font-size: 14px; font-weight: 600;">${pickup.pickupAddressLine1}${pickup.pickupAddressLine2 ? ', ' + pickup.pickupAddressLine2 : ''}<br>${pickup.pickupCity}, ${pickup.pickupState} ${pickup.pickupZip}</span></td></tr>
                 <tr><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee;"><span style="color: #666; font-size: 13px;">📦 Items</span></td><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee; text-align: right;"><span style="color: #333; font-size: 14px; font-weight: 600;">${itemsList}</span></td></tr>
                 <tr><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee;"><span style="color: #666; font-size: 13px;">💳 Payment</span></td><td style="padding: 12px 16px; border-bottom: 1px solid #eeeeee; text-align: right;"><span style="color: #333; font-size: 14px; font-weight: 600;">${paymentLabel[pickup.paymentMethod] ?? pickup.paymentMethod}</span></td></tr>
-                <tr><td style="padding: 12px 16px;"><span style="color: #666; font-size: 13px;">💰 Total</span></td><td style="padding: 12px 16px; text-align: right;"><span style="color: #2F6B45; font-size: 20px; font-weight: 700;">$${parseFloat(pickup.totalAmount).toFixed(2)}</span></td></tr>
+                <tr><td style="padding: 12px 16px;"><span style="color: #666; font-size: 13px;">💰 Total</span></td><td style="padding: 12px 16px; text-align: right;"><span style="color: #6FA34D; font-size: 20px; font-weight: 700;">$${parseFloat(pickup.totalAmount).toFixed(2)}</span></td></tr>
               </table>
             </td>
           </tr>
           <tr>
             <td style="background-color: #f8f9fa; padding: 24px 30px; text-align: center; border-top: 1px solid #eeeeee;">
-              <p style="color: #666666; margin: 0 0 6px 0; font-size: 14px;">Questions? Contact us at <a href="mailto:info@kernovate.com" style="color: #2F6B45; text-decoration: none; font-weight: 600;">info@kernovate.com</a></p>
+              <p style="color: #666666; margin: 0 0 6px 0; font-size: 14px;">Questions? Contact us at <a href="mailto:info@kernovate.com" style="color: #6FA34D; text-decoration: none; font-weight: 600;">info@kernovate.com</a></p>
               <p style="color: #999999; margin: 0; font-size: 12px;">Kernovate • McLean County, Illinois</p>
             </td>
           </tr>

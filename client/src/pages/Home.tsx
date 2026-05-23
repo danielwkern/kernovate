@@ -11,7 +11,7 @@ const programs = [
     href: "/recycling",
     cta: "Schedule Pickup",
     status: "OPERATIONAL",
-    statusColor: "#2F6B45",
+    statusColor: "#6FA34D",
     body: "Deconstruction and material recovery that diverts mattresses and box springs from McLean County landfills. The operational revenue engine that funds BEDS and WORKS.",
     metric: { val: "90%", label: "Material Recovery Rate" },
   },
@@ -22,7 +22,7 @@ const programs = [
     href: "/beds",
     cta: "Submit Referral",
     status: "ACTIVE INTAKE",
-    statusColor: "#2F6B45",
+    statusColor: "#6FA34D",
     body: "Recovered mattresses are inspected, sanitized, and deployed to households in crisis through a referral network of Continuum of Care agencies and shelters.",
     metric: { val: "48hr", label: "Avg. Delivery Window" },
   },
@@ -33,7 +33,7 @@ const programs = [
     href: "/works",
     cta: "View Pathways",
     status: "ENROLLING",
-    statusColor: "#C6A64F",
+    statusColor: "#D4A845",
     body: "Stable employment and green job training for individuals transitioning out of homelessness, addiction recovery, and incarceration. A direct path from crisis to self-sufficiency.",
     metric: { val: "Lvl 1", label: "OSHA Certification Track" },
   },
@@ -86,10 +86,10 @@ const continuum = [
 
 export default function Home() {
   return (
-    <div className="flex flex-col bg-[#071826]">
+    <div className="flex flex-col bg-surface-base">
 
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
-      <section className="relative min-h-[90vh] flex items-center bg-[#040f18] overflow-hidden">
+      <section className="relative min-h-[90vh] flex items-center bg-surface-card overflow-hidden">
         <div
           className="absolute inset-0 opacity-[0.035] pointer-events-none"
           style={{
@@ -98,7 +98,7 @@ export default function Home() {
             backgroundSize: "48px 48px",
           }}
         />
-        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-[#2F6B45]/06 rounded-full blur-[120px] pointer-events-none" />
+        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-springs/06 rounded-full blur-[120px] pointer-events-none" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-20 md:py-32 w-full">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
@@ -112,7 +112,7 @@ export default function Home() {
             >
               {/* status badge — dot stays green; text is gray */}
               <div className="inline-flex items-center gap-2.5 border border-white/12 px-3 py-1.5 mb-10">
-                <span className="w-1.5 h-1.5 bg-[#2F6B45] animate-pulse inline-block" />
+                <span className="w-1.5 h-1.5 bg-springs animate-pulse inline-block" />
                 <span className="text-xs font-mono text-white/45 tracking-widest uppercase">
                   Bloomington, Illinois — Civic Infrastructure — Est. 2024
                 </span>
@@ -122,8 +122,8 @@ export default function Home() {
               <h1 className="font-display font-black text-5xl sm:text-7xl md:text-8xl lg:text-[6rem] leading-[0.95] text-white uppercase tracking-tight mb-8">
                 RETHINK<br />
                 WASTE.<br />
-                <span className="text-[#C6A64F]">REBUILD</span><br />
-                <span className="text-[#C6A64F]">LIVES.</span>
+                <span className="text-beds">REBUILD</span><br />
+                <span className="text-beds">LIVES.</span>
               </h1>
 
               <p className="text-base md:text-lg text-white/60 mb-10 leading-relaxed max-w-xl">
@@ -135,7 +135,7 @@ export default function Home() {
                 <Link href="/recycling">
                   <button
                     data-testid="button-hero-springs"
-                    className="group bg-[#2F6B45] hover:bg-[#2F6B45]/85 text-white font-black py-3.5 px-6 transition-all flex items-center gap-3 text-sm tracking-wide uppercase"
+                    className="group bg-springs hover:bg-springs/85 text-white font-black py-3.5 px-6 transition-all flex items-center gap-3 text-sm tracking-wide uppercase"
                   >
                     <Recycle className="w-4 h-4" />
                     Schedule a Pickup
@@ -170,11 +170,11 @@ export default function Home() {
               transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
               className="lg:col-span-5 hidden lg:block"
             >
-              <div className="border border-white/10 bg-[#071826]/80 backdrop-blur-sm">
+              <div className="border border-white/10 bg-surface-base/80 backdrop-blur-sm">
                 {/* panel header */}
                 <div className="flex items-center justify-between px-5 py-3 border-b border-white/08 bg-white/03">
                   <div className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 bg-[#2F6B45] animate-pulse inline-block" />
+                    <span className="w-1.5 h-1.5 bg-springs animate-pulse inline-block" />
                     <span className="text-xs font-mono text-white/40 tracking-widest uppercase">System Status</span>
                   </div>
                   <span className="text-xs font-mono text-white/25">KERNOVATE-01</span>
@@ -182,9 +182,9 @@ export default function Home() {
 
                 {/* status rows — green is ONLY for status signals */}
                 {[
-                  { module: "SPRINGS", status: "OPERATIONAL", color: "#2F6B45" },
-                  { module: "BEDS", status: "ACTIVE INTAKE", color: "#2F6B45" },
-                  { module: "WORKS", status: "ENROLLING", color: "#C6A64F" },
+                  { module: "SPRINGS", status: "OPERATIONAL", color: "#6FA34D" },
+                  { module: "BEDS", status: "ACTIVE INTAKE", color: "#6FA34D" },
+                  { module: "WORKS", status: "ENROLLING", color: "#D4A845" },
                 ].map((row) => (
                   <div key={row.module} className="flex items-center justify-between px-5 py-4 border-b border-white/06 last:border-b-0">
                     <div className="flex items-center gap-3">
@@ -246,7 +246,7 @@ export default function Home() {
             <p className="text-xs font-mono text-white/35 tracking-widest uppercase mb-4">Operational Model</p>
             <h2 className="font-display font-black text-4xl md:text-6xl text-white uppercase leading-tight">
               THE KERNOVATE<br />
-              <span className="text-[#C6A64F]">CONTINUUM</span>
+              <span className="text-beds">CONTINUUM</span>
             </h2>
             <p className="text-base text-white/50 mt-5 max-w-xl leading-relaxed">
               A closed-loop civic recovery system. Each module feeds the next — waste diverted becomes housing stabilized becomes workforce employed.
@@ -261,22 +261,22 @@ export default function Home() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.08 }}
-                className={`bg-[#040f18] p-7 flex flex-col gap-4 relative ${node.loop ? "border border-[#C6A64F]/25" : ""}`}
+                className={`bg-surface-card p-7 flex flex-col gap-4 relative ${node.loop ? "border border-beds/25" : ""}`}
                 data-testid={`card-continuum-${i + 1}`}
               >
                 <div className="flex items-start justify-between">
-                  <span className={`text-3xl font-black font-mono leading-none ${node.loop ? "text-[#C6A64F]" : "text-white/15"}`}>
+                  <span className={`text-3xl font-black font-mono leading-none ${node.loop ? "text-beds" : "text-white/15"}`}>
                     {node.id}
                   </span>
                   {i < continuum.length - 1 ? (
                     <ArrowDown className="w-3.5 h-3.5 rotate-[-45deg] md:rotate-0 lg:rotate-[-45deg] text-white/20" />
                   ) : (
-                    <RotateCcw className="w-4 h-4 text-[#C6A64F]/40" />
+                    <RotateCcw className="w-4 h-4 text-beds/40" />
                   )}
                 </div>
 
                 <div>
-                  <p className={`text-sm font-black tracking-widest uppercase leading-tight mb-1 ${node.loop ? "text-[#C6A64F]" : "text-white"}`}>
+                  <p className={`text-sm font-black tracking-widest uppercase leading-tight mb-1 ${node.loop ? "text-beds" : "text-white"}`}>
                     {node.label}
                   </p>
                   <p className="text-xs font-mono text-white/30 tracking-widest uppercase">{node.sub}</p>
@@ -303,7 +303,7 @@ export default function Home() {
       </section>
 
       {/* ── OPERATIONAL PROGRAM MODULES ────────────────────────────────────── */}
-      <section className="py-20 md:py-28 bg-[#071826] relative overflow-hidden">
+      <section className="py-20 md:py-28 bg-surface-base relative overflow-hidden">
         <div
           className="absolute inset-0 opacity-[0.02] pointer-events-none"
           style={{
@@ -324,7 +324,7 @@ export default function Home() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.1 }}
-                className="bg-[#040f18] hover:bg-[#060e18] flex flex-col gap-0 transition-all group"
+                className="bg-surface-card hover:bg-[#060e18] flex flex-col gap-0 transition-all group"
                 data-testid={`card-program-${p.label.toLowerCase()}`}
               >
                 {/* module header */}
@@ -400,11 +400,11 @@ export default function Home() {
 
             {/* right: BEDS referral panel */}
             <div className="lg:col-span-5">
-              <div className="border border-white/10 bg-[#071826]">
+              <div className="border border-white/10 bg-surface-base">
                 {/* panel header */}
                 <div className="flex items-center justify-between px-6 py-4 border-b border-white/08 bg-white/03">
                   <div className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 bg-[#2F6B45] animate-pulse inline-block" />
+                    <span className="w-1.5 h-1.5 bg-springs animate-pulse inline-block" />
                     <span className="text-xs font-mono text-white/40 tracking-widest uppercase">BEDS — Referral Intake</span>
                   </div>
                   <BedDouble className="w-4 h-4 text-white/25" />
@@ -413,7 +413,7 @@ export default function Home() {
                 <div className="px-6 py-6">
                   <h3 className="font-display font-black text-2xl text-white uppercase leading-tight mb-4">
                     Partner with<br />
-                    <span className="text-[#C6A64F]">BEDS Program</span>
+                    <span className="text-beds">BEDS Program</span>
                   </h3>
                   <p className="text-sm text-white/50 leading-relaxed mb-6">
                     Referral-based emergency bed deployment for McLean County. Housing agencies and certified case workers submit requests through the partner portal. No family turned away.
@@ -434,7 +434,7 @@ export default function Home() {
                     href="https://docs.google.com/forms/d/1Svtst7voBrIH2WgBbc3OpWuiMPF8gUdI1fic9QfEYCs/viewform"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-6 w-full inline-flex items-center justify-center gap-2 bg-[#2F6B45] hover:bg-[#2F6B45]/85 text-white font-black py-4 px-6 transition-all text-sm tracking-wide uppercase"
+                    className="mt-6 w-full inline-flex items-center justify-center gap-2 bg-springs hover:bg-springs/85 text-white font-black py-4 px-6 transition-all text-sm tracking-wide uppercase"
                     data-testid="button-beds-referral"
                   >
                     Submit Agency Referral

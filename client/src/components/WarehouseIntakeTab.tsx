@@ -121,7 +121,7 @@ function BarcodeLabel({ item }: { item: SessionItem }) {
     <div className="label-page" style={{ pageBreakAfter: "always" }}>
       <div style={{ fontFamily: "Arial, sans-serif", padding: "8px 12px", width: "100%", boxSizing: "border-box" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
-          <span style={{ fontSize: "11px", fontWeight: "bold", color: "#2F6F4E" }}>KERNOVATE</span>
+          <span style={{ fontSize: "11px", fontWeight: "bold", color: "#6FA34D" }}>KERNOVATE</span>
           <span style={{ fontSize: "9px", color: "#666" }}>McLean County, IL</span>
         </div>
         <div style={{ borderTop: "1px solid #ccc", paddingTop: "6px", marginBottom: "6px" }}>
@@ -744,7 +744,7 @@ export default function WarehouseIntakeTab() {
                     key={s.value}
                     onClick={() => handleSizeSelect(s.value)}
                     data-testid={`button-size-${s.value.toLowerCase()}`}
-                    className="flex flex-col items-center justify-center h-20 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-[#2F6F4E] hover:border-[#2F6F4E] hover:text-white transition-all duration-150 active:scale-95 cursor-pointer"
+                    className="flex flex-col items-center justify-center h-20 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-springs hover:border-springs hover:text-white transition-all duration-150 active:scale-95 cursor-pointer"
                   >
                     <span className="text-2xl font-bold">{s.short}</span>
                     <span className="text-xs mt-1 opacity-70">{s.label}</span>
@@ -761,7 +761,7 @@ export default function WarehouseIntakeTab() {
                     key={t.value}
                     onClick={() => handleTypeSelect(t.value)}
                     data-testid={`button-type-${t.value}`}
-                    className="flex flex-col items-center justify-center h-20 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-[#2F6F4E] hover:border-[#2F6F4E] hover:text-white transition-all duration-150 active:scale-95 cursor-pointer"
+                    className="flex flex-col items-center justify-center h-20 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-springs hover:border-springs hover:text-white transition-all duration-150 active:scale-95 cursor-pointer"
                   >
                     <span className="text-xl font-bold">{t.short}</span>
                     <span className="text-xs mt-1 opacity-70">{t.label}</span>
@@ -781,7 +781,7 @@ export default function WarehouseIntakeTab() {
                     max={9999}
                     value={pendingQty}
                     onChange={e => setPendingQty(Math.max(1, parseInt(e.target.value) || 1))}
-                    className="w-24 h-9 px-3 rounded-lg border-2 border-slate-300 bg-white text-slate-800 text-sm font-bold text-center focus:border-[#2F6F4E] focus:outline-none"
+                    className="w-24 h-9 px-3 rounded-lg border-2 border-slate-300 bg-white text-slate-800 text-sm font-bold text-center focus:border-springs focus:outline-none"
                     data-testid="input-pending-qty"
                     autoFocus
                   />
@@ -833,7 +833,7 @@ export default function WarehouseIntakeTab() {
                   max={9999}
                   value={otherQty}
                   onChange={e => setOtherQty(Math.max(1, parseInt(e.target.value) || 1))}
-                  className="w-16 h-7 px-2 rounded-md border border-slate-300 bg-white text-slate-800 text-sm font-bold text-center focus:border-[#2F6F4E] focus:outline-none"
+                  className="w-16 h-7 px-2 rounded-md border border-slate-300 bg-white text-slate-800 text-sm font-bold text-center focus:border-springs focus:outline-none"
                   data-testid="input-other-qty"
                 />
               </div>

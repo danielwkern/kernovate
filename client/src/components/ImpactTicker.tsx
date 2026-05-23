@@ -153,7 +153,7 @@ export function ImpactTicker({ variant = "recycling" }: ImpactTickerProps) {
         {/* header bar — status dot stays green; label text is gray */}
         <div className="flex items-center justify-between py-3 border-b border-white/08">
           <div className="flex items-center gap-2.5">
-            <span className="w-1.5 h-1.5 bg-[#2F6B45] animate-pulse inline-block" />
+            <span className="w-1.5 h-1.5 bg-springs animate-pulse inline-block" />
             <span className="text-xs font-mono text-white/40 tracking-widest uppercase">
               {variant === "beds"
                 ? "BEDS Program — Active Deployment Metrics"

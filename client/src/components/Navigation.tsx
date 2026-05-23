@@ -37,7 +37,7 @@ export function Navigation() {
   }, []);
 
   return (
-    <nav className="sticky top-0 z-50 w-full bg-[#040f18] border-b border-white/10">
+    <nav className="sticky top-0 z-50 w-full bg-surface-card border-b border-white/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-auto md:h-20 py-3 md:py-0 items-center">
 
@@ -62,16 +62,16 @@ export function Navigation() {
                   className={`
                     relative flex flex-col items-center px-4 py-2 border transition-all duration-200 cursor-pointer
                     ${isActive(p.href)
-                      ? 'border-[#2F6B45] bg-[#2F6B45]/15 text-white'
+                      ? 'border-springs bg-springs/15 text-white'
                       : 'border-white/12 hover:border-white/30 hover:bg-white/04 text-white/60 hover:text-white'}
                   `}
                 >
                   <span className="text-xs font-black tracking-[0.18em] leading-tight">{p.label}</span>
-                  <span className={`text-[9px] font-bold tracking-[0.12em] leading-tight ${isActive(p.href) ? 'text-[#C6A64F]' : 'text-white/30'}`}>
+                  <span className={`text-[9px] font-bold tracking-[0.12em] leading-tight ${isActive(p.href) ? 'text-beds' : 'text-white/30'}`}>
                     {p.sub}
                   </span>
                   {isActive(p.href) && (
-                    <motion.div layoutId="nav-indicator" className="absolute -bottom-px left-0 right-0 h-0.5 bg-[#C6A64F]" />
+                    <motion.div layoutId="nav-indicator" className="absolute -bottom-px left-0 right-0 h-0.5 bg-beds" />
                   )}
                 </div>
               </Link>
@@ -98,7 +98,7 @@ export function Navigation() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -6 }}
                     transition={{ duration: 0.15 }}
-                    className="absolute top-full right-0 mt-2 w-52 bg-[#040f18] border border-white/15 shadow-2xl z-50"
+                    className="absolute top-full right-0 mt-2 w-52 bg-surface-card border border-white/15 shadow-2xl z-50"
                   >
                     {moreLinks.map((link, i) => (
                       <Link key={link.href} href={link.href} onClick={() => setIsMoreOpen(false)}>
@@ -108,7 +108,7 @@ export function Navigation() {
                             flex flex-col px-4 py-3.5 cursor-pointer transition-colors
                             ${i < moreLinks.length - 1 ? 'border-b border-white/08' : ''}
                             ${isActive(link.href)
-                              ? 'bg-[#2F6B45]/12 text-white'
+                              ? 'bg-springs/12 text-white'
                               : 'hover:bg-white/04 text-white/55 hover:text-white'}
                           `}
                         >
@@ -131,7 +131,7 @@ export function Navigation() {
             <Link href="/donate">
               <button
                 data-testid="nav-donate"
-                className="flex items-center gap-2 bg-[#C6A64F] hover:bg-[#C6A64F]/90 text-[#071826] font-black py-2.5 px-5 transition-all text-xs tracking-widest uppercase"
+                className="flex items-center gap-2 bg-beds hover:bg-beds/90 text-surface-base font-black py-2.5 px-5 transition-all text-xs tracking-widest uppercase"
               >
                 <Heart className="w-3.5 h-3.5" />
                 <span>Donate</span>
@@ -158,7 +158,7 @@ export function Navigation() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="lg:hidden border-t border-white/08 bg-[#040f18]"
+            className="lg:hidden border-t border-white/08 bg-surface-card"
           >
             <div className="px-4 pt-4 pb-6 space-y-1">
               <p className="text-xs font-mono text-white/30 px-3 pt-2 pb-1 uppercase tracking-widest">Programs</p>
@@ -170,7 +170,7 @@ export function Navigation() {
                     className={`
                       flex items-center justify-between px-3 py-4 border-l-2 transition-all
                       ${isActive(p.href)
-                        ? 'border-[#C6A64F] bg-[#2F6B45]/10 text-white'
+                        ? 'border-beds bg-springs/10 text-white'
                         : 'border-transparent hover:bg-white/03 hover:border-white/20 text-white/55'}
                     `}
                   >
@@ -178,7 +178,7 @@ export function Navigation() {
                       <div className="text-sm font-black tracking-widest text-inherit">{p.label}</div>
                       <div className="text-[10px] font-bold tracking-wider text-white/30">{p.sub}</div>
                     </div>
-                    {isActive(p.href) && <div className="w-1.5 h-1.5 bg-[#C6A64F]" />}
+                    {isActive(p.href) && <div className="w-1.5 h-1.5 bg-beds" />}
                   </div>
                 </Link>
               ))}
@@ -193,7 +193,7 @@ export function Navigation() {
                   className={`
                     flex items-center justify-between px-3 py-4 border-l-2 transition-all
                     ${isActive("/services/commercial")
-                      ? 'border-[#C6A64F] bg-[#2F6B45]/10 text-white'
+                      ? 'border-beds bg-springs/10 text-white'
                       : 'border-transparent hover:bg-white/03 hover:border-white/20 text-white/55'}
                   `}
                 >
@@ -216,7 +216,7 @@ export function Navigation() {
                     className={`
                       block px-3 py-3 text-xs font-bold border-l-2 transition-all uppercase tracking-widest
                       ${isActive(link.href)
-                        ? 'border-[#C6A64F] text-white bg-white/04'
+                        ? 'border-beds text-white bg-white/04'
                         : 'border-transparent text-white/40 hover:bg-white/03 hover:text-white/70'}
                     `}
                   >
@@ -229,7 +229,7 @@ export function Navigation() {
                 <Link href="/donate">
                   <button
                     onClick={() => setIsOpen(false)}
-                    className="w-full flex items-center justify-center gap-2 bg-[#C6A64F] text-[#071826] font-black py-3 px-6 text-sm tracking-widest uppercase"
+                    className="w-full flex items-center justify-center gap-2 bg-beds text-surface-base font-black py-3 px-6 text-sm tracking-widest uppercase"
                   >
                     <Heart className="w-4 h-4" />
                     <span>Donate</span>

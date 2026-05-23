@@ -1,0 +1,23 @@
+Yes — sweep them. Here's why and how:
+Why now:
+Right now the site is in a half-migrated state. The token layer says one thing (correct, v1.0 spec), the components say another (old hex codes hardcoded as Tailwind inline classes). On render, the inline classes win — so the site is still displaying the old palette. The reconciliation isn't actually visible to a visitor until the sweep happens.
+The longer that gap exists, the more new components get built against the old hex, and the bigger the eventual sweep becomes. Lock it in while v1.0 is fresh.
+The approach — order of operations:
+
+First, verify tailwind.config.ts exposes the new tokens as semantic names. Something like springs: '#6FA34D', beds: '#D4A845', works: '#4A8BC9', tan: '#C9A276', plus surface tokens (surface-base, surface-card, surface-elev). If those don't exist yet, add them — that's the prerequisite for the sweep.
+Sweep in this priority order:
+
+Buttons first — anywhere bg-[#C6A64F] or similar shows up on a button, replace with .btn-primary. Donate is the canonical case. This is the highest-stakes fix because the primary-button hierarchy rule (one per viewport) only works if everything obeys.
+Status pills — same logic, replace inline hex with .pill-operational, .pill-active-intake, etc.
+Program color usage — bg-[#2F6B45] → bg-springs, bg-[#C6A64F] (where it's a program identity, not a button) → bg-beds, etc.
+Surface backgrounds — bg-[#071826] → bg-surface-base. Most of the page bg should be a single token reference.
+
+
+One important visual heads-up: the v1.0 colors are meaningfully different from what was on the site. Old SPRINGS green (#2F6B45) was deep forest. New is #6FA34D — much brighter, more vibrant. Same with the navy surfaces, which lightened. After the sweep, the site will look noticeably different. Walk through every page once and confirm you like the new feel before considering it shipped. If anything reads "too bright" or "too light," that's the spec — but you have the right to come back and re-tune token values in v1.1.
+Keep one test page unswept until last. Pick one page (maybe /about since it's lower-traffic) and don't migrate it in the same pass. After the rest is done, that page becomes your before/after reference — you can see side-by-side what changed and catch any regressions.
+
+Tell Claude Code:
+
+Do the full component sweep against the v1.0 spec in BRAND.md. Order: tailwind.config.ts tokens first, then buttons, then status pills, then program colors, then surfaces. Use semantic tokens (bg-springs, bg-surface-card) or component classes (.btn-primary, .pill-operational) — never re-introduce hardcoded hex. Leave /about unswept as a before/after reference; flag it for me when the rest is done.
+
+Once the sweep is clean, screenshot the new homepage and we'll do a visual gut-check against the spec.
