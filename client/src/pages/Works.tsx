@@ -61,7 +61,7 @@ export default function Works() {
           className="absolute inset-0 opacity-[0.03] pointer-events-none"
           style={{
             backgroundImage:
-              "linear-gradient(#2F6B45 1px, transparent 1px), linear-gradient(90deg, #2F6B45 1px, transparent 1px)",
+              "linear-gradient(#1E6FA8 1px, transparent 1px), linear-gradient(90deg, #1E6FA8 1px, transparent 1px)",
             backgroundSize: "48px 48px",
           }}
         />
@@ -96,7 +96,7 @@ export default function Works() {
               <Link href="/contact">
                 <button
                   data-testid="button-works-refer"
-                  className="inline-flex items-center gap-3 bg-[#2F6B45] hover:bg-[#2F6B45]/85 text-white font-black py-4 px-8 transition-all text-base tracking-wide uppercase"
+                  className="inline-flex items-center gap-3 bg-[#1E6FA8] hover:bg-[#1E6FA8]/85 text-white font-black py-4 px-8 transition-all text-base tracking-wide uppercase"
                 >
                   Refer Someone
                   <ArrowRight className="w-4 h-4" />
@@ -189,8 +189,8 @@ export default function Works() {
               <div className="bg-white/04 border-b border-white/10 px-6 py-4 flex items-center justify-between">
                 <p className="text-xs font-mono text-white/40 tracking-widest uppercase">Certification Track</p>
                 <div className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 bg-[#2F6B45] animate-pulse inline-block" />
-                  <span className="text-xs font-mono text-[#2F6B45] tracking-widest">Enrolling</span>
+                  <span className="w-1.5 h-1.5 bg-[#1E6FA8] animate-pulse inline-block" />
+                  <span className="text-xs font-mono text-[#1E6FA8] tracking-widest">Enrolling</span>
                 </div>
               </div>
 
@@ -266,7 +266,7 @@ export default function Works() {
               <Link href="/contact">
                 <button
                   data-testid="button-works-cta-refer"
-                  className="inline-flex items-center gap-3 bg-[#2F6B45] hover:bg-[#2F6B45]/85 text-white font-black py-4 px-7 transition-all text-base tracking-wide uppercase"
+                  className="inline-flex items-center gap-3 bg-[#1E6FA8] hover:bg-[#1E6FA8]/85 text-white font-black py-4 px-7 transition-all text-base tracking-wide uppercase"
                 >
                   Refer Someone
                   <ArrowRight className="w-4 h-4" />
