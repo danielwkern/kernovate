@@ -1,4 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;0,900;1,700;1,800&display=swap');
+/* Two fonts, three weights total — any more and the system drifts.
+ * Playfair Display 500 only. DM Sans 400 + 500 only. No exceptions. */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500&family=Playfair+Display:wght@500&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,100 +8,141 @@
 
 /* ── DESIGN TOKENS ────────────────────────────────────────────────────────── */
 :root {
-  /* Fonts — these must match Tailwind fontFamily keys */
+  /* ── FONTS ──────────────────────────────────────────────────────────────
+   *  Two fonts. Three weights total. That's the entire system.
+   *  Playfair Display 500 — editorial display, hero headlines, stat numbers.
+   *  DM Sans 400 + 500    — UI, body, navigation, labels, error messages.
+   *  No third Playfair weight. No italics. No DM Sans 700+.
+   * ─────────────────────────────────────────────────────────────────────── */
   --font-body:    'DM Sans', system-ui, sans-serif;
   --font-display: 'Playfair Display', Georgia, serif;
   --font-mono:    ui-monospace, 'SFMono-Regular', 'Fira Code', Menlo, monospace;
 
-  /* Tailwind font-family shims */
-  --font-sans:    var(--font-body);
-  --font-serif:   var(--font-display);
+  /* Tailwind fontFamily shims */
+  --font-sans:  var(--font-body);
+  --font-serif: var(--font-display);
 
-  /* shadcn / Radix design tokens (light mode — used on form pages) */
-  --background:           60 9% 97%;
-  --foreground:           0 0% 12%;
-  --card:                 0 0% 100%;
-  --card-foreground:      0 0% 12%;
-  --popover:              0 0% 100%;
-  --popover-foreground:   0 0% 12%;
-  --primary:              149 41% 31%;        /* Deep Green #2F6F4E */
-  --primary-foreground:   60 9% 97%;
-  --secondary:            33 18% 81%;         /* Earth Tan */
-  --secondary-foreground: 149 41% 31%;
-  --muted:                33 18% 90%;
-  --muted-foreground:     149 30% 25%;
-  --accent:               44 49% 54%;         /* Muted Gold #C6A64F */
-  --accent-foreground:    0 0% 5%;
-  --destructive:          0 84.2% 60.2%;
-  --destructive-foreground: 210 40% 98%;
-  --border:               33 18% 85%;
-  --input:                33 18% 85%;
-  --ring:                 149 41% 31%;
-  --radius:               0.5rem;
+  /* ── SURFACE DEPTHS ──────────────────────────────────────────────────────
+   *  Three navy levels create visual stack without shadows or blur.
+   *  Base → Card → Elevated. Never add a fourth level.
+   * ─────────────────────────────────────────────────────────────────────── */
+  --surface-base:     #0A1628;   /* page background */
+  --surface-card:     #112236;   /* panels, telemetry, status areas */
+  --surface-elevated: #1A2D45;   /* hover states, dropdowns, active */
 
-  /* Hierarchy contrast tokens — dark-page context */
-  --text-primary:   rgba(255, 255, 255, 1);     /* white — headings, dominant labels */
-  --text-body:      rgba(255, 255, 255, 0.68);  /* white/68 — body copy */
-  --text-secondary: rgba(255, 255, 255, 0.50);  /* white/50 — supporting text */
-  --text-meta:      rgba(255, 255, 255, 0.38);  /* white/38 — metadata, mono labels */
-  --text-dim:       rgba(255, 255, 255, 0.25);  /* white/25 — EINs, timestamps, ghosts */
+  /* ── PROGRAM IDENTITY ───────────────────────────────────────────────────
+   *  Each color is locked to its program. Across every surface — web,
+   *  print, signage, vehicle decals, grant decks, the warehouse.
+   *  When the audience trains itself to read the color before the word,
+   *  you've built free brand equity. Never swap them.
+   * ─────────────────────────────────────────────────────────────────────── */
+  --springs-green: #6FA34D;   /* SPRINGS — mattress recovery */
+  --beds-gold:     #D4A845;   /* BEDS — emergency bed delivery */
+  --works-blue:    #4A8BC9;   /* WORKS — workforce re-entry */
 
-  /* Status color — ONLY used for system state signals */
-  --status-operational: #2F6B45;
-  --status-enrolling:   #C6A64F;
+  /* ── ACCENT SYSTEM ──────────────────────────────────────────────────────
+   *  Gold (#D4A845): ONE job — the Donate button. Quick ref rule #01.
+   *  Pale gold (#F5E6C4): display text only — "REBUILD LIVES" hero word,
+   *                       wordmark, eyebrow accents on dark backgrounds.
+   *  Earth tan (#C9A276): unlocks human/story moments — testimonials,
+   *                       family copy, warmth — without abandoning the
+   *                       operational palette.
+   * ─────────────────────────────────────────────────────────────────────── */
+  --gold-action: #D4A845;   /* Donate button ONLY — nowhere else */
+  --gold-pale:   #F5E6C4;   /* wordmark, display headlines */
+  --earth-tan:   #C9A276;   /* story moments, testimonial warmth */
+
+  /* ── TEXT HIERARCHY ─────────────────────────────────────────────────────
+   *  Dark-page opacity scale. Never use these on light backgrounds.
+   *  primary → body → secondary → meta → dim
+   * ─────────────────────────────────────────────────────────────────────── */
+  --text-primary:   rgba(255, 255, 255, 1.00);  /* headings, dominant labels */
+  --text-body:      rgba(255, 255, 255, 0.68);  /* body copy */
+  --text-secondary: rgba(255, 255, 255, 0.50);  /* supporting text */
+  --text-meta:      rgba(255, 255, 255, 0.38);  /* metadata, mono labels */
+  --text-dim:       rgba(255, 255, 255, 0.25);  /* EINs, timestamps, ghosts */
+
+  /* ── STATUS TOKENS ──────────────────────────────────────────────────────
+   *  Always pair color with a dot or label — color alone fails for
+   *  visitors who can't distinguish red and green.
+   * ─────────────────────────────────────────────────────────────────────── */
+  --status-operational: var(--springs-green);  /* live, running */
+  --status-enrolling:   var(--beds-gold);       /* accepting intake */
+  --status-works:       var(--works-blue);      /* WORKS program state */
+  --status-pending:     var(--earth-tan);       /* awaiting decision */
+  --status-blocked:     #B91C1C;               /* action required */
+
+  /* ── shadcn / Radix tokens — dark theme ────────────────────────────────
+   *  HSL values match the surface/accent tokens above.
+   *  --radius is 2px (0.125rem) — sharp geometry rule.
+   * ─────────────────────────────────────────────────────────────────────── */
+  --background:             216 60% 10%;    /* #0A1628 surface-base */
+  --foreground:             38 80% 92%;     /* near pale-gold text */
+  --card:                   213 52% 14%;    /* #112236 surface-card */
+  --card-foreground:        38 80% 92%;
+  --popover:                216 50% 17%;    /* #1A2D45 surface-elevated */
+  --popover-foreground:     38 80% 92%;
+  --primary:                96 39% 47%;     /* #6FA34D springs-green */
+  --primary-foreground:     0 0% 100%;
+  --secondary:              213 52% 14%;    /* surface-card */
+  --secondary-foreground:   38 80% 92%;
+  --muted:                  216 50% 17%;    /* surface-elevated */
+  --muted-foreground:       0 0% 55%;
+  --accent:                 42 62% 55%;     /* #D4A845 gold-action */
+  --accent-foreground:      216 60% 10%;    /* navy text on gold */
+  --destructive:            0 72% 41%;      /* #B91C1C */
+  --destructive-foreground: 0 0% 100%;
+  --border:                 213 30% 20%;
+  --input:                  213 30% 20%;
+  --ring:                   96 39% 47%;     /* springs-green focus ring */
+  --radius:                 0.125rem;       /* 2px — sharp geometry */
 
   /* ── 8PT SPACING SCALE ──────────────────────────────────────────────────
-   *  ALL spacing in the UI must use a value from this scale.
-   *  No bespoke px values. No "nudge it 6px." The scale IS the rule.
+   *  Named steps from the brand book (v1.0, §3):
+   *  XS(4) · S(8) · M(16) · L(24) · XL(32) · 2XL(48) · 3XL(96) · 4XL(128)
    *
-   *  Base unit: 8px
-   *  Micro (4px)   — icon gaps, badge padding, divider offsets
-   *  XS   (8px)    — tight inline gaps, pill padding
-   *  SM   (16px)   — card internal padding, form field gaps
-   *  MD   (24px)   — section sub-element gaps, list rhythm
-   *  BASE (32px)   — default component padding, grid gutters
-   *  LG   (40px)   — card-to-card gaps, panel breathing room
-   *  XL   (48px)   — section-internal whitespace
-   *  2XL  (64px)   — section top/bottom padding (mobile)
-   *  3XL  (80px)   — section top/bottom padding (tablet)
-   *  4XL  (96px)   — hero internal padding
-   *  5XL  (128px)  — section top/bottom padding (desktop, generous)
+   *  40px is on the 8pt grid and retained as --space-lg for component use,
+   *  but is not a named section-rhythm step — never use it for section py.
+   *
+   *  Anti-pattern: any measurement that isn't a multiple of 8. No 17px,
+   *  no 38px, no "nudge 6px."
    * ─────────────────────────────────────────────────────────────────────── */
-  --space-micro:  4px;
-  --space-xs:     8px;
-  --space-sm:     16px;
-  --space-md:     24px;
-  --space-base:   32px;
-  --space-lg:     40px;
-  --space-xl:     48px;
-  --space-2xl:    64px;
-  --space-3xl:    80px;
-  --space-4xl:    96px;
-  --space-5xl:    128px;
+  --space-xs:   4px;    /* icon ↔ label inline gap */
+  --space-s:    8px;    /* eyebrow → headline gap */
+  --space-m:    16px;   /* default element gap */
+  --space-l:    24px;   /* card internal padding */
+  --space-xl:   32px;   /* between element groups */
+  --space-2xl:  48px;   /* section internal padding (top + bottom) */
+  --space-3xl:  96px;   /* between sections — desktop */
+  --space-4xl:  128px;  /* hero ↔ first section, before footer */
+
+  /* Retained aliases (component layer uses these) */
+  --space-micro: var(--space-xs);   /* 4px */
+  --space-sm:    var(--space-m);    /* 16px */
+  --space-md:    var(--space-l);    /* 24px */
+  --space-base:  var(--space-xl);   /* 32px */
+  --space-lg:    40px;              /* 40px — on-grid but not a named step */
 
   /* ── LAYOUT TOKENS ──────────────────────────────────────────────────────
-   *  Page structure rules — max-widths, horizontal padding, column widths.
-   *  These are the containers everything lives inside.
+   *  Page structure rules — use the narrowest container that fits.
+   *  Always pair a container class with .px-layout for correct gutters.
    * ─────────────────────────────────────────────────────────────────────── */
+  --layout-content: 720px;    /* body prose — ~75 chars max per line */
+  --layout-wide:    1024px;   /* two-column feature sections */
+  --layout-full:    1280px;   /* site standard — max-w-7xl */
 
-  /* Max-width caps — use the narrowest container that fits the content */
-  --layout-content:   768px;   /* body copy, single-column text */
-  --layout-wide:      1024px;  /* two-column layouts, feature sections */
-  --layout-full:      1280px;  /* site-wide max — matches Tailwind max-w-7xl */
+  --layout-gutter-mobile:  24px;   /* < 640px  */
+  --layout-gutter-tablet:  32px;   /* 640–1024px */
+  --layout-gutter-desktop: 48px;   /* 1024px+ */
 
-  /* Horizontal page gutter — scales up at breakpoints */
-  --layout-gutter-mobile:  16px;   /* < 640px  */
-  --layout-gutter-tablet:  24px;   /* 640–1024px */
-  --layout-gutter-desktop: 32px;   /* 1024px+  */
+  /* Section vertical rhythm */
+  --section-py-mobile:  var(--space-2xl);   /* 48px  */
+  --section-py-tablet:  64px;               /* midpoint, mobile 3XL reduction */
+  --section-py-desktop: var(--space-3xl);   /* 96px  */
 
-  /* Section vertical rhythm — top + bottom padding on every <section> */
-  --section-py-mobile:  var(--space-2xl);   /* 64px  */
-  --section-py-tablet:  var(--space-3xl);   /* 80px  */
-  --section-py-desktop: var(--space-5xl);   /* 128px */
-
-  /* Hero vertical padding — taller than section */
-  --hero-py-mobile:   var(--space-4xl);   /* 96px  */
-  --hero-py-desktop:  var(--space-5xl);   /* 128px — + top content = 200px+ visual height */
+  /* Hero vertical padding */
+  --hero-py-mobile:   64px;                 /* 3XL reduced for mobile */
+  --hero-py-desktop:  var(--space-4xl);     /* 128px */
 }
 
 /* ── GLOBAL BASE ──────────────────────────────────────────────────────────── */
@@ -117,22 +160,32 @@
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-body);
+    font-weight: 400;
     font-size: 1rem;          /* 16px */
-    line-height: 1.65;        /* breathing room — was browser default ~1.2 */
+    line-height: 1.55;        /* brand spec §2 */
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Headings: Playfair Display, tight tracking */
+  /* Display headings: Playfair Display weight 500 only — no bold, no italic */
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
-    @apply font-bold tracking-tight;
-    line-height: 1.05;
+    font-weight: 500;
+    line-height: 1.0;
+    letter-spacing: -0.02em;
   }
 
-  /* Prevent tiny type globally — 12px floor for all visible text */
+  /* Playfair minimum: 22px — loses character below that */
+  h4, h5, h6 {
+    font-family: var(--font-body);
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0;
+  }
+
+  /* Prevent tiny type — 11px floor matches brand spec UI scale floor */
   small {
-    font-size: 0.75rem; /* 12px */
+    font-size: 0.6875rem; /* 11px */
   }
 }
 
@@ -334,62 +387,65 @@
  *  If you feel the urge to make two things primary, one of them is not
  *  primary — it's secondary. Hold the line.
  *
- *  Tier 1  .btn-primary    Green fill — the dominant action
- *  Tier 1* .btn-donate     Gold fill — donation CTA ONLY, never reuse elsewhere
- *  Tier 2  .btn-secondary  Ghost border — supporting / parallel action
- *  Tier 3  .btn-ghost      Text + arrow — lowest emphasis, inline navigations
+ *  Tier 1  .btn-primary    Gold fill (#D4A845) — ONE per viewport, Donate canonical
+ *  Tier 2  .btn-secondary  Outline ghost — "Schedule Pickup," "Refer a Family"
+ *  Tier 3  .btn-ghost      Text + arrow — "Learn more →" exits, never competing
  *  Admin   .btn-destructive Red fill — delete / void / irreversible ops only
  *
- *  Size modifiers: .btn-sm (tables, inline), .btn-lg (hero CTAs)
- *  No border-radius. Sharp geometry is a brand rule.
+ *  Size modifiers: .btn-sm (admin tables), .btn-lg (hero CTAs)
+ *  Border-radius: 2px (sharp but not flush — spec §4)
+ *  Font: DM Sans 500 — never 700+
  * ─────────────────────────────────────────────────────────────────────── */
 @layer components {
   .btn {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-xs);
+    gap: 6px;
     font-family: var(--font-body);
-    font-weight: 800;
-    font-size: 0.75rem;
-    letter-spacing: 0.12em;
+    font-weight: 500;
+    font-size: 0.6875rem;       /* 11px — spec UI scale floor */
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     line-height: 1;
-    padding: var(--space-sm) var(--space-base);
+    padding: 11px 17px;         /* 10–12px vertical, 16–18px horizontal per spec */
     border: 1px solid transparent;
-    border-radius: 0;
+    border-radius: 2px;         /* sharp — spec §4, not flush-zero */
     cursor: pointer;
-    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease;
+    transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, opacity 150ms ease-out;
     white-space: nowrap;
     text-decoration: none;
   }
   .btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
-  /* Tier 1 — PRIMARY */
+  /* Tier 1 — PRIMARY (gold fill)
+   * Gold is the primary action. Donate is the canonical primary.
+   * "Schedule Pickup" in a hero with no Donate CTA may also be primary.
+   * Never two gold buttons on the same screen. */
   .btn-primary {
-    background-color: #2F6B45;
-    color: #ffffff;
-    border-color: #2F6B45;
+    background-color: var(--gold-action);    /* #D4A845 */
+    color: var(--surface-base);              /* #0A1628 navy text on gold */
+    border-color: var(--gold-action);
   }
-  .btn-primary:hover:not(:disabled) { background-color: rgba(47,107,69,0.85); border-color: rgba(47,107,69,0.85); }
-  .btn-primary:active:not(:disabled) { background-color: rgba(47,107,69,0.7); }
+  .btn-primary:hover:not(:disabled) { background-color: rgba(212,168,69,0.88); border-color: rgba(212,168,69,0.88); }
+  .btn-primary:active:not(:disabled) { background-color: rgba(212,168,69,0.75); }
 
-  /* Tier 1* — DONATE  (gold; reserved for donation CTAs only) */
+  /* Shorthand alias — .btn-donate is explicit, same styles as primary */
   .btn-donate {
-    background-color: #C6A64F;
-    color: #071826;
-    border-color: #C6A64F;
+    background-color: var(--gold-action);
+    color: var(--surface-base);
+    border-color: var(--gold-action);
   }
-  .btn-donate:hover:not(:disabled) { background-color: rgba(198,166,79,0.9); }
+  .btn-donate:hover:not(:disabled) { background-color: rgba(212,168,69,0.88); }
 
-  /* Tier 2 — SECONDARY (ghost) */
+  /* Tier 2 — SECONDARY (ghost outline) */
   .btn-secondary {
     background-color: transparent;
     color: rgba(255,255,255,0.70);
     border-color: rgba(255,255,255,0.22);
   }
-  .btn-secondary:hover:not(:disabled) { border-color: rgba(255,255,255,0.50); color: #ffffff; }
+  .btn-secondary:hover:not(:disabled) { border-color: rgba(255,255,255,0.55); color: #ffffff; }
 
-  /* Tier 3 — GHOST (text-only, no border) */
+  /* Tier 3 — GHOST (text-only, no border, always pairs with an arrow →) */
   .btn-ghost {
     background-color: transparent;
     color: rgba(255,255,255,0.45);
@@ -399,7 +455,7 @@
   }
   .btn-ghost:hover:not(:disabled) { color: #ffffff; }
 
-  /* Admin — DESTRUCTIVE (delete, void, irreversible) */
+  /* Admin — DESTRUCTIVE (delete, void, irreversible admin ops only) */
   .btn-destructive {
     background-color: #B91C1C;
     color: #ffffff;
@@ -407,40 +463,42 @@
   }
   .btn-destructive:hover:not(:disabled) { background-color: rgba(185,28,28,0.85); }
 
-  /* Size: small — admin tables, inline actions */
+  /* Size: small — admin tables, inline chip actions */
   .btn-sm {
-    font-size: 0.6875rem;
-    padding: var(--space-xs) var(--space-sm);
-    letter-spacing: 0.10em;
+    font-size: 0.625rem;        /* 10px */
+    padding: 7px 11px;
+    letter-spacing: 0.12em;
   }
 
-  /* Size: large — hero CTAs, page-level primary actions */
+  /* Size: large — hero primary CTA */
   .btn-lg {
-    font-size: 0.875rem;
-    padding: var(--space-md) var(--space-lg);
+    font-size: 0.75rem;         /* 12px */
+    padding: 14px 24px;
     letter-spacing: 0.16em;
   }
 
   /* ── STATUS PILLS ─────────────────────────────────────────────────────
-   *  Used for system state signals ONLY. Do not repurpose as badges
-   *  for unrelated categories (e.g. "New" on a news card).
-   *  Always dot + label. Never dot alone without a label.
+   *  Universal format: colored dot + label. Used in System Status panel,
+   *  admin portal, grant decks, anywhere program state is shown.
    *
-   *  .pill-operational   Green  — live, running, serving
-   *  .pill-enrolling     Gold   — accepting intake, coming soon
-   *  .pill-works-blue    Blue   — WORKS program specific
-   *  .pill-pending       Amber  — awaiting action
-   *  .pill-paid          Green  — invoice / payment confirmed
-   *  .pill-void          Dim    — cancelled, superseded
-   *  .pill-inactive      Dim    — suspended, not accepting
+   *  NEVER use color alone — always paired with a dot and label.
+   *  (Color alone fails for visitors who can't distinguish red and green.)
+   *
+   *  .pill-operational    SPRINGS green  — live, running
+   *  .pill-enrolling      BEDS gold      — accepting intake
+   *  .pill-works          WORKS blue     — WORKS program state
+   *  .pill-scheduled      Muted gray     — pending future state
+   *  .pill-review         Earth tan      — awaiting decision / inspection
+   *  .pill-blocked        Red            — action required, blocker present
+   *  .pill-void           Dim gray       — cancelled, superseded
    * ─────────────────────────────────────────────────────────────────────── */
   .pill {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    font-weight: 700;
+    font-size: 0.6875rem;       /* 11px */
+    font-weight: 500;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     line-height: 1;
@@ -454,57 +512,63 @@
     flex-shrink: 0;
   }
 
-  .pill-operational { color: #2F6B45; }
-  .pill-operational::before { background-color: #2F6B45; animation: status-pulse 2.4s ease-in-out infinite; }
+  .pill-operational { color: var(--springs-green); }
+  .pill-operational::before { background-color: var(--springs-green); animation: status-pulse 2.4s ease-in-out infinite; }
 
-  .pill-enrolling { color: #C6A64F; }
-  .pill-enrolling::before { background-color: #C6A64F; animation: status-pulse 2.4s ease-in-out infinite; }
+  .pill-enrolling { color: var(--beds-gold); }
+  .pill-enrolling::before { background-color: var(--beds-gold); animation: status-pulse 2.4s ease-in-out infinite; }
 
-  .pill-works-blue { color: #1E6FA8; }
-  .pill-works-blue::before { background-color: #1E6FA8; }
+  .pill-works { color: var(--works-blue); }
+  .pill-works::before { background-color: var(--works-blue); }
 
-  .pill-pending { color: #B8860B; }
-  .pill-pending::before { background-color: #B8860B; animation: status-pulse 2.4s ease-in-out infinite; }
+  .pill-scheduled { color: rgba(255,255,255,0.40); }
+  .pill-scheduled::before { background-color: rgba(255,255,255,0.25); }
 
-  .pill-paid { color: #2F6B45; }
-  .pill-paid::before { background-color: #2F6B45; }
+  .pill-review { color: var(--earth-tan); }
+  .pill-review::before { background-color: var(--earth-tan); animation: status-pulse 2.4s ease-in-out infinite; }
+
+  .pill-blocked { color: #B91C1C; }
+  .pill-blocked::before { background-color: #B91C1C; animation: status-pulse 1.6s ease-in-out infinite; }
 
   .pill-void { color: rgba(255,255,255,0.25); }
   .pill-void::before { background-color: rgba(255,255,255,0.15); }
 
-  .pill-inactive { color: rgba(255,255,255,0.28); }
-  .pill-inactive::before { background-color: rgba(255,255,255,0.18); }
-
   /* ── CARDS ────────────────────────────────────────────────────────────
-   *  Three card surfaces for the two background tiers:
+   *  Three surfaces for three depths (spec §4):
    *
-   *  .card-surface   — sits on #071826 (the page bg)
-   *  .card-elevated  — sits on #040f18 (hero / darker panel bg)
-   *  .card-metric    — data display: big number + label
+   *  .card-default   — standard content grouping (surface-card depth)
+   *  .card-elevated  — live data / telemetry / status panels (elevated)
+   *  .card-program   — add a colored 2px top border + eyebrow label
+   *                    (program-tagged content; use data-program attr)
    *
-   *  Structure: always .card-header / .card-body / .card-footer.
-   *  Never put body padding directly on .card-surface — use .card-body.
+   *  Structure: .card-header / .card-body / .card-footer.
+   *  Never add padding directly to the card element — use .card-body.
    * ─────────────────────────────────────────────────────────────────────── */
-  .card-surface {
-    background-color: #040f18;
+  .card-default {
+    background-color: var(--surface-card);       /* #112236 */
     border: 1px solid rgba(255,255,255,0.08);
-    transition: border-color 200ms ease;
+    border-radius: 2px;
+    transition: border-color 200ms ease-out;
   }
-  .card-surface:hover { border-color: rgba(255,255,255,0.16); }
+  .card-default:hover { border-color: rgba(255,255,255,0.16); }
 
   .card-elevated {
-    background-color: #071826;
-    border: 1px solid rgba(255,255,255,0.10);
+    background-color: var(--surface-elevated);   /* #1A2D45 */
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 2px;
   }
 
-  .card-metric {
-    background-color: #040f18;
-    border: 1px solid rgba(255,255,255,0.08);
-    padding: var(--space-base);
-  }
+  /* Program-tagged card — add colored top border via data-program */
+  .card-program[data-program="springs"] { border-top: 2px solid var(--springs-green); }
+  .card-program[data-program="beds"]    { border-top: 2px solid var(--beds-gold); }
+  .card-program[data-program="works"]   { border-top: 2px solid var(--works-blue); }
+
+  /* Backward-compat aliases */
+  .card-surface  { background-color: var(--surface-card); border: 1px solid rgba(255,255,255,0.08); border-radius: 2px; }
+  .card-metric   { background-color: var(--surface-card); border: 1px solid rgba(255,255,255,0.08); border-radius: 2px; padding: var(--space-xl); }
 
   .card-header {
-    padding: var(--space-sm) var(--space-base);
+    padding: var(--space-m) var(--space-xl);        /* 16px 32px */
     border-bottom: 1px solid rgba(255,255,255,0.08);
     background-color: rgba(255,255,255,0.02);
     display: flex;
@@ -512,67 +576,67 @@
     justify-content: space-between;
   }
 
-  .card-body {
-    padding: var(--space-base);
-  }
+  .card-body { padding: var(--space-xl); }          /* 32px */
 
   .card-footer {
-    padding: var(--space-sm) var(--space-base);
+    padding: var(--space-m) var(--space-xl);
     border-top: 1px solid rgba(255,255,255,0.06);
     background-color: rgba(255,255,255,0.01);
   }
 
   /* ── FORM INPUTS ──────────────────────────────────────────────────────
-   *  Dark-page overrides for use on #071826 / #040f18 backgrounds.
-   *  These supplement shadcn's light-mode defaults — apply .input-dark
-   *  on inputs that live on the dark site pages.
+   *  Dark-page context — supplements shadcn defaults.
+   *  Apply .input-dark on any input that lives on a dark navy background.
    *
-   *  Focus ring: brand green #2F6B45 (not the browser default blue).
-   *  Error state: #B91C1C — consistent with .btn-destructive.
-   *  No border-radius — sharp geometry rule applies here too.
+   *  Focus: border opacity → full white (spec §4, not green ring)
+   *  Error: border turns warning red + inline .field-error below
+   *  Border-radius: 2px — matches buttons (spec §4)
+   *  Font: DM Sans 400, 14px body
    * ─────────────────────────────────────────────────────────────────────── */
   .input-dark {
-    background-color: rgba(255,255,255,0.04);
-    border: 1px solid rgba(255,255,255,0.12);
+    background-color: var(--surface-card);      /* dark navy with thin border */
+    border: 1px solid rgba(255,255,255,0.15);   /* ~15% opacity white */
     color: #ffffff;
-    border-radius: 0;
-    padding: var(--space-sm) var(--space-md);
+    border-radius: 2px;
+    padding: var(--space-m) var(--space-l);     /* 16px 24px */
     font-family: var(--font-body);
-    font-size: 0.875rem;
+    font-weight: 400;
+    font-size: 0.875rem;                         /* 14px */
     width: 100%;
-    transition: border-color 150ms ease;
+    transition: border-color 150ms ease-out;
   }
   .input-dark::placeholder { color: rgba(255,255,255,0.28); }
   .input-dark:focus {
     outline: none;
-    border-color: #2F6B45;
+    border-color: rgba(255,255,255,1.0);        /* full white on focus */
   }
   .input-dark[aria-invalid="true"],
   .input-dark.error {
     border-color: #B91C1C;
   }
 
-  /* Field label — always mono, always uppercase, always above the input */
+  /* Field label — DM Sans 500, all-caps, 9–10px, letterspaced 0.14em */
   .label-field {
     display: block;
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
+    font-family: var(--font-body);
+    font-weight: 500;
+    font-size: 0.5625rem;       /* 9px — tightest readable label */
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     color: rgba(255,255,255,0.38);
-    margin-bottom: var(--space-xs);
+    margin-bottom: var(--space-s);   /* 8px */
   }
 
-  /* Inline field error — appears below the input */
+  /* Inline field error — same spec as label but red */
   .field-error {
     display: block;
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
+    font-family: var(--font-body);
+    font-weight: 500;
+    font-size: 0.5625rem;
+    letter-spacing: 0.10em;
+    text-transform: uppercase;
     color: #B91C1C;
-    margin-top: var(--space-xs);
+    margin-top: var(--space-s);     /* 8px */
   }
 }
 

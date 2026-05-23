@@ -1,239 +1,391 @@
-# Kernovate Brand Rulebook
-**One source of truth for every touchpoint — web, print, signage, grant decks, vehicle wraps.**
+# Kernovate Brand Book
+**Version 1.0 · May 2026**
+Kernovate Inc. · 501(c)(3) · EIN 41-2681068
+107 Caroline St, Bloomington, IL 61701 · kernovate.com
+
+---
+
+## Introduction
+
+Brand cohesion is not aesthetic. It is discipline. This document records every recurring design decision Kernovate has made, so vendors, freelancers, grant designers, and AI tools can generate work that looks like Kernovate without needing to ask.
+
+Read it once. Hand the relevant section to whoever needs it. Update it centrally as the brand evolves — never by improvisation. The minute one person decides to "add their own flair," the system fragments.
+
+Kernovate is civic infrastructure. We operate a mattress recovery operation, an emergency bed delivery service, and a workforce re-entry program. The brand reflects that — engineered, restrained, operational. Not lifestyle. Not charity-pleading. Infrastructure.
+
+**What this book covers:**
+Color system · Typography · Spacing & layout · Components · Iconography · Photography · Voice & tone · Motion · Anti-patterns
 
 ---
 
 ## 1. Color System
 
+The palette has three jobs: build the surfaces, signal the actions, identify the programs. Lock each color to its role.
+
+### Surface Depths
+
+Three navy levels create visual stack without shadows or blur.
+
 | Token | Hex | Use |
 |---|---|---|
-| `--navy-deep` | `#040f18` | Hero backgrounds, card surfaces |
-| `--navy-page` | `#071826` | Page background, elevated cards |
-| `--green` | `#2F6B45` | SPRINGS program, primary CTAs, operational status |
-| `--blue` | `#1E6FA8` | WORKS program accents |
-| `--gold` | `#C6A64F` | BEDS program accents, DONATE button, enrolling status |
-| `--pale-gold` | `#F5E6C4` | Wordmark, display headlines ("REBUILD LIVES") |
-| `--white-100` | `rgba(255,255,255,1.0)` | Headings, dominant labels |
-| `--white-68` | `rgba(255,255,255,0.68)` | Body copy |
-| `--white-50` | `rgba(255,255,255,0.50)` | Supporting text |
-| `--white-38` | `rgba(255,255,255,0.38)` | Metadata, mono labels |
-| `--white-25` | `rgba(255,255,255,0.25)` | EINs, timestamps, ghost text |
+| Surface · Base | `#0A1628` | Page background |
+| Surface · Card | `#112236` | Panels, telemetry, status areas |
+| Surface · Elevated | `#1A2D45` | Hover, dropdowns, active states |
 
-**Rules:**
-- Green is a status signal first, a brand color second. Don't use it decoratively.
-- Gold is reserved for DONATE and BEDS. One gold button per page. If two things compete for gold, neither gets it.
-- Never use `#2F6F4E` — that's the wrong green. The correct value is `#2F6B45`.
+### Accent System — locked roles
+
+**The most important rule in this entire book: bright gold belongs to the Donate button. Nowhere else.**
+
+| Token | Hex | Use |
+|---|---|---|
+| Gold · Action | `#D4A845` | Donate button only — never headlines |
+| Pale gold · Display | `#F5E6C4` | "REBUILD LIVES" headline word, wordmark |
+| Earth tan · Human | `#C9A276` | Family stories, testimonials, warmth |
+
+### Three-Program Identity
+
+Lock these colors to their programs across every surface — web, print, signage, vehicle decals, grant decks, the warehouse. When the audience trains itself to read the color before the word, you've built free brand equity.
+
+| Program | Color | Hex | Use |
+|---|---|---|---|
+| SPRINGS | Green | `#6FA34D` | Mattress recovery & material diversion |
+| BEDS | Gold | `#D4A845` | Emergency bed delivery to families |
+| WORKS | Blue | `#4A8BC9` | Workforce re-entry employment |
+
+### Color Rules
+- Bright gold (`#D4A845`) is reserved for the primary action only. Never used for headlines, body text, or decorative accents.
+- Status indicators always pair color with a label or dot. Color alone fails for visitors who can't distinguish red and green.
+- The three program colors carry across every surface — web, print, signage, decks. No exceptions.
+- Earth tan (`#C9A276`) unlocks human/story moments without abandoning the operational palette.
 
 ---
 
 ## 2. Typography
 
-| Role | Font | Weight | Size | Case |
-|---|---|---|---|---|
-| Display headlines | Playfair Display | Black 900 | 48–96px | UPPERCASE |
-| Section headings | Playfair Display | Bold 700 | 28–40px | UPPERCASE |
-| Body copy | DM Sans | Regular 400 | 16px | Sentence |
-| UI labels / CTAs | DM Sans | ExtraBold 800 | 12px | UPPERCASE, +0.12em tracking |
-| Metadata / mono | System mono (Fira Code) | Bold 700 | 11–12px | UPPERCASE, +0.12em tracking |
-| Wordmark | Roboto | Black 900 | Nav: 24px | UPPERCASE, +0.18em tracking |
+Two fonts, three weights total. That's the entire system. The reason boutique design studios look intentional and most nonprofit sites look designed by committee is exactly this — restriction. Don't add a third Playfair weight. Don't enable italics. The minute you do, the system drifts.
 
-**Rules:**
-- One display font (Playfair) per page. Do not use it for UI buttons or labels.
-- Mono is for data and metadata only — confirmation numbers, status labels, EINs, timestamps.
-- Minimum visible type size: 12px. Nothing smaller appears in production.
-- Line height: body = 1.65, headings = 1.05.
+### Two-Font Architecture
+
+**Display font — Playfair Display**
+Editorial display only. Hero headlines, section openers, stat numbers. Weight 500 only. Tracking −0.02em at large sizes. 22px floor.
+
+**UI / Body font — DM Sans**
+UI, body, navigation, labels, captions, error messages — everything functional. Weights 400 and 500. Tracking +0.14em on all-caps labels.
+
+### Display Scale — Playfair
+
+| Role | Size | Use |
+|---|---|---|
+| Display XL | 96px | Hero headlines — "Rethink waste. Rebuild lives." |
+| Display L | 56px | Major section openers — "The Kernovate Continuum" |
+| Display M | 32px | In-page subheadings — "How a mattress becomes a bed" |
+| Stat | 56px | Telemetry numbers — paired with all-caps DM Sans labels |
+
+### UI Scale — DM Sans
+
+| Role | Spec | Use |
+|---|---|---|
+| Eyebrow | 11px / 500 / +0.14em | "BLOOMINGTON, ILLINOIS — CIVIC INFRASTRUCTURE" |
+| Lead | 16px / 400 | Opening paragraph of a section |
+| Body | 14px / 400 | Default body text |
+| Nav label | 11px / 500 / +0.12em | Navigation items, button labels, status pills |
+
+### Non-Negotiable Typography Rules
+- Two weights only — DM Sans 400 + 500. Playfair 500 only.
+- All-caps text always letterspaced 0.12–0.14em. Never tighter.
+- Playfair only at 22px and up. Below that it loses character.
+- No italics. Use weight or color contrast instead.
+- Stat numbers → Playfair. Table or data numbers → DM Sans tabular.
+- Line-height: 1.0 for display, 1.55 for body, 1.4 for tight UI labels.
+- Mobile: display sizes scale to ~60% (XL 96→56, L 56→36, M 32→22). UI scale doesn't shrink.
 
 ---
 
-## 3. Spacing — The 8pt Scale
+## 3. Spacing & Layout
 
-**Rule: every spacing value in the UI is a multiple of 8px. No exceptions.**
+**The 8pt scale is the single highest-leverage rule in the rulebook.** The reason most nonprofit sites look amateur isn't bad taste — it's that every element has bespoke spacing (22px here, 38px there, "nudge 6px"). Lock the scale and a layout looks intentional even when individual elements are imperfect.
+
+### Container & Layout
 
 | Token | Value | Use |
 |---|---|---|
-| `--space-micro` | 4px | Icon gaps, badge padding, divider offsets |
-| `--space-xs` | 8px | Tight inline gaps, pill internal padding |
-| `--space-sm` | 16px | Card padding, form field gaps |
-| `--space-md` | 24px | Section sub-element gaps, list rhythm |
-| `--space-base` | 32px | Default component padding, grid gutters |
-| `--space-lg` | 40px | Card-to-card gaps, panel breathing room |
-| `--space-xl` | 48px | Section-internal whitespace |
-| `--space-2xl` | 64px | Section py — mobile |
-| `--space-3xl` | 80px | Section py — tablet |
-| `--space-4xl` | 96px | Hero py — mobile |
-| `--space-5xl` | 128px | Section py — desktop |
+| Page max-width | 1280px | Past this, the page centers with negative space |
+| Reading width | 720px | Body paragraphs never extend past this (~75 chars max) |
+| Gutter — mobile | 24px each side | < 640px |
+| Gutter — desktop | 48px each side | 1024px+ |
 
-The reason nonprofit sites look amateur is not bad taste — it's that every element has bespoke spacing (22px here, 38px there, "nudge it 6px"). Lock the scale. A layout built entirely on the 8pt grid will look intentional even if individual elements are imperfect.
+### The 8pt Spacing Scale
 
----
-
-## 4. Layout
+Every spacing decision lands on this scale. No 17px. No 38px. No "just a little more."
 
 | Token | Value | Use |
 |---|---|---|
-| `--layout-content` | 768px | Single-column prose, grant text |
-| `--layout-wide` | 1024px | Two-column feature sections |
-| `--layout-full` | 1280px | Site standard (max-w-7xl) |
-| Gutter — mobile | 16px | `< 640px` |
-| Gutter — tablet | 24px | `640–1024px` |
-| Gutter — desktop | 32px | `1024px+` |
+| `--space-xs` | 4px | Icon ↔ label inline gap |
+| `--space-s` | 8px | Eyebrow → headline gap |
+| `--space-m` | 16px | Default element gap |
+| `--space-l` | 24px | Card internal padding |
+| `--space-xl` | 32px | Between element groups |
+| `--space-2xl` | 48px | Section internal padding (top + bottom) |
+| `--space-3xl` | 96px | Between sections — desktop |
+| `--space-4xl` | 128px | Hero ↔ first section, before footer |
 
-**Section rhythm:** Every `<section>` uses `.section-py` (64/80/128px). Never write arbitrary `py-` values on sections.
+Mobile reduces `3xl` and `4xl` by roughly one-third (96→64, 128→96).
+
+### Vertical Rhythm
+
+Every section breathes the same way. That's where cohesion lives.
+
+- **Eyebrow → headline:** 8px
+- **Headline → body:** 12–16px
+- **Section internal padding:** 48px top + 48px bottom
+- **Between sections:** 96px desktop / 64px mobile
+- **Hero to first section:** 128px desktop / 96px mobile
 
 ---
 
-## 5. Components
+## 4. Components
 
-### Buttons — Hierarchy
-**RULE: One primary button per viewport. If two things compete for primary, one is secondary.**
+### Buttons
 
-| Class | Appearance | Use |
-|---|---|---|
-| `.btn-primary` | Green fill, white text | The dominant action on the page |
-| `.btn-donate` | Gold fill, navy text | Donation CTAs **only** — never reuse for other purposes |
-| `.btn-secondary` | Ghost border, white text | Supporting / parallel actions |
-| `.btn-ghost` | Text + arrow, no border | Tertiary navigations, inline links |
-| `.btn-destructive` | Red fill, white text | Admin: delete, void, irreversible ops only |
+**HIERARCHY RULE: ONE primary button per viewport. Always. If two things compete for primary, one is secondary.**
 
-Size modifiers: `.btn-sm` (admin tables) · `.btn-lg` (hero CTAs)
-**No border-radius on any button.** Sharp geometry is a brand rule.
+| Tier | Class | Appearance | Use |
+|---|---|---|---|
+| 1 | `.btn-primary` / `.btn-donate` | Gold fill `#D4A845`, navy text | The one loud action — Donate is canonical |
+| 2 | `.btn-secondary` | Outline ghost border, white text | "Schedule Pickup," "Refer a Family," supporting actions |
+| 3 | `.btn-ghost` | Text + arrow →, no border | "Learn more" exits that don't compete |
+| Admin | `.btn-destructive` | Red fill `#B91C1C`, white text | Delete, void, irreversible operations only |
+
+Size modifiers: `.btn-sm` (admin tables, 10px) · `.btn-lg` (hero CTAs, 12px)
+
+**Button label spec:** DM Sans 500 · uppercase · 0.14em tracking · 11px default
+**Padding:** 10–12px vertical, 16–18px horizontal
+**Border-radius:** 2px (sharp but not flush)
 
 ### Status Pills
-Only used for system state signals. Never repurpose as content tags.
+
+Universal format: colored dot + label. Never color alone.
 
 | Class | Color | Meaning |
 |---|---|---|
-| `.pill-operational` | Green, pulsing | Live and running |
-| `.pill-enrolling` | Gold, pulsing | Accepting intake / launching |
-| `.pill-works-blue` | Blue | WORKS program state |
-| `.pill-pending` | Amber, pulsing | Awaiting action |
-| `.pill-paid` | Green | Invoice confirmed |
-| `.pill-void` | Dim gray | Cancelled / superseded |
-| `.pill-inactive` | Dim gray | Suspended |
+| `.pill-operational` | SPRINGS green `#6FA34D`, pulsing | Live and running |
+| `.pill-enrolling` | BEDS gold `#D4A845`, pulsing | Accepting intake |
+| `.pill-works` | WORKS blue `#4A8BC9` | WORKS program state |
+| `.pill-scheduled` | Muted gray | Pending future state |
+| `.pill-review` | Earth tan `#C9A276`, pulsing | Awaiting decision / inspection |
+| `.pill-blocked` | Red `#B91C1C`, fast pulse | Action required, blocker present |
+| `.pill-void` | Dim gray | Cancelled, superseded |
 
 ### Cards
-Three surfaces for two background tiers:
-- `.card-surface` — on page background (`#071826`)
-- `.card-elevated` — on hero/dark panels (`#040f18`)
-- `.card-metric` — big number + label display
 
-Always use `.card-header` / `.card-body` / `.card-footer` structure. Never add padding directly to the card container.
+| Class | Surface | Use |
+|---|---|---|
+| `.card-default` | Surface · Card `#112236` | Standard content grouping |
+| `.card-elevated` | Surface · Elevated `#1A2D45` | Live data, telemetry, status panels |
+| `.card-program` + `data-program="springs/beds/works"` | Card + colored 2px top border | Program-tagged content |
+
+Structure: always `.card-header` / `.card-body` / `.card-footer`. Never add padding to the card container itself.
 
 ### Form Inputs
-- `.input-dark` — dark-page input (transparent fill, white text)
-- `.label-field` — mono uppercase label above input
-- `.field-error` — mono red error message below input
-- Focus ring: brand green `#2F6B45`. No default browser blue.
-- No border-radius. Sharp geometry.
+
+| Class | Use |
+|---|---|
+| `.input-dark` | Input field on dark background — `#112236` fill, 15% white border |
+| `.label-field` | Field label — DM Sans 500, 9–10px, uppercase, 0.14em tracking |
+| `.field-error` | Inline error below input — same spec, red |
+
+- Focus state: border lifts to full white opacity
+- Error state: border turns `#B91C1C` + `.field-error` text below
+- Border-radius: 2px (matches buttons)
 
 ---
 
-## 6. Logo & Lockup
+## 5. Iconography
 
-**Mark:** Circular mattress segments icon (`/favicon.png`)
-**Wordmark:** KERNOVATE · Roboto Black · UPPERCASE · `#F5E6C4` (pale gold) · tracking +0.18em
+One icon family. One stroke weight. Everywhere.
 
-**Lockup rules:**
-- Always mark left, wordmark right. Never stacked in the nav.
-- Minimum mark size: 40×40px on screen · 12mm on print
-- Clear space: equal to the mark's height on all four sides
-- On dark backgrounds: pale gold wordmark (`#F5E6C4`)
-- On light backgrounds (grant decks, letterhead): navy wordmark (`#071826`)
-- Never stretch, rotate, recolor, or add drop shadows to the mark
-- Never place the wordmark in a color other than pale gold (dark bg) or navy (light bg)
+**The most common brand-drift mistake is icon mixing** — a freelancer pulls a Heroicons glyph because their template uses it. Hand them this section and the URL.
 
-**Don'ts:**
-- ❌ Green wordmark
-- ❌ White wordmark on white background
-- ❌ Mark without wordmark on first appearance in any document
-- ❌ Wordmark in Playfair Display or DM Sans — Roboto Black only
+### The Locked Family
+
+| | |
+|---|---|
+| Family | Tabler Icons — outline only |
+| Stroke weight | 1.5px |
+| License | MIT (free for any use) |
+| Source | tabler.io/icons |
+| Total glyphs | 5,000+ |
+
+### Size Scale
+
+| Size | Use |
+|---|---|
+| 16px | Inline icons in body text or small UI |
+| 20px | UI default — button icons, form icons |
+| 24px | Card-level icons, status indicators |
+| 32px | Feature icons in section openers |
+| 48px | Hero spot icons — large illustrative moments |
+
+### Working Set
+
+`ti-heart` Donate / support · `ti-truck` Pickup / delivery · `ti-bed` BEDS program · `ti-recycle` SPRINGS program · `ti-users` WORKS program · `ti-map-pin` Location · `ti-calendar-event` Schedule · `ti-mail` Contact · `ti-file-text` Refer / form · `ti-arrow-right` Continue / next
+
+### Icon Rules
+- Outline only. No filled, duotone, or color-fill variants.
+- Color inherits from surrounding text via `currentColor`. Never hardcoded.
+- Gap to inline labels: 6px. Gap to block labels: 8px.
+- If an icon needs a non-text color, it's a colored status dot — not a decorative icon.
+- Never mix icon families. Tabler outline only, everywhere.
+
+---
+
+## 6. Photography
+
+**A blurry iPhone photo of the real warehouse will always look more credible than a perfect stock photo of "people who could be at a warehouse."** Authenticity is the moat — protect it.
+
+### Subjects
+
+| ✓ Kernovate | ✗ Generic nonprofit |
+|---|---|
+| The work itself — hand deconstruction, sorting, baling | Stock photos of smiling diverse families |
+| Materials in their recovered state — steel coils, foam, fiber | Posed handshakes, ribbon cuttings, big-check shots |
+| Workers in motion, mid-task. Never posed. | Money-on-tables, calculator clichés |
+| Delivery shots — truck loading, mattress arriving at a home | "People of all backgrounds working together" energy |
+| The warehouse and operational spaces | Drone shots of nothing in particular |
+| Recipients only with signed release | Faces of children in crisis — always excluded or blurred |
+
+### Treatment & Composition
+
+- **Lighting:** Natural light wherever possible. Warehouse fluorescents are fine — don't try to make them prettier than they are. Documentary, not advertising.
+- **Composition:** Frame the work, not the worker's expression. Wide enough to show context. Tight enough to show texture.
+- **Color treatment:** Keep colors honest. Subtle navy or warm-tan tint OK for hero overlays. No HDR, no heavy saturation, no Instagram presets.
+- **Consent:** Anyone identifiable signs a release. Children in crisis never have visible faces. Recipient stories use first names only.
+
+### Source Priority
+
+1. **Your own phone** — A real photo of the actual work always beats stock. Always.
+2. **Commissioned local photographer** — $500 half-day warehouse shoot pays back across years of grants, decks, and press. Highest-leverage single brand investment.
+3. **Press partner photos** — Pantagraph, local TV — often free with credit when there's a story angle.
+4. **Stock — material only, never people** — Texture shots (steel coil, foam sheet) from Unsplash. Never people. Never families.
 
 ---
 
 ## 7. Voice & Tone
 
-### What Kernovate sounds like
+Kernovate sounds like infrastructure because it is infrastructure. The voice traits below give every writer — staff, freelancer, AI tool — a clear filter when drafting copy.
 
-**Industrial. Operational. Specific.**
+**When in doubt: cross out every adjective and adverb in the draft. If the meaning is intact, you were close to Kernovate.**
 
-Kernovate is civic infrastructure, not a charity. The writing reflects that. It sounds like a technical brief, not a donation plea.
+### Four Voice Traits
 
-| Kernovate sounds like | Kernovate does not sound like |
+**OPERATIONAL**
+Uses systems language — intake, throughput, capacity, diversion. "Material recovery at 80% per unit" — not "Together we make a difference."
+
+**DIRECT**
+Verbs early. Short sentences. No throat-clearing. No adverbs. "We deliver beds in 72 hours" — not "We strive to provide timely delivery."
+
+**SPECIFIC**
+Names what's named. Numbers, agencies, dates, places. Generic words are red flags. "Continuum of Care agencies in McLean County" — not "community partners."
+
+**RESTRAINED**
+Empathy through precision, not adjectives. Trust the facts to land. "A family without a bed" — not "A devastatingly heartbreaking situation."
+
+### Voice in Context
+
+| Context | Example |
 |---|---|
-| "90% material recovery rate" | "We're making a real difference" |
-| "48-hour delivery window" | "Helping families in need" |
-| "No family turned away." | "Your generosity changes lives!" |
-| "Launched Q2 2026" | "Coming soon — stay tuned!" |
-| "501(c)(3) · EIN 41-2681068" | "We're a proud nonprofit" |
-| "Stable employment for individuals transitioning from incarceration" | "Second chances for those who deserve it" |
+| Homepage sub-headline | "McLean County's integrated mattress recovery infrastructure. We divert waste, deliver beds, and employ people exiting incarceration, addiction, and homelessness." |
+| Donation ask | "$45 covers one mattress, delivered. Your gift moves through our system in 72 hours." |
+| Commercial email | "Melissa — confirming the seven-job Q3 schedule. Tonnage estimate attached; invoicing breakdown on page 2." |
+| Error message | "Form not submitted. Check the highlighted fields." |
+| Story moment | "A mother and two children moved into stable housing this week. The first thing they slept on was a mattress that, six months ago, sat on a Bloomington curb." |
 
-### The Five Voice Traits
+### Side by Side
 
-**1. Operational, not inspirational**
-Write like an operations manual, not a fundraising letter. Describe what the system does, what it produces, what it costs, what it takes. The mission is embedded in the facts.
+| ✓ Kernovate | ✗ Generic nonprofit |
+|---|---|
+| $45 covers one mattress, delivered. | Every dollar makes a powerful difference! |
+| We deliver to families referred by Continuum of Care agencies. | We're so excited to help amazing families in need. |
+| 582 beds delivered since 2024. | Hundreds of lives touched and counting. |
+| Request a pickup. We'll be there within 5 business days. | Reach out anytime — we'd love to chat! |
 
-**2. Specific, not vague**
-Numbers beat adjectives every time. "35,000 lbs diverted" beats "significant environmental impact." If you can't put a number on it, interrogate whether the claim is real.
+The right-hand column isn't bad English. It's the voice every charity uses, which is why none of them are memorable.
 
-**3. Direct, not urgent**
-Never manufacture urgency. No countdown timers, no "act now before it's too late." Kernovate's urgency is structural — families need beds, landfills are filling — the facts do the work.
+### When to Flex Which Trait
 
-**4. Warm without softening**
-The work serves people in real crisis. That matters. But sentimentalizing the people served — "families just like yours," "they had nothing" — strips their dignity. State the situation plainly.
-
-**5. Institutional, not corporate**
-Write with the gravity of a city utility or a county health department. Not the breathlessness of a startup. Not the vagueness of a corporate CSR deck.
-
-### The Adjective Test
-Cross out every adjective and adverb in the draft.
-- If the meaning is still intact → you were writing like Kernovate.
-- If the meaning broke → the word was doing real work, keep it.
-- If the sentence got stronger without the word → the word was decorative noise.
-
-### Headlines
-- ALL CAPS for display headlines on dark backgrounds
-- Sentence case for body copy, admin UI, form labels
-- No question marks in headlines — Kernovate doesn't ask, it states
-- No exclamation points — ever
-- No ellipses to create suspense ("What happens next...")
-
-### Approved phrasing
-| Context | Write this | Not this |
-|---|---|---|
-| CTA | "Schedule Pickup" | "Book Your Pickup Today!" |
-| Status | "Operational" | "Up and Running ✓" |
-| Program desc | "Material recovery that diverts mattresses from landfill" | "Giving mattresses a second life" |
-| Error message | "Pickup not available for this address." | "Oops! We couldn't find that location." |
-| Success message | "Pickup confirmed. Confirmation: KRN-XXXX" | "Woohoo! You're all set 🎉" |
-| Empty state | "No referrals submitted yet." | "Nothing here yet — check back soon!" |
+| Context | Leading traits |
+|---|---|
+| Grants & commercial | Operational + Specific lead. Restrained throughout. |
+| Donation pages | Direct + Specific lead. One sentence of Restrained empathy at end. |
+| Agency / family communication | Direct + Specific. Drop the operational jargon. |
+| Press releases | Specific + Operational. Zero promotional language. |
+| Social media | Direct above all. Specific where possible. |
+| Error & utility messages | Direct, direct, direct. Two sentences max. |
 
 ---
 
-## 8. Anti-Patterns
-*The page that prevents brand drift. Hand this to every vendor.*
+## 8. Motion
 
-### Visual
-- ❌ Rounded corners on buttons, cards, or nav items — sharp geometry only
-- ❌ Drop shadows on the logo or wordmark
-- ❌ Glassmorphism — no `backdrop-blur` on primary content surfaces
-- ❌ Gradients as hero backgrounds — flat dark surface + grid texture only
-- ❌ Two primary (green fill) buttons on the same screen
-- ❌ Gold used for anything other than DONATE and BEDS accents
-- ❌ Green used as a generic decorative color — it's a status signal
-- ❌ Any typeface other than Playfair Display, DM Sans, Roboto, or system mono
-- ❌ `#2F6F4E` — wrong green (one digit off). Correct: `#2F6B45`
-- ❌ Spacing values that aren't multiples of 8px
+Motion communicates state change. It doesn't perform. If a visitor notices the animation as animation, the animation failed. Minimal, fast, predictable.
 
-### Copy
-- ❌ Exclamation points
-- ❌ "Making a difference" / "Changing lives" / "Transforming communities"
-- ❌ Emoji in any official communication (web, email, grant, signage)
-- ❌ "We believe..." — state facts, not beliefs
-- ❌ Passive voice in headlines: "Beds are delivered" → "We deliver beds"
-- ❌ Describing program participants as victims: "vulnerable individuals," "the less fortunate"
-- ❌ Urgency theater: "Limited spots available!" / "Apply before it's too late"
+### Motion Specs
+
+| | |
+|---|---|
+| Durations | 150ms (micro: hover, focus) · 250ms (UI transitions) · 400ms (page entrances) |
+| Easing | `ease-out` for entrances · `ease-in` for exits · `ease-in-out` for two-way state changes |
+| Hover | Opacity to 0.85 OR border opacity lifts to full. Never scale-up. Never color-flip outside the palette. |
+| Loading | Pulse only — opacity 0.4 ↔ 1.0 over 1.4s. No chrome spinners. No shimmer competing for attention. |
+| Telemetry | Numbers count up over 1.2s on first viewport entry. Once. Never loop. |
+
+### Prohibited
+Bouncing · spinning logos · parallax · scroll-jacking · autoplay video with sound · animated gradients
 
 ---
 
-*This document is the single source of truth for Kernovate's brand.*
-*Last updated: May 2026*
+## 9. Anti-Patterns
+
+*Print this section. Tape it next to your desk. The first thing every new design decision gets checked against is this list. Brand cohesion isn't taste — it's discipline.*
+
+| Category | Never ship this |
+|---|---|
+| Layout | More than one primary (gold) button per viewport |
+| Layout | Any measurement off the 8pt scale (4, 8, 16, 24, 32, 48, 96, 128) |
+| Type | A third Playfair weight, italics anywhere, or Playfair under 22px |
+| Type | All-caps text with default tracking — always letterspaced 0.12–0.14em |
+| Color | Gold used for anything other than the primary action |
+| Color | Color alone signaling status — always paired with a dot or label |
+| Icons | Mixing icon families. Filled or duotone variants. Hardcoded icon colors. |
+| Photo | Stock photos of "diverse families." Posed handshakes. Children's faces in crisis stories. |
+| Copy | Adjective-heavy nonprofit voice — "amazing," "wonderful," "incredible," "passionate" |
+| Copy | Exclamation marks anywhere on the public site |
+| Copy | Long public donor lists ("Thanks to our 200 amazing supporters…") |
+| Motion | Bouncing, spinning, parallax, scroll-jacking, autoplay video with sound |
+| Brand | Tagline that re-explains the program name (e.g. "WORKS — Workforce Pathways") |
+| Brand | Letting a vendor "add their own flair." Hand them this rulebook. Brand drift starts here. |
+
+---
+
+## Quick Reference
+
+**The ten rules to remember if you forget everything else in this book.**
+
+1. Gold (`#D4A845`) is the Donate button. Nowhere else.
+2. Two fonts only: Playfair Display (display) + DM Sans (UI/body). Three weights total.
+3. Every measurement lands on the 8pt scale: 4, 8, 16, 24, 32, 48, 96, 128.
+4. One primary button per viewport.
+5. Three program colors are locked: SPRINGS green, BEDS gold, WORKS blue.
+6. Tabler outline icons only. 1.5px stroke. Color inherits.
+7. Real photos beat stock photos. Always. Especially stock photos of families.
+8. No exclamation marks. No adjective-heavy nonprofit voice.
+9. Motion communicates state change, not personality. Never bouncing, spinning, parallax.
+10. Hand this book to anyone making something for Kernovate. Brand cohesion is discipline.
+
+---
+
+**PENDING V2**
+Logo & lockup guidance — clearances, sizing, color treatments, and don'ts. Add when the wordmark and recycling-symbol mark are finalized.
+
+---
+
+*Kernovate Brand Book · v1.0 · May 2026*
