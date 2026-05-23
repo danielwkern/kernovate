@@ -323,6 +323,265 @@
   }
 }
 
+/* ── COMPONENT SYSTEM ──────────────────────────────────────────────────────
+ *  Button hierarchy, status pills, cards, form inputs.
+ *  These classes are the single source of truth for every UI component.
+ *  Do not override with inline styles. Extend through modifiers only.
+ * ─────────────────────────────────────────────────────────────────────── */
+
+/* ── BUTTONS ────────────────────────────────────────────────────────────
+ *  HIERARCHY RULE: ONE .btn-primary per viewport. Always.
+ *  If you feel the urge to make two things primary, one of them is not
+ *  primary — it's secondary. Hold the line.
+ *
+ *  Tier 1  .btn-primary    Green fill — the dominant action
+ *  Tier 1* .btn-donate     Gold fill — donation CTA ONLY, never reuse elsewhere
+ *  Tier 2  .btn-secondary  Ghost border — supporting / parallel action
+ *  Tier 3  .btn-ghost      Text + arrow — lowest emphasis, inline navigations
+ *  Admin   .btn-destructive Red fill — delete / void / irreversible ops only
+ *
+ *  Size modifiers: .btn-sm (tables, inline), .btn-lg (hero CTAs)
+ *  No border-radius. Sharp geometry is a brand rule.
+ * ─────────────────────────────────────────────────────────────────────── */
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    font-family: var(--font-body);
+    font-weight: 800;
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    line-height: 1;
+    padding: var(--space-sm) var(--space-base);
+    border: 1px solid transparent;
+    border-radius: 0;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Tier 1 — PRIMARY */
+  .btn-primary {
+    background-color: #2F6B45;
+    color: #ffffff;
+    border-color: #2F6B45;
+  }
+  .btn-primary:hover:not(:disabled) { background-color: rgba(47,107,69,0.85); border-color: rgba(47,107,69,0.85); }
+  .btn-primary:active:not(:disabled) { background-color: rgba(47,107,69,0.7); }
+
+  /* Tier 1* — DONATE  (gold; reserved for donation CTAs only) */
+  .btn-donate {
+    background-color: #C6A64F;
+    color: #071826;
+    border-color: #C6A64F;
+  }
+  .btn-donate:hover:not(:disabled) { background-color: rgba(198,166,79,0.9); }
+
+  /* Tier 2 — SECONDARY (ghost) */
+  .btn-secondary {
+    background-color: transparent;
+    color: rgba(255,255,255,0.70);
+    border-color: rgba(255,255,255,0.22);
+  }
+  .btn-secondary:hover:not(:disabled) { border-color: rgba(255,255,255,0.50); color: #ffffff; }
+
+  /* Tier 3 — GHOST (text-only, no border) */
+  .btn-ghost {
+    background-color: transparent;
+    color: rgba(255,255,255,0.45);
+    border-color: transparent;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .btn-ghost:hover:not(:disabled) { color: #ffffff; }
+
+  /* Admin — DESTRUCTIVE (delete, void, irreversible) */
+  .btn-destructive {
+    background-color: #B91C1C;
+    color: #ffffff;
+    border-color: #B91C1C;
+  }
+  .btn-destructive:hover:not(:disabled) { background-color: rgba(185,28,28,0.85); }
+
+  /* Size: small — admin tables, inline actions */
+  .btn-sm {
+    font-size: 0.6875rem;
+    padding: var(--space-xs) var(--space-sm);
+    letter-spacing: 0.10em;
+  }
+
+  /* Size: large — hero CTAs, page-level primary actions */
+  .btn-lg {
+    font-size: 0.875rem;
+    padding: var(--space-md) var(--space-lg);
+    letter-spacing: 0.16em;
+  }
+
+  /* ── STATUS PILLS ─────────────────────────────────────────────────────
+   *  Used for system state signals ONLY. Do not repurpose as badges
+   *  for unrelated categories (e.g. "New" on a news card).
+   *  Always dot + label. Never dot alone without a label.
+   *
+   *  .pill-operational   Green  — live, running, serving
+   *  .pill-enrolling     Gold   — accepting intake, coming soon
+   *  .pill-works-blue    Blue   — WORKS program specific
+   *  .pill-pending       Amber  — awaiting action
+   *  .pill-paid          Green  — invoice / payment confirmed
+   *  .pill-void          Dim    — cancelled, superseded
+   *  .pill-inactive      Dim    — suspended, not accepting
+   * ─────────────────────────────────────────────────────────────────────── */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    line-height: 1;
+  }
+  .pill::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .pill-operational { color: #2F6B45; }
+  .pill-operational::before { background-color: #2F6B45; animation: status-pulse 2.4s ease-in-out infinite; }
+
+  .pill-enrolling { color: #C6A64F; }
+  .pill-enrolling::before { background-color: #C6A64F; animation: status-pulse 2.4s ease-in-out infinite; }
+
+  .pill-works-blue { color: #1E6FA8; }
+  .pill-works-blue::before { background-color: #1E6FA8; }
+
+  .pill-pending { color: #B8860B; }
+  .pill-pending::before { background-color: #B8860B; animation: status-pulse 2.4s ease-in-out infinite; }
+
+  .pill-paid { color: #2F6B45; }
+  .pill-paid::before { background-color: #2F6B45; }
+
+  .pill-void { color: rgba(255,255,255,0.25); }
+  .pill-void::before { background-color: rgba(255,255,255,0.15); }
+
+  .pill-inactive { color: rgba(255,255,255,0.28); }
+  .pill-inactive::before { background-color: rgba(255,255,255,0.18); }
+
+  /* ── CARDS ────────────────────────────────────────────────────────────
+   *  Three card surfaces for the two background tiers:
+   *
+   *  .card-surface   — sits on #071826 (the page bg)
+   *  .card-elevated  — sits on #040f18 (hero / darker panel bg)
+   *  .card-metric    — data display: big number + label
+   *
+   *  Structure: always .card-header / .card-body / .card-footer.
+   *  Never put body padding directly on .card-surface — use .card-body.
+   * ─────────────────────────────────────────────────────────────────────── */
+  .card-surface {
+    background-color: #040f18;
+    border: 1px solid rgba(255,255,255,0.08);
+    transition: border-color 200ms ease;
+  }
+  .card-surface:hover { border-color: rgba(255,255,255,0.16); }
+
+  .card-elevated {
+    background-color: #071826;
+    border: 1px solid rgba(255,255,255,0.10);
+  }
+
+  .card-metric {
+    background-color: #040f18;
+    border: 1px solid rgba(255,255,255,0.08);
+    padding: var(--space-base);
+  }
+
+  .card-header {
+    padding: var(--space-sm) var(--space-base);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    background-color: rgba(255,255,255,0.02);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .card-body {
+    padding: var(--space-base);
+  }
+
+  .card-footer {
+    padding: var(--space-sm) var(--space-base);
+    border-top: 1px solid rgba(255,255,255,0.06);
+    background-color: rgba(255,255,255,0.01);
+  }
+
+  /* ── FORM INPUTS ──────────────────────────────────────────────────────
+   *  Dark-page overrides for use on #071826 / #040f18 backgrounds.
+   *  These supplement shadcn's light-mode defaults — apply .input-dark
+   *  on inputs that live on the dark site pages.
+   *
+   *  Focus ring: brand green #2F6B45 (not the browser default blue).
+   *  Error state: #B91C1C — consistent with .btn-destructive.
+   *  No border-radius — sharp geometry rule applies here too.
+   * ─────────────────────────────────────────────────────────────────────── */
+  .input-dark {
+    background-color: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: #ffffff;
+    border-radius: 0;
+    padding: var(--space-sm) var(--space-md);
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    width: 100%;
+    transition: border-color 150ms ease;
+  }
+  .input-dark::placeholder { color: rgba(255,255,255,0.28); }
+  .input-dark:focus {
+    outline: none;
+    border-color: #2F6B45;
+  }
+  .input-dark[aria-invalid="true"],
+  .input-dark.error {
+    border-color: #B91C1C;
+  }
+
+  /* Field label — always mono, always uppercase, always above the input */
+  .label-field {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.38);
+    margin-bottom: var(--space-xs);
+  }
+
+  /* Inline field error — appears below the input */
+  .field-error {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #B91C1C;
+    margin-top: var(--space-xs);
+  }
+}
+
+/* Status dot pulse — referenced by .pill-operational and .pill-enrolling */
+@keyframes status-pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.35; }
+}
+
 /* ── VIEW TRANSITIONS ──────────────────────────────────────────────────────
  *  Applies to page-level route changes via the View Transitions API.
  *  Keep animations under 300ms — brand feel is crisp, not cinematic.
