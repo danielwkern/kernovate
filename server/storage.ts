@@ -458,12 +458,22 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getPickupsWithItems(): Promise<(Pickup & { items: PickupItem[] })[]> {
-    const allPickups = await db.select().from(pickups).orderBy(desc(pickups.createdAt));
-    const allItems = await db.select().from(pickupItems);
-    return allPickups.map((p) => ({
-      ...p,
-      items: allItems.filter((i) => i.pickupId === p.id),
-    }));
+    const rows = await db
+      .select()
+      .from(pickups)
+      .leftJoin(pickupItems, eq(pickupItems.pickupId, pickups.id))
+      .orderBy(desc(pickups.createdAt));
+
+    const map = new Map<string, Pickup & { items: PickupItem[] }>();
+    for (const row of rows) {
+      if (!map.has(row.pickups.id)) {
+        map.set(row.pickups.id, { ...row.pickups, items: [] });
+      }
+      if (row.pickup_items) {
+        map.get(row.pickups.id)!.items.push(row.pickup_items);
+      }
+    }
+    return Array.from(map.values());
   }
 
   async getPickupWithItemsById(id: string): Promise<(Pickup & { items: PickupItem[] }) | null> {

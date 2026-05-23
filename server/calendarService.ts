@@ -14,20 +14,23 @@ function getItemsList(request: PickupRequest): string[] {
 }
 
 function parseTimeSlot(timeStr: string): { startHour: number; endHour: number } {
-  // Handles "1:00 PM" or "9:00 AM" or "9 AM - 10 AM"
-  const match = timeStr.match(/(\d+)(?::\d+)?\s*(AM|PM)/i);
-  if (!match) {
+  // Handles "1:00 PM", "9:00 AM", or range "9 AM - 10 AM" / "9:00 AM - 11:00 AM"
+  const matches = [...timeStr.matchAll(/(\d+)(?::\d+)?\s*(AM|PM)/gi)];
+  if (matches.length === 0) {
     return { startHour: 9, endHour: 10 };
   }
 
-  let startHour = parseInt(match[1]);
-  const period = match[2].toUpperCase();
+  const toHour = (h: string, period: string): number => {
+    let hour = parseInt(h);
+    if (period.toUpperCase() === 'PM' && hour !== 12) hour += 12;
+    if (period.toUpperCase() === 'AM' && hour === 12) hour = 0;
+    return hour;
+  };
 
-  if (period === 'PM' && startHour !== 12) startHour += 12;
-  if (period === 'AM' && startHour === 12) startHour = 0;
-
-  // Default to a 1-hour window if only one time is provided
-  let endHour = startHour + 1;
+  const startHour = toHour(matches[0][1], matches[0][2]);
+  const endHour = matches.length > 1
+    ? toHour(matches[1][1], matches[1][2])
+    : startHour + 1;
 
   return { startHour, endHour };
 }

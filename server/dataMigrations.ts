@@ -1,6 +1,6 @@
 import { db } from "./db";
-import { warehouseIntakes, vendorInvoices } from "@shared/schema";
-import { eq, sql, and, isNotNull } from "drizzle-orm";
+import { warehouseIntakes, vendorInvoices, warehouseSources } from "@shared/schema";
+import { eq, sql, and, isNotNull, inArray } from "drizzle-orm";
 import { getUncachableStripeClient } from "./stripeClient";
 
 const INTAKE_NUMBER = "WH-SN-HIST01";
@@ -11,6 +11,7 @@ const EXPECTED_NOTES =
 export async function runDataMigrations(): Promise<void> {
   await restoreSleepNumberIntake();
   await syncVendorInvoiceStatuses();
+  await seedWarehouseSources();
 }
 
 async function restoreSleepNumberIntake(): Promise<void> {
@@ -92,6 +93,36 @@ async function syncVendorInvoiceStatuses(): Promise<void> {
     if (fixed > 0) console.log(`[dataMigrations] Synced ${fixed} vendor invoice(s) from Stripe`);
   } catch (err) {
     console.error("[dataMigrations] syncVendorInvoiceStatuses error:", err);
+  }
+}
+
+async function seedWarehouseSources(): Promise<void> {
+  try {
+    const required = [
+      { name: "wm", label: "WM / Waste Management", active: true, billable: true, billingRate: 1500 },
+      { name: "drop_off", label: "Drop-Off", active: true, billable: false, billingRate: 0 },
+      { name: "pickup", label: "Scheduled Pickup", active: true, billable: false, billingRate: 0 },
+      { name: "5_star_drop_off", label: "5 Star American Services — Drop Off", active: true, billable: true, billingRate: 700 },
+      { name: "5_star_pickup", label: "5 Star American Services — Pickup", active: true, billable: true, billingRate: 1000 },
+    ];
+    const obsoleteNames = ["citizens", "sleep_number", "kernovate", "waste_management", "5_star"];
+
+    const existing = await db.select().from(warehouseSources);
+    const toDelete = existing.filter(s => obsoleteNames.includes(s.name));
+    if (toDelete.length > 0) {
+      await db.delete(warehouseSources).where(inArray(warehouseSources.name, obsoleteNames));
+      console.log(`[dataMigrations] Removed ${toDelete.length} obsolete warehouse source(s)`);
+    }
+
+    const afterCleanup = await db.select({ name: warehouseSources.name }).from(warehouseSources);
+    const existingNames = new Set(afterCleanup.map(s => s.name));
+    const missing = required.filter(s => !existingNames.has(s.name));
+    if (missing.length > 0) {
+      await db.insert(warehouseSources).values(missing);
+      console.log(`[dataMigrations] Seeded ${missing.length} warehouse source(s)`);
+    }
+  } catch (err) {
+    console.error("[dataMigrations] seedWarehouseSources error:", err);
   }
 }
 
