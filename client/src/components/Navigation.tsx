@@ -9,13 +9,10 @@ const programs = [
   { href: "/works",     label: "WORKS",   sub: "RE-ENTRY EMPLOYMENT" },
 ];
 
-const secondary = [
-  { href: "/about",   label: "About" },
-  { href: "/impact",  label: "Impact" },
-];
-
 const moreLinks = [
   { href: "/services/commercial", label: "COMMERCIAL", sub: "VOLUME PICKUP" },
+  { href: "/about",   label: "ABOUT",   sub: null },
+  { href: "/impact",  label: "IMPACT",  sub: null },
   { href: "/news",    label: "NEWS",    sub: null },
   { href: "/contact", label: "CONTACT", sub: null },
 ];
@@ -74,24 +71,6 @@ export function Navigation() {
                     <motion.div layoutId="nav-indicator" className="absolute -bottom-px left-0 right-0 h-0.5 bg-[#C6A64F]" />
                   )}
                 </div>
-              </Link>
-            ))}
-
-            {/* Divider */}
-            <div className="w-px h-8 bg-white/10 mx-2" />
-
-            {/* Secondary text links */}
-            {secondary.map((link) => (
-              <Link key={link.href} href={link.href}>
-                <span
-                  data-testid={`nav-${link.label.toLowerCase()}`}
-                  className={`
-                    text-xs font-bold px-3 py-1 tracking-widest uppercase transition-colors duration-200
-                    ${isActive(link.href) ? 'text-white' : 'text-white/40 hover:text-white/80'}
-                  `}
-                >
-                  {link.label}
-                </span>
               </Link>
             ))}
 
