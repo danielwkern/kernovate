@@ -47,6 +47,59 @@
   /* Status color — ONLY used for system state signals */
   --status-operational: #2F6B45;
   --status-enrolling:   #C6A64F;
+
+  /* ── 8PT SPACING SCALE ──────────────────────────────────────────────────
+   *  ALL spacing in the UI must use a value from this scale.
+   *  No bespoke px values. No "nudge it 6px." The scale IS the rule.
+   *
+   *  Base unit: 8px
+   *  Micro (4px)   — icon gaps, badge padding, divider offsets
+   *  XS   (8px)    — tight inline gaps, pill padding
+   *  SM   (16px)   — card internal padding, form field gaps
+   *  MD   (24px)   — section sub-element gaps, list rhythm
+   *  BASE (32px)   — default component padding, grid gutters
+   *  LG   (40px)   — card-to-card gaps, panel breathing room
+   *  XL   (48px)   — section-internal whitespace
+   *  2XL  (64px)   — section top/bottom padding (mobile)
+   *  3XL  (80px)   — section top/bottom padding (tablet)
+   *  4XL  (96px)   — hero internal padding
+   *  5XL  (128px)  — section top/bottom padding (desktop, generous)
+   * ─────────────────────────────────────────────────────────────────────── */
+  --space-micro:  4px;
+  --space-xs:     8px;
+  --space-sm:     16px;
+  --space-md:     24px;
+  --space-base:   32px;
+  --space-lg:     40px;
+  --space-xl:     48px;
+  --space-2xl:    64px;
+  --space-3xl:    80px;
+  --space-4xl:    96px;
+  --space-5xl:    128px;
+
+  /* ── LAYOUT TOKENS ──────────────────────────────────────────────────────
+   *  Page structure rules — max-widths, horizontal padding, column widths.
+   *  These are the containers everything lives inside.
+   * ─────────────────────────────────────────────────────────────────────── */
+
+  /* Max-width caps — use the narrowest container that fits the content */
+  --layout-content:   768px;   /* body copy, single-column text */
+  --layout-wide:      1024px;  /* two-column layouts, feature sections */
+  --layout-full:      1280px;  /* site-wide max — matches Tailwind max-w-7xl */
+
+  /* Horizontal page gutter — scales up at breakpoints */
+  --layout-gutter-mobile:  16px;   /* < 640px  */
+  --layout-gutter-tablet:  24px;   /* 640–1024px */
+  --layout-gutter-desktop: 32px;   /* 1024px+  */
+
+  /* Section vertical rhythm — top + bottom padding on every <section> */
+  --section-py-mobile:  var(--space-2xl);   /* 64px  */
+  --section-py-tablet:  var(--space-3xl);   /* 80px  */
+  --section-py-desktop: var(--space-5xl);   /* 128px */
+
+  /* Hero vertical padding — taller than section */
+  --hero-py-mobile:   var(--space-4xl);   /* 96px  */
+  --hero-py-desktop:  var(--space-5xl);   /* 128px — + top content = 200px+ visual height */
 }
 
 /* ── GLOBAL BASE ──────────────────────────────────────────────────────────── */
@@ -157,4 +210,126 @@
       linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
     background-size: 48px 48px;
   }
+
+  /* ── LAYOUT CONTAINERS ──────────────────────────────────────────────────
+   *  Use these classes instead of inline max-w-* on every section.
+   *  Rule: always pair with px-layout for correct gutters.
+   *
+   *  .container-content  — single-column prose, max 768px
+   *  .container-wide     — two-column features, max 1024px
+   *  .container-full     — site standard, max 1280px (matches max-w-7xl)
+   * ─────────────────────────────────────────────────────────────────────── */
+  .container-content {
+    max-width: var(--layout-content);
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .container-wide {
+    max-width: var(--layout-wide);
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .container-full {
+    max-width: var(--layout-full);
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* Horizontal gutter — always apply alongside a container class */
+  .px-layout {
+    padding-left: var(--layout-gutter-mobile);
+    padding-right: var(--layout-gutter-mobile);
+  }
+  @media (min-width: 640px) {
+    .px-layout {
+      padding-left: var(--layout-gutter-tablet);
+      padding-right: var(--layout-gutter-tablet);
+    }
+  }
+  @media (min-width: 1024px) {
+    .px-layout {
+      padding-left: var(--layout-gutter-desktop);
+      padding-right: var(--layout-gutter-desktop);
+    }
+  }
+
+  /* ── SECTION RHYTHM ─────────────────────────────────────────────────────
+   *  Every top-level <section> gets one of these.
+   *  Never set arbitrary py-* on sections — use these tokens only.
+   *
+   *  .section-py      — standard section (64/80/128px)
+   *  .section-py-hero — hero sections (96/128px)
+   *  .section-py-sm   — tight panels, CTAs, footers (32/48/64px)
+   * ─────────────────────────────────────────────────────────────────────── */
+  .section-py {
+    padding-top:    var(--section-py-mobile);
+    padding-bottom: var(--section-py-mobile);
+  }
+  @media (min-width: 640px) {
+    .section-py {
+      padding-top:    var(--section-py-tablet);
+      padding-bottom: var(--section-py-tablet);
+    }
+  }
+  @media (min-width: 1024px) {
+    .section-py {
+      padding-top:    var(--section-py-desktop);
+      padding-bottom: var(--section-py-desktop);
+    }
+  }
+
+  .section-py-hero {
+    padding-top:    var(--hero-py-mobile);
+    padding-bottom: var(--hero-py-mobile);
+  }
+  @media (min-width: 1024px) {
+    .section-py-hero {
+      padding-top:    var(--hero-py-desktop);
+      padding-bottom: var(--hero-py-desktop);
+    }
+  }
+
+  .section-py-sm {
+    padding-top:    var(--space-base);
+    padding-bottom: var(--space-base);
+  }
+  @media (min-width: 640px) {
+    .section-py-sm {
+      padding-top:    var(--space-xl);
+      padding-bottom: var(--space-xl);
+    }
+  }
+  @media (min-width: 1024px) {
+    .section-py-sm {
+      padding-top:    var(--space-2xl);
+      padding-bottom: var(--space-2xl);
+    }
+  }
+
+  /* ── SECTION HEADER SPACING ─────────────────────────────────────────────
+   *  The gap between a section's eyebrow/label and its headline,
+   *  and between the headline and its first content block.
+   *
+   *  Rule: eyebrow → headline = space-sm (16px)
+   *        headline → body/grid = space-xl (48px) on desktop, space-md (24px) mobile
+   * ─────────────────────────────────────────────────────────────────────── */
+  .section-header-gap {
+    margin-bottom: var(--space-md);   /* 24px mobile */
+  }
+  @media (min-width: 1024px) {
+    .section-header-gap {
+      margin-bottom: var(--space-xl);  /* 48px desktop */
+    }
+  }
+}
+
+/* ── VIEW TRANSITIONS ──────────────────────────────────────────────────────
+ *  Applies to page-level route changes via the View Transitions API.
+ *  Keep animations under 300ms — brand feel is crisp, not cinematic.
+ * ─────────────────────────────────────────────────────────────────────── */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 0.25s;
+  animation-timing-function: cubic-bezier(0.19, 1, 0.22, 1);
 }
