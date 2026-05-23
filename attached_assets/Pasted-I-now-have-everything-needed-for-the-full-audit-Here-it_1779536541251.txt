@@ -1,0 +1,167 @@
+I now have everything needed for the full audit. Here it is:
+
+---
+
+## Kernovate-ReBrand — Full Codebase Audit
+
+---
+
+### 1. SECURITY 🔴
+
+**S1 — Bank credentials hardcoded in plaintext (Critical)**
+`PNC Bank Routing: 071921891 | Account: 4767652176` appears verbatim in at least **8 places** across `server/routes.ts` and `server/emailService.ts` — embedded directly in PDF generation blocks and HTML email bodies. If the codebase is ever shared, stored in a non-private repo, or leaked, these are live financial credentials.
+→ **Fix:** Move to `process.env.ACH_ROUTING` / `process.env.ACH_ACCOUNT`. One constant, referenced everywhere.
+
+**S2 — `Math.random()` for confirmation numbers**
+Confirmation numbers like `"KRN-" + Math.random().toString(36).substring(2,8).toUpperCase()` are predictable. While not directly exploitable here, confirmation numbers serve as lookup keys in public-facing routes.
+→ **Fix:** Use `crypto.randomBytes(4).toString("hex").toUpperCase()`.
+
+**S3 — No CSRF protection**
+Mutating endpoints (`POST /api/contact`, `POST /api/pickup-requests`, etc.) use only JSON body parsing. No CSRF token, no `SameSite` cookie check beyond Replit's session cookie defaults.
+→ Low risk given the Replit OIDC setup, but worth noting for non-admin public endpoints.
+
+**S4 — `(req.user as any)` casting**
+Multiple admin routes cast `req.user` as `any` to access `.claims.email`. This bypasses TypeScript's type safety and could silently fail if the auth shape changes.
+→ **Fix:** Define a typed `AuthenticatedRequest` interface (one is partially defined at line 3848 but not used consistently).
+
+**S5 — Freetext fields embedded in PDFs without sanitization**
+Fields like `origin`, `instructions`, `notes`, and `waiverReason` from user input are inserted directly into PDFKit text calls. While PDFKit is not vulnerable to injection the way HTML is, extremely long strings can overflow layout bounds.
+
+---
+
+### 2. ARCHITECTURE 🟠
+
+**A1 — `server/routes.ts` is 4,368 lines — the biggest issue in the codebase**
+This single file contains: contact handling, impact stats, scheduling, Stripe payments, agency CRUD, referral submission, invoice generation (×5), billing portal, BOL uploads, warehouse sources, warehouse intakes, vendor invoices (create/edit/delete/void/reset/PDF), clients CRUD, custom invoice, unified calendar, news CRUD, admin users, and manual pickup intake.
+
+Each domain should be its own Express router module:
+```
+server/routes/
+  pickups.ts
+  referrals.ts
+  billing/
+    agencies.ts
+    vendors.ts
+    custom.ts
+  warehouse.ts
+  admin.ts
+  calendar.ts
+  news.ts
+```
+
+**A2 — PDF generation code copy-pasted across 5+ route handlers**
+The identical PDFKit layout code (header, Bill To, line items table, totals block, payment instructions, footer) is duplicated in:
+1. `POST /api/billing/agencies/:id/invoice` (inline build + send)
+2. `GET /api/billing/agencies/:id/pdf` (re-generate)
+3. `POST /api/billing/vendors/wm/invoice` (WM-specific)
+4. `POST /api/billing/vendors/:source/invoice` (generic source)
+5. `GET /api/billing/vendors/invoices/:id/pdf` (re-generate, with 3 branches: custom / WM / non-WM)
+6. `POST /api/billing/custom-invoice`
+
+That's approximately **1,200–1,400 lines** of layout code that could be replaced by a single `buildInvoicePdf(options)` utility. A change to the invoice layout (e.g., adding a "paid" watermark) currently requires 6 coordinated edits.
+
+**A3 — Duplicate WM invoice endpoint**
+`POST /api/billing/vendors/wm/invoice` (WM-specific, ~300 lines) is almost entirely superseded by `POST /api/billing/vendors/:source/invoice` (generic, handles WM as `sourceSlug === "wm"`). The WM-specific one adds QR codes in the PDF — this difference should be absorbed into the generic endpoint rather than maintaining two parallel implementations.
+
+**A4 — `getPickupsWithItems` N+1 in storage.ts**
+```ts
+const allPickups = await db.select().from(pickups);
+const allItems = await db.select().from(pickupItems);
+// then client-side join
+```
+This loads every pickup and every item in two full-table scans, then filters in JS. Should use a Drizzle `leftJoin` or two targeted queries with a WHERE clause.
+
+**A5 — `pieceCountBreakdown` JSONB column is polymorphic with runtime type check**
+Stored as either `{twin, full, queen, king}` or `{type: "custom", lineItems: [...]}`. The discriminant (`breakdownMeta?.type === "custom"`) is checked at runtime in the PDF regeneration endpoint. This is a fragile pattern — if a third invoice type is added, someone has to find this if-chain and extend it.
+→ **Fix:** Use separate columns, or define a discriminated union type and validate on write with Zod.
+
+**A6 — `seedWarehouseSources` runs on every server startup**
+Called inside `registerRoutes()` unconditionally. It's idempotent (uses `ON CONFLICT DO NOTHING`) but still hits the DB on every cold start. Move it to a one-time migration in `dataMigrations.ts`.
+
+---
+
+### 3. CODE QUALITY 🟡
+
+**Q1 — Color inconsistency: `#2F6F4E` vs `#2F6B45`**
+`server/emailService.ts` uses `#2F6F4E` for the Deep Eco Green brand color throughout all HTML emails. Every other file uses `#2F6B45`. One digit off — the emails render a slightly different (slightly brighter) green than the web UI.
+→ Find/replace `#2F6F4E` → `#2F6B45` in emailService.ts.
+
+**Q2 — Contact info inconsistency across invoice PDF types**
+- WM invoice PDF footer: `info@kernovate.com | kernovate.com`
+- All other invoice PDFs: `309-846-1070 | daniel.kern@kernovate.com`
+
+The Waste Management invoice is the one most likely to go to a large corporate client — it should be consistent.
+
+**Q3 — `any` casts in storage layer**
+- `createWarehouseIntake` parameter: `Record<string, any>`
+- `updatePickupPaymentStatus`: `any` return type
+- `pieceCountBreakdown` column stored and retrieved as `any`
+→ These should all have explicit typed interfaces.
+
+**Q4 — Admin user management doesn't check last-admin guard**
+`DELETE /api/admin/users/:id` has no guard preventing deletion of the last admin. The system could reach a state where no one can authenticate.
+
+**Q5 — `PATCH /api/admin/invoices/:id` uses `patch: any` object**
+The invoice edit endpoint builds a `patch` object typed as `any` and calls `storage.updateVendorInvoice(id, patch)` with it. The partial update construction logic is correct but the type safety is lost.
+
+**Q6 — `parseTimeSlot` in calendarService.ts doesn't handle the `"9 AM - 10 AM"` range format it claims to**
+The regex `(\d+)(?::\d+)?\s*(AM|PM)` only captures the first time in a range string like `"9 AM - 10 AM"` — it silently ignores the end time and always sets `endHour = startHour + 1`. For referrals it overrides this with `startHour + 2`, but for pickups it relies on the extracted end time which never works. Calendar events for pickups will always be exactly 1 hour, regardless of the scheduled window.
+
+**Q7 — `pdfLineItems` variable referenced before definition in non-WM vendor invoice**
+In the `POST /api/billing/vendors/:source/invoice` handler, `pdfLineItems` is declared inside the `doc.on("end", ...)` callback but referenced in the email-sending code that runs after `.end()` is called. This works in practice because the `.end()` event fires synchronously at completion, but the ordering is fragile and confusing to read.
+
+---
+
+### 4. OPERATIONAL / RELIABILITY 🟡
+
+**O1 — No tests directory**
+`CLAUDE.md` says "Playwright tests live in `tests/`" but the directory doesn't exist in this project. Zero automated test coverage confirmed.
+
+**O2 — Gmail failure is silent for most flows**
+Most email sends use `.catch(err => console.error(...))` — correct for non-blocking flows. But for invoice delivery (the billing-critical path), a silent email failure means the customer never receives their invoice with no retry, no alerting. Consider at minimum logging to a persistent `email_failures` table or an alerting service.
+
+**O3 — PDF generation happens synchronously in the request thread**
+For large multi-batch vendor invoices, the PDFKit generation (which is CPU-bound) blocks the Node.js event loop during the entire `doc.end()` call. For a small org this is acceptable, but worth noting for scale.
+
+**O4 — `stripe.invoices.del` cast as `(stripe.invoices as any).del`**
+This is using an undocumented or deprecated Stripe SDK method via `any` cast. Modern Stripe SDK uses `stripe.invoices.del()` but the cast suggests uncertainty. If the SDK updates, this will silently break.
+
+**O5 — Webhook: `invoice.paid` and `payment_intent.succeeded` can both mark the same referral as paid**
+This is by design (double-pay guard at line 77: `referral.invoiceStatus !== 'paid'`) but the `console.log` message "pay out-of-band result: Invoice already paid" is a non-error that will appear frequently in logs and may trigger false alerts. Consider using a different log level.
+
+---
+
+### 5. WHAT'S WELL BUILT ✅
+
+- **Stripe webhook handling** is correct: signature verified first, business logic only runs on success, and the `paid_out_of_band` reconciliation for standalone PaymentIntents is properly handled
+- **Invoice audit trail**: `console.log("[audit] invoice.edit/delete/reset-pending", {...})` on all destructive invoice operations — good ops visibility
+- **Invoice protection rules**: Paid invoices blocked from edit/delete, voided invoices idempotently acknowledged, edit correctly voids-and-recreates Stripe invoices when already finalized
+- **`reset-pending` escape hatch** (line 3977) for accidentally auto-charged invoices is smart operational tooling
+- **Geo-fence validation** for pickup service area with ZIP allowlist + Nominatim fallback
+- **Rate limiting on public POST endpoints** with `express-rate-limit`
+- **Google Calendar + Tasks graceful degradation** (`TASKS_CONNECTOR_UNAVAILABLE` handled without crashing)
+- **`getUncachableStripeClient`** vs `getStripeSync` — good distinction between the cached SDK (for webhooks) and fresh client (for API calls)
+- **Referral calendar events use 2-hour windows** for deliveries vs 1-hour for pickups — thoughtful operational detail
+
+---
+
+### 6. PRIORITY FIX LIST
+
+| Priority | Issue | Effort |
+|---|---|---|
+| 🔴 Critical | Move ACH bank credentials to env vars | 30 min |
+| 🔴 Critical | Extract PDF generation into a shared `buildInvoicePdf()` utility | 2–3 days |
+| 🟠 High | Split routes.ts into domain router modules | 1–2 days |
+| 🟠 High | Fix `#2F6F4E` → `#2F6B45` color in emailService.ts | 5 min |
+| 🟠 High | Fix `getPickupsWithItems` N+1 query | 1 hour |
+| 🟡 Medium | Add last-admin guard to `DELETE /api/admin/users/:id` | 30 min |
+| 🟡 Medium | Replace `Math.random()` confirmations with `crypto.randomBytes` | 30 min |
+| 🟡 Medium | Define typed `AuthenticatedRequest` and use it consistently | 1 hour |
+| 🟡 Medium | Move `seedWarehouseSources` into dataMigrations.ts | 30 min |
+| 🟡 Medium | Fix `parseTimeSlot` calendar event duration bug | 1 hour |
+| 🟢 Low | Consolidate duplicate WM invoice endpoint | 2–3 hours |
+| 🟢 Low | Add Playwright test suite | Ongoing |
+
+---
+
+The two most impactful changes are **extracting the PDF generation into a shared utility** (eliminates ~1,400 lines of duplication and makes invoice layout changes safe to make) and **splitting routes.ts into modules** (makes the codebase navigable). Everything else is important but those two are the real structural debt that will slow down every future feature.
