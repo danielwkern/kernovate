@@ -85,7 +85,7 @@ export default function Works() {
 
             <h1 className="font-display font-black text-5xl md:text-6xl lg:text-7xl text-white uppercase tracking-tight leading-tight mb-6 max-w-3xl">
               Green Jobs.<br />
-              <span className="text-beds">Real Pathways.</span>
+              <span className="text-works">Real Pathways.</span>
             </h1>
 
             <p className="text-lg text-white/65 max-w-2xl leading-relaxed mb-10">

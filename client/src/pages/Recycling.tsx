@@ -88,7 +88,7 @@ export default function Recycling() {
 
             <h1 className="font-display font-black text-5xl md:text-6xl lg:text-7xl text-white uppercase tracking-tight leading-tight mb-6 max-w-3xl">
               Deconstruction &amp;<br />
-              <span className="text-beds">Material Recovery</span>
+              <span className="text-springs">Material Recovery</span>
             </h1>
 
             <p className="text-lg text-white/65 max-w-2xl leading-relaxed mb-10">
