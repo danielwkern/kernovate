@@ -54,7 +54,7 @@ export const pickupRequests = pgTable("pickup_requests", {
   scheduledTime: text("scheduled_time").notNull(),
   serviceType: text("service_type").default("pickup").notNull(),
   status: text("status").default("upcoming").notNull(),
-  amount: integer("amount").default(30).notNull(),
+  amount: integer("amount").default(40).notNull(),
   stripePaymentIntentId: text("stripe_payment_intent_id"),
   paymentStatus: text("payment_status").default("pending").notNull(),
   createdAt: timestamp("created_at").defaultNow(),

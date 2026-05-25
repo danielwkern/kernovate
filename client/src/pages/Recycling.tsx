@@ -16,7 +16,7 @@ const howItWorks = [
     step: "01",
     icon: Truck,
     label: "Pickup or Drop-Off",
-    desc: "Schedule a residential pickup ($30/unit) or drop off at our Bloomington facility. We also coordinate bulk commercial pickups for hotels, universities, and property managers.",
+    desc: "Schedule a residential pickup ($40/unit) or drop off at our Bloomington facility ($15/piece). We also coordinate bulk commercial pickups for hotels, universities, and property managers.",
   },
   {
     step: "02",
@@ -54,7 +54,7 @@ const participants = [
   {
     icon: Users,
     title: "Individuals & Residents",
-    body: "Drop off your old mattress at our facility or schedule a residential pickup for $30. We collect from McLean County homes, apartments, and storage units.",
+    body: "Drop off your old mattress at our facility for $15/piece, or schedule a residential pickup for $40. We collect from McLean County homes, apartments, and storage units.",
   },
   {
     icon: Building2,
@@ -102,7 +102,7 @@ export default function Recycling() {
                   className="inline-flex items-center gap-3 bg-springs hover:bg-springs/85 text-white font-black py-4 px-8 transition-all text-base tracking-wide uppercase"
                 >
                   <Truck className="w-5 h-5" />
-                  Schedule a Pickup — $30
+                  Schedule a Pickup — $40
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </Link>
@@ -136,11 +136,11 @@ export default function Recycling() {
               <div>
                 <p className="text-xs font-mono text-white/25 uppercase tracking-widest mb-2">Path 1</p>
                 <h3 className="text-xl font-black text-white uppercase tracking-tight mb-1">Drop-Off</h3>
-                <p className="text-sm font-mono text-white/35 uppercase tracking-widest">Free · No Appointment</p>
+                <p className="text-sm font-mono text-white/35 uppercase tracking-widest">$15/piece · No Appointment</p>
               </div>
               <div className="h-px bg-white/08" />
               <p className="text-base text-white/60 leading-relaxed flex-1">
-                Bring your mattress or box spring directly to our Bloomington facility. No charge, no appointment required during business hours.
+                Bring your mattress or box spring directly to our Bloomington facility. $15 per piece, no appointment required during business hours.
               </p>
               <div className="space-y-1 text-sm text-white/35 font-mono">
                 <p>107 Caroline St, Bloomington IL</p>
@@ -164,7 +164,7 @@ export default function Recycling() {
               <div>
                 <p className="text-xs font-mono text-white/25 uppercase tracking-widest mb-2">Path 2</p>
                 <h3 className="text-xl font-black text-white uppercase tracking-tight mb-1">Residential Pickup</h3>
-                <p className="text-sm font-mono text-springs uppercase tracking-widest">$30 Per Unit</p>
+                <p className="text-sm font-mono text-springs uppercase tracking-widest">$40 Per Unit</p>
               </div>
               <div className="h-px bg-white/08" />
               <p className="text-base text-white/60 leading-relaxed flex-1">
@@ -372,7 +372,7 @@ export default function Recycling() {
                   className="w-full bg-springs hover:bg-springs/85 text-white font-black py-4 transition-all flex items-center justify-center gap-3 text-base tracking-wide uppercase mb-3"
                 >
                   <Truck className="w-5 h-5" />
-                  Schedule Pickup — $30
+                  Schedule Pickup — $40
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </Link>

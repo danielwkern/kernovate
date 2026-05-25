@@ -448,7 +448,7 @@ export default function Home() {
                 <p className="text-xs font-mono text-white/25 uppercase tracking-widest mb-2">Mattress Recycling Program</p>
                 <Link href="/recycling">
                   <span className="inline-flex items-center gap-2 text-sm font-bold text-white/50 hover:text-white transition-colors uppercase tracking-wide">
-                    Schedule a Pickup — $30/unit
+                    Schedule a Pickup — $40/unit
                     <ArrowRight className="w-3.5 h-3.5" />
                   </span>
                 </Link>
