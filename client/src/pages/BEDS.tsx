@@ -69,7 +69,7 @@ export default function BEDS() {
                   Case worker at a housing agency, shelter, or social services org? Submit a referral to coordinate bed delivery for a household in crisis.
                 </p>
                 <Link href="/referral-portal" data-testid="button-refer-client">
-                  <button className="w-full bg-springs hover:bg-springs/85 text-white font-black py-3.5 transition-all text-sm tracking-wide uppercase flex items-center justify-center gap-2">
+                  <button className="w-full bg-beds hover:bg-beds/90 text-surface-base font-black py-3.5 transition-all text-sm tracking-wide uppercase flex items-center justify-center gap-2">
                     <Building2 className="w-4 h-4" />
                     Agency Portal
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -297,7 +297,7 @@ export default function BEDS() {
               All BEDS deliveries are coordinated through verified partner agencies. If you represent a housing agency or social services organization and want to become a referral partner, contact us.
             </p>
             <Link href="/referral-portal" className="flex-shrink-0">
-              <button className="inline-flex items-center gap-2 bg-springs hover:bg-springs/85 text-white font-black py-3.5 px-7 transition-all text-sm tracking-wide uppercase whitespace-nowrap">
+              <button className="inline-flex items-center gap-2 bg-beds hover:bg-beds/90 text-surface-base font-black py-3.5 px-7 transition-all text-sm tracking-wide uppercase whitespace-nowrap">
                 Agency Portal
                 <ArrowRight className="w-4 h-4" />
               </button>
