@@ -480,7 +480,7 @@ function createInvoiceEmailHtml(
                   </tr>
                   <tr>
                     <td style="color: #555555; font-size: 13px; padding: 1px 0;">ACH Routing:</td>
-                    <td style="color: #1A1A1A; font-size: 13px; font-weight: 600; padding: 1px 0;">${process.env.ACH_ROUTING ?? "071921891"}</td>
+                    <td style="color: #1A1A1A; font-size: 13px; font-weight: 600; padding: 1px 0;">${process.env.ACH_ROUTING ?? "043000096"}</td>
                   </tr>
                   <tr>
                     <td style="color: #555555; font-size: 13px; padding: 1px 0;">Account Number:</td>
