@@ -45,7 +45,7 @@ export function Navigation() {
           <div className="flex items-center">
             <Link href="/" className="flex-shrink-0 flex items-center gap-3 cursor-pointer">
               <img src="/favicon.png" alt="Kernovate icon" className="h-20 w-20 object-contain" />
-              <span className="text-2xl font-black tracking-[0.18em] uppercase" style={{ color: "#F5E6C4", fontFamily: "'Roboto', sans-serif" }}>
+              <span className="text-2xl font-bold tracking-[0.22em] uppercase text-gold-pale" style={{ fontFamily: "'DM Sans', sans-serif" }}>
                 KERNOVATE
               </span>
             </Link>

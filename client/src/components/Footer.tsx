@@ -51,7 +51,7 @@ export function Footer() {
 
           {/* brand column — wider */}
           <div className="md:col-span-2">
-            <img src="/logo-below.png" alt="Kernovate" className="h-28 w-auto mb-5" />
+            <span className="block text-2xl font-bold tracking-[0.22em] uppercase text-gold-pale mb-5" style={{ fontFamily: "'DM Sans', sans-serif" }}>KERNOVATE</span>
             <p className="text-sm text-white/45 max-w-sm leading-relaxed mb-5">
               A 501(c)(3) nonprofit operating McLean County's circular mattress recovery infrastructure — SPRINGS, BEDS, and WORKS.
             </p>
