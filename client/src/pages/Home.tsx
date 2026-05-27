@@ -114,7 +114,7 @@ export default function Home() {
               <div className="inline-flex items-center gap-2.5 border border-white/12 px-3 py-1.5 mb-10">
                 <span className="w-1.5 h-1.5 bg-springs animate-pulse inline-block" />
                 <span className="text-xs font-mono text-white/45 tracking-widest uppercase">
-                  Bloomington, Illinois — Civic Infrastructure — Est. 2024
+                  Bloomington, Illinois — Civic Infrastructure — Est. 2025
                 </span>
               </div>
 

@@ -59,7 +59,7 @@ export function Footer() {
             <div className="space-y-1 mb-5">
               <p className="text-xs font-mono text-white/25">EIN: 41-2681068</p>
               <p className="text-xs font-mono text-white/25">501(c)(3) Nonprofit Organization</p>
-              <p className="text-xs font-mono text-white/25">Bloomington, Illinois — Est. 2024</p>
+              <p className="text-xs font-mono text-white/25">Bloomington, Illinois — Est. 2025</p>
             </div>
             <div className="flex space-x-3">
               {[Facebook, Twitter, Instagram].map((Icon, i) => (
