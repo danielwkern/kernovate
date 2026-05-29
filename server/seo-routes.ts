@@ -30,7 +30,7 @@ export const seoRoutes: Record<string, SeoMeta> = {
   },
   "/normal": {
     title: "Mattress Recycling Serving Normal, IL | Kernovate",
-    description: "Kernovate serves Normal, IL residents with mattress pickup and drop-off recycling. Schedule a $30 flat-rate pickup and keep your old mattress out of the landfill — proceeds fund free beds for families in need.",
+    description: "Kernovate serves Normal, IL residents with mattress pickup and drop-off recycling. Schedule a $40 flat-rate pickup and keep your old mattress out of the landfill — proceeds fund free beds for families in need.",
     canonical: "https://kernovate.com/normal",
     keywords: "mattress recycling Normal IL, mattress pickup Normal Illinois, nonprofit mattress Normal",
     priority: 0.9,
@@ -57,7 +57,7 @@ export const seoRoutes: Record<string, SeoMeta> = {
   },
   "/services/residential": {
     title: "Residential Mattress Recycling & Pickup in Central Illinois | Kernovate",
-    description: "Drop off or schedule a $30 flat-rate pickup for your old mattress in Bloomington-Normal, IL. Kernovate recycles mattresses and box springs so nothing goes to the landfill.",
+    description: "Drop off or schedule a $40 flat-rate pickup for your old mattress in Bloomington-Normal, IL. Kernovate recycles mattresses and box springs so nothing goes to the landfill.",
     canonical: "https://kernovate.com/services/residential",
     keywords: "residential mattress recycling Bloomington, mattress pickup Normal IL, mattress drop-off central Illinois",
     priority: 0.8,

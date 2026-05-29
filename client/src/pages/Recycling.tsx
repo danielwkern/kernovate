@@ -82,7 +82,7 @@ export default function Recycling() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
           >
-            <p className="text-xs font-mono text-white/35 tracking-widest uppercase mb-5">
+            <p className="text-[13px] font-mono text-white/35 tracking-widest uppercase mb-5">
               SPRINGS // Landfill Diversion
             </p>
 
@@ -128,7 +128,7 @@ export default function Recycling() {
       {/* ── THREE SERVICE PATHS ───────────────────────────────────────────── */}
       <section className="bg-surface-base border-b border-white/06 py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-mono text-white/35 tracking-widest uppercase mb-6">How to Work With SPRINGS — Choose Your Path</p>
+          <p className="text-[13px] font-mono text-white/35 tracking-widest uppercase mb-6">How to Work With SPRINGS — Choose Your Path</p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-white/08">
 
             {/* Path 1: Drop-Off */}
@@ -221,7 +221,7 @@ export default function Recycling() {
           <div className="flex items-start gap-4 mb-12">
             <AlertTriangle className="w-5 h-5 text-springs flex-shrink-0 mt-1" />
             <div>
-              <p className="text-xs font-mono text-white/35 tracking-widest uppercase mb-2">Environmental Context</p>
+              <p className="text-[13px] font-mono text-white/35 tracking-widest uppercase mb-2">Environmental Context</p>
               <h2 className="text-3xl font-black text-white uppercase tracking-tight">
                 Why Mattresses Matter
               </h2>
@@ -244,7 +244,7 @@ export default function Recycling() {
                   <p className="text-sm font-bold text-white/70 uppercase tracking-wide leading-tight">{s.unit}</p>
                 </div>
                 <div className="h-px bg-white/08" />
-                <p className="text-sm text-white/45 leading-relaxed">{s.note}</p>
+                <p className="text-base text-white/45 leading-relaxed">{s.note}</p>
               </motion.div>
             ))}
           </div>
@@ -344,7 +344,7 @@ export default function Recycling() {
           {/* right: who we accept + CTA */}
           <div className="border border-white/10 overflow-hidden">
             <div className="bg-white/03 border-b border-white/08 px-6 py-4 flex items-center justify-between">
-              <p className="text-xs font-mono text-white/35 tracking-widest uppercase">Who We Accept</p>
+              <p className="text-[13px] font-mono text-white/35 tracking-widest uppercase">Who We Accept</p>
               <div className="flex items-center gap-2">
                 <span className="w-1.5 h-1.5 bg-springs animate-pulse inline-block" />
                 <span className="text-xs font-mono text-springs tracking-widest uppercase">Operational</span>

@@ -113,7 +113,7 @@ export default function Home() {
               {/* status badge — dot stays green; text is gray */}
               <div className="inline-flex items-center gap-2.5 border border-white/12 px-3 py-1.5 mb-10">
                 <span className="w-1.5 h-1.5 bg-springs animate-pulse inline-block" />
-                <span className="text-xs font-mono text-white/45 tracking-widest uppercase">
+                <span className="text-[13px] font-mono text-white/45 tracking-widest uppercase">
                   A McLean County social enterprise — Recycling. Housing. Employment.
                 </span>
               </div>
@@ -175,7 +175,7 @@ export default function Home() {
                 <div className="flex items-center justify-between px-5 py-3 border-b border-white/08 bg-white/03">
                   <div className="flex items-center gap-2">
                     <span className="w-1.5 h-1.5 bg-springs animate-pulse inline-block" />
-                    <span className="text-xs font-mono text-white/40 tracking-widest uppercase">System Status</span>
+                    <span className="text-[13px] font-mono text-white/40 tracking-widest uppercase">System Status</span>
                   </div>
                   <span className="text-xs font-mono text-white/25">KERNOVATE-01</span>
                 </div>
@@ -243,12 +243,12 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
 
           <div className="mb-16">
-            <p className="text-xs font-mono text-white/35 tracking-widest uppercase mb-4">Operational Model</p>
+            <p className="text-[13px] font-mono text-white/35 tracking-widest uppercase mb-4">Operational Model</p>
             <h2 className="font-display font-black text-4xl md:text-6xl text-white uppercase leading-tight">
               THE KERNOVATE<br />
               <span className="text-gold-pale">CONTINUUM</span>
             </h2>
-            <p className="text-base text-white/50 mt-5 max-w-xl leading-relaxed">
+            <p className="text-lg text-white/50 mt-5 max-w-xl leading-relaxed">
               A closed-loop civic recovery system. Each module feeds the next — waste diverted becomes housing stabilized becomes workforce employed.
             </p>
           </div>
@@ -284,7 +284,7 @@ export default function Home() {
 
                 <div className="h-px bg-white/08" />
 
-                <p className="text-sm text-white/50 leading-relaxed flex-1">
+                <p className="text-base text-white/50 leading-relaxed flex-1">
                   {node.desc}
                 </p>
               </motion.div>
@@ -314,7 +314,7 @@ export default function Home() {
         />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
 
-          <p className="text-xs font-mono text-white/35 tracking-widest uppercase mb-12">Integrated Program Infrastructure</p>
+          <p className="text-[13px] font-mono text-white/35 tracking-widest uppercase mb-12">Integrated Program Infrastructure</p>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-white/08">
             {programs.map((p, i) => (
@@ -333,7 +333,7 @@ export default function Home() {
                     <p.icon className="w-4 h-4 text-white/40" />
                     <span className="text-sm font-black tracking-widest text-white uppercase">{p.label}</span>
                     <span className="text-white/20 font-black text-sm">//</span>
-                    <span className="text-xs font-mono text-white/35 tracking-widest uppercase">{p.sub}</span>
+                    <span className="text-[13px] font-mono text-white/35 tracking-widest uppercase">{p.sub}</span>
                   </div>
                   {/* status indicator — green is correct here, it's a system state */}
                   <div className="flex items-center gap-2">
@@ -344,7 +344,7 @@ export default function Home() {
 
                 {/* module body */}
                 <div className="px-7 py-6 flex-1">
-                  <p className="text-sm text-white/55 leading-relaxed">{p.body}</p>
+                  <p className="text-base text-white/55 leading-relaxed">{p.body}</p>
                 </div>
 
                 {/* metric */}
@@ -384,7 +384,7 @@ export default function Home() {
 
             {/* left: video */}
             <div className="lg:col-span-7">
-              <p className="text-xs font-mono text-white/35 tracking-widest uppercase mb-8">Founder's Statement</p>
+              <p className="text-[13px] font-mono text-white/35 tracking-widest uppercase mb-8">Founder's Statement</p>
               <div className="relative overflow-hidden bg-black aspect-video border border-white/10">
                 <iframe
                   className="absolute inset-0 w-full h-full"
@@ -405,7 +405,7 @@ export default function Home() {
                 <div className="flex items-center justify-between px-6 py-4 border-b border-white/08 bg-white/03">
                   <div className="flex items-center gap-2">
                     <span className="w-1.5 h-1.5 bg-springs animate-pulse inline-block" />
-                    <span className="text-xs font-mono text-white/40 tracking-widest uppercase">BEDS — Referral Intake</span>
+                    <span className="text-[13px] font-mono text-white/40 tracking-widest uppercase">BEDS — Referral Intake</span>
                   </div>
                   <BedDouble className="w-4 h-4 text-white/25" />
                 </div>
@@ -415,7 +415,7 @@ export default function Home() {
                     Partner with<br />
                     <span className="text-beds">BEDS Program</span>
                   </h3>
-                  <p className="text-sm text-white/50 leading-relaxed mb-6">
+                  <p className="text-base text-white/50 leading-relaxed mb-6">
                     Referral-based emergency bed deployment for McLean County. Housing agencies and certified case workers submit requests through the partner portal. No family turned away.
                   </p>
 

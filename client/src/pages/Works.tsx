@@ -79,7 +79,7 @@ export default function Works() {
             </div>
 
             {/* metadata — quiet */}
-            <p className="text-xs font-mono text-white/35 tracking-widest uppercase mb-5">
+            <p className="text-[13px] font-mono text-white/35 tracking-widest uppercase mb-5">
               WORKS // WORKFORCE PATHWAYS
             </p>
 
@@ -156,7 +156,7 @@ export default function Works() {
                   )}
                 </div>
 
-                <p className="text-sm text-white/50 leading-relaxed">{stage.sub}</p>
+                <p className="text-base text-white/50 leading-relaxed">{stage.sub}</p>
               </motion.div>
             ))}
           </div>
@@ -187,7 +187,7 @@ export default function Works() {
             {/* certification track */}
             <div className="border border-white/10 overflow-hidden">
               <div className="bg-white/04 border-b border-white/10 px-6 py-4 flex items-center justify-between">
-                <p className="text-xs font-mono text-white/40 tracking-widest uppercase">Certification Track</p>
+                <p className="text-[13px] font-mono text-white/40 tracking-widest uppercase">Certification Track</p>
                 <div className="flex items-center gap-2">
                   <span className="w-1.5 h-1.5 bg-works animate-pulse inline-block" />
                   <span className="text-xs font-mono text-works tracking-widest">Enrolling</span>
@@ -210,7 +210,7 @@ export default function Works() {
                     </span>
                     <div>
                       <h4 className="text-base font-bold text-white mb-1.5">{cert.title}</h4>
-                      <p className="text-sm text-white/50 leading-relaxed">{cert.desc}</p>
+                      <p className="text-base text-white/50 leading-relaxed">{cert.desc}</p>
                     </div>
                   </motion.div>
                 ))}
@@ -251,7 +251,7 @@ export default function Works() {
         {/* ── PARTNER CTA ───────────────────────────────────────────────── */}
         <section className="border border-white/10 overflow-hidden">
           <div className="bg-white/04 border-b border-white/10 px-6 py-4">
-            <p className="text-xs font-mono text-white/35 tracking-widest uppercase">Get Involved</p>
+            <p className="text-[13px] font-mono text-white/35 tracking-widest uppercase">Get Involved</p>
           </div>
           <div className="p-8 md:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
             <div>

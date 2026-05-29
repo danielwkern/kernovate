@@ -106,7 +106,7 @@ export default function ServicesCommercial() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
           >
-            <p className="text-xs font-mono text-white/35 tracking-widest uppercase mb-5">
+            <p className="text-[13px] font-mono text-white/35 tracking-widest uppercase mb-5">
               SPRINGS // Commercial Operations
             </p>
 
@@ -260,7 +260,7 @@ export default function ServicesCommercial() {
                   <d.icon className="w-5 h-5 text-white/30 flex-shrink-0 mt-0.5" />
                   <div>
                     <h4 className="text-base font-bold text-white mb-1.5">{d.label}</h4>
-                    <p className="text-sm text-white/50 leading-relaxed">{d.desc}</p>
+                    <p className="text-base text-white/50 leading-relaxed">{d.desc}</p>
                   </div>
                 </motion.div>
               ))}
@@ -271,7 +271,7 @@ export default function ServicesCommercial() {
         {/* ── SERVICE REGION ────────────────────────────────────────────────── */}
         <section className="border border-white/10 overflow-hidden">
           <div className="bg-white/03 border-b border-white/08 px-6 py-4">
-            <p className="text-xs font-mono text-white/35 uppercase tracking-widest">Service Coverage</p>
+            <p className="text-[13px] font-mono text-white/35 uppercase tracking-widest">Service Coverage</p>
           </div>
           <div className="p-8 md:p-12 bg-surface-base">
             <div className="grid md:grid-cols-2 gap-12 items-center">
@@ -297,7 +297,7 @@ export default function ServicesCommercial() {
                 </div>
               </div>
               <div className="border border-white/08 p-8 bg-surface-card">
-                <p className="text-xs font-mono text-white/35 uppercase tracking-widest mb-4">Contact for Volume Accounts</p>
+                <p className="text-[13px] font-mono text-white/35 uppercase tracking-widest mb-4">Contact for Volume Accounts</p>
                 <div className="space-y-4">
                   <div className="flex items-center gap-3">
                     <Phone className="w-4 h-4 text-white/35 flex-shrink-0" />
@@ -351,7 +351,7 @@ export default function ServicesCommercial() {
         {/* ── BOTTOM CTA ────────────────────────────────────────────────────── */}
         <section className="border border-white/10 overflow-hidden">
           <div className="bg-white/03 border-b border-white/08 px-6 py-4">
-            <p className="text-xs font-mono text-white/35 uppercase tracking-widest">Get Started</p>
+            <p className="text-[13px] font-mono text-white/35 uppercase tracking-widest">Get Started</p>
           </div>
           <div className="p-10 md:p-14 flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
             <div>

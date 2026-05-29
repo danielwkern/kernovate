@@ -55,7 +55,7 @@ export function Footer() {
               <img src="/favicon.png" alt="Kernovate emblem" className="h-10 w-10 object-contain" />
               <span className="text-2xl font-bold tracking-[0.22em] uppercase text-gold-pale" style={{ fontFamily: "'DM Sans', sans-serif" }}>KERNOVATE</span>
             </div>
-            <p className="text-sm text-white/45 max-w-sm leading-relaxed mb-5">
+            <p className="text-base text-white/45 max-w-sm leading-relaxed mb-5">
               A 501(c)(3) nonprofit operating McLean County's circular mattress recovery infrastructure — SPRINGS, BEDS, and WORKS.
             </p>
             {/* legal / trust signals */}
@@ -79,7 +79,7 @@ export function Footer() {
 
           {/* programs */}
           <div>
-            <p className="text-xs font-mono text-white/35 uppercase tracking-widest mb-5">Programs</p>
+            <p className="text-[13px] font-mono text-white/35 uppercase tracking-widest mb-5">Programs</p>
             <ul className="space-y-3">
               <li>
                 <Link href="/recycling" className="group flex flex-col">
@@ -110,7 +110,7 @@ export function Footer() {
 
           {/* organization */}
           <div>
-            <p className="text-xs font-mono text-white/35 uppercase tracking-widest mb-5">Organization</p>
+            <p className="text-[13px] font-mono text-white/35 uppercase tracking-widest mb-5">Organization</p>
             <ul className="space-y-3">
               {[
                 { href: "/about", label: "About Us" },
@@ -130,7 +130,7 @@ export function Footer() {
 
           {/* contact */}
           <div>
-            <p className="text-xs font-mono text-white/35 uppercase tracking-widest mb-5">Contact</p>
+            <p className="text-[13px] font-mono text-white/35 uppercase tracking-widest mb-5">Contact</p>
             <ul className="space-y-4">
               <li className="flex items-center gap-2">
                 <Phone className="w-3.5 h-3.5 text-white/30 flex-shrink-0" />

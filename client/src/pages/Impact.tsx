@@ -74,7 +74,7 @@ function MaterialBar({ label, pct, lbs }: { label: string; pct: number; lbs: num
   return (
     <div ref={ref} className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-mono text-white/40 uppercase tracking-widest">{label}</span>
+        <span className="text-[13px] font-mono text-white/40 uppercase tracking-widest">{label}</span>
         <div className="flex items-center gap-3">
           <span className="text-xs font-mono text-white/25">{lbs.toLocaleString()} lbs</span>
           <span className="text-sm font-black text-white">{pct}%</span>
@@ -132,7 +132,7 @@ export default function Impact() {
         <div className="absolute inset-0 grid-texture pointer-events-none" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <p className="text-xs font-mono text-white/35 tracking-widest uppercase mb-5">
+            <p className="text-[13px] font-mono text-white/35 tracking-widest uppercase mb-5">
               Kernovate // System Impact
             </p>
             <h1 className="font-display font-black text-4xl md:text-6xl text-white uppercase tracking-tight mb-5 leading-tight">
@@ -163,7 +163,7 @@ export default function Impact() {
                 <p className="text-3xl md:text-4xl font-black text-white font-mono leading-none mb-2">
                   <CountUp to={s.val} decimals={s.decimals} suffix={s.suffix} />
                 </p>
-                <p className="text-xs font-mono text-white/35 uppercase tracking-widest">{s.label}</p>
+                <p className="text-[13px] font-mono text-white/35 uppercase tracking-widest">{s.label}</p>
               </motion.div>
             ))}
           </div>
@@ -175,7 +175,7 @@ export default function Impact() {
         {/* ── PROGRAM BREAKDOWN ─────────────────────────────────────────────── */}
         <section>
           <h2 className="text-3xl font-black text-white uppercase tracking-tight mb-3">Program Breakdown</h2>
-          <p className="text-base text-white/45 mb-12 max-w-2xl leading-relaxed">
+          <p className="text-lg text-white/45 mb-12 max-w-2xl leading-relaxed">
             Each program generates and shares operational data. Revenue from SPRINGS funds BEDS and WORKS.
           </p>
 
@@ -189,7 +189,7 @@ export default function Impact() {
               <div className="flex items-center gap-3">
                 <Recycle className="w-4 h-4 text-white/40" />
                 <div>
-                  <p className="text-xs font-mono text-white/35 uppercase tracking-widest">SPRINGS</p>
+                  <p className="text-[13px] font-mono text-white/35 uppercase tracking-widest">SPRINGS</p>
                   <p className="text-[10px] font-mono text-white/25 uppercase tracking-widest">Landfill Diversion</p>
                 </div>
                 <div className="ml-auto flex items-center gap-1.5">
@@ -208,7 +208,7 @@ export default function Impact() {
                   { label: "Weight Recovered",    val: stats?.totalWeightLbs ?? 35495 },
                 ].map((r) => (
                   <div key={r.label} className="flex items-center justify-between">
-                    <span className="text-xs font-mono text-white/35 uppercase tracking-wider">{r.label}</span>
+                    <span className="text-[13px] font-mono text-white/35 uppercase tracking-wider">{r.label}</span>
                     <span className="text-base font-black text-white font-mono">
                       <CountUp to={r.val} decimals={r.dec ?? 0} />
                     </span>
@@ -232,7 +232,7 @@ export default function Impact() {
               <div className="flex items-center gap-3">
                 <BedDouble className="w-4 h-4 text-white/40" />
                 <div>
-                  <p className="text-xs font-mono text-white/35 uppercase tracking-widest">BEDS</p>
+                  <p className="text-[13px] font-mono text-white/35 uppercase tracking-widest">BEDS</p>
                   <p className="text-[10px] font-mono text-white/25 uppercase tracking-widest">Emergency Logistics</p>
                 </div>
                 <div className="ml-auto flex items-center gap-1.5">
@@ -251,7 +251,7 @@ export default function Impact() {
                   { label: "Partner Agencies",     val: stats?.totalAgencies ?? 24 },
                 ].map((r) => (
                   <div key={r.label} className="flex items-center justify-between">
-                    <span className="text-xs font-mono text-white/35 uppercase tracking-wider">{r.label}</span>
+                    <span className="text-[13px] font-mono text-white/35 uppercase tracking-wider">{r.label}</span>
                     <span className="text-base font-black text-white font-mono">
                       <CountUp to={r.val} />
                     </span>
@@ -275,7 +275,7 @@ export default function Impact() {
               <div className="flex items-center gap-3">
                 <HardHat className="w-4 h-4 text-white/40" />
                 <div>
-                  <p className="text-xs font-mono text-white/35 uppercase tracking-widest">WORKS</p>
+                  <p className="text-[13px] font-mono text-white/35 uppercase tracking-widest">WORKS</p>
                   <p className="text-[10px] font-mono text-white/25 uppercase tracking-widest">Workforce Pathways</p>
                 </div>
                 <div className="ml-auto flex items-center gap-1.5">
@@ -294,7 +294,7 @@ export default function Impact() {
                   { label: "Avg. Wage ($/hr)",     val: 14, suf: "+" },
                 ].map((r) => (
                   <div key={r.label} className="flex items-center justify-between">
-                    <span className="text-xs font-mono text-white/35 uppercase tracking-wider">{r.label}</span>
+                    <span className="text-[13px] font-mono text-white/35 uppercase tracking-wider">{r.label}</span>
                     <span className="text-base font-black text-white font-mono">
                       <CountUp to={r.val} suffix={r.suf ?? ""} />
                     </span>
@@ -334,7 +334,7 @@ export default function Impact() {
 
           <div className="border border-white/10 overflow-hidden">
             <div className="bg-white/03 border-b border-white/08 px-6 py-4">
-              <p className="text-xs font-mono text-white/35 uppercase tracking-widest">Landfill Avoidance — Cumulative</p>
+              <p className="text-[13px] font-mono text-white/35 uppercase tracking-widest">Landfill Avoidance — Cumulative</p>
             </div>
             <div className="p-8 space-y-6 bg-surface-base">
               {[
@@ -344,7 +344,7 @@ export default function Impact() {
                 { label: "Landfill Space Saved",  val: 892, suffix: " cu ft (est.)" },
               ].map((r) => (
                 <div key={r.label} className="flex items-end justify-between border-b border-white/06 pb-4 last:border-0 last:pb-0">
-                  <span className="text-xs font-mono text-white/40 uppercase tracking-wider">{r.label}</span>
+                  <span className="text-[13px] font-mono text-white/40 uppercase tracking-wider">{r.label}</span>
                   <span className="text-2xl font-black text-white font-mono leading-none">
                     <CountUp to={r.val} decimals={r.dec ?? 0} suffix={r.suffix} />
                   </span>
@@ -357,7 +357,7 @@ export default function Impact() {
         {/* ── GEOGRAPHIC FOOTPRINT ──────────────────────────────────────────── */}
         <section className="border border-white/10 overflow-hidden">
           <div className="bg-white/03 border-b border-white/08 px-6 py-4">
-            <p className="text-xs font-mono text-white/35 uppercase tracking-widest">Geographic Footprint — Central Illinois</p>
+            <p className="text-[13px] font-mono text-white/35 uppercase tracking-widest">Geographic Footprint — Central Illinois</p>
           </div>
           <div className="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-white/08">
             <div className="p-8 bg-surface-base">
@@ -400,7 +400,7 @@ export default function Impact() {
         {/* ── CTA STRIP ─────────────────────────────────────────────────────── */}
         <section className="border border-white/10 overflow-hidden">
           <div className="bg-white/03 border-b border-white/08 px-6 py-4">
-            <p className="text-xs font-mono text-white/35 uppercase tracking-widest">Add to the Impact</p>
+            <p className="text-[13px] font-mono text-white/35 uppercase tracking-widest">Add to the Impact</p>
           </div>
           <div className="p-8 md:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-8 bg-surface-base">
             <div>

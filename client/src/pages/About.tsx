@@ -71,7 +71,7 @@ export default function About() {
             {/* status badge — dot green (operational), text gray */}
             <div className="inline-flex items-center gap-2 border border-white/12 px-3 py-1.5 mb-6">
               <span className="w-1.5 h-1.5 bg-[#2F6B45] animate-pulse inline-block" />
-              <span className="text-xs font-mono text-white/45 tracking-widest uppercase">
+              <span className="text-[13px] font-mono text-white/45 tracking-widest uppercase">
                 Bloomington, Illinois — 501(c)(3) Nonprofit
               </span>
             </div>
@@ -94,7 +94,7 @@ export default function About() {
         <section>
           <div className="flex items-center gap-4 mb-10">
             <div className="h-px flex-1 bg-white/08" />
-            <p className="text-xs font-mono text-white/35 uppercase tracking-widest">Mission Statement</p>
+            <p className="text-[13px] font-mono text-white/35 uppercase tracking-widest">Mission Statement</p>
             <div className="h-px flex-1 bg-white/08" />
           </div>
 
@@ -114,7 +114,7 @@ export default function About() {
                     <p.icon className="w-4 h-4 text-white/40" />
                     <span className="text-sm font-black tracking-widest text-white uppercase">{p.label}</span>
                     <span className="text-white/20 font-black text-sm">//</span>
-                    <span className="text-xs font-mono text-white/35 tracking-widest uppercase">{p.sub}</span>
+                    <span className="text-[13px] font-mono text-white/35 tracking-widest uppercase">{p.sub}</span>
                   </div>
                   <div className="h-px bg-white/08 mt-4" />
                 </div>
@@ -128,7 +128,7 @@ export default function About() {
         {/* ── THE CONTINUUM ──────────────────────────────────────────────── */}
         <section className="border border-white/10 overflow-hidden">
           <div className="bg-white/03 border-b border-white/08 px-6 py-4">
-            <p className="text-xs font-mono text-white/35 uppercase tracking-widest">Organizational Model — The Continuum</p>
+            <p className="text-[13px] font-mono text-white/35 uppercase tracking-widest">Organizational Model — The Continuum</p>
           </div>
           <div className="p-8 bg-[#071826]">
             <p className="text-base text-white/60 leading-relaxed mb-8 max-w-3xl">
@@ -154,7 +154,7 @@ export default function About() {
         <section>
           <div className="flex items-center gap-4 mb-8">
             <div className="h-px flex-1 bg-white/08" />
-            <p className="text-xs font-mono text-white/35 uppercase tracking-widest">Origin</p>
+            <p className="text-[13px] font-mono text-white/35 uppercase tracking-widest">Origin</p>
             <div className="h-px flex-1 bg-white/08" />
           </div>
           <div className="max-w-3xl space-y-5 text-white/65 text-base leading-relaxed">
@@ -171,7 +171,7 @@ export default function About() {
         <section>
           <div className="flex items-center gap-4 mb-10">
             <div className="h-px flex-1 bg-white/08" />
-            <p className="text-xs font-mono text-white/35 uppercase tracking-widest">Leadership</p>
+            <p className="text-[13px] font-mono text-white/35 uppercase tracking-widest">Leadership</p>
             <div className="h-px flex-1 bg-white/08" />
           </div>
 
@@ -194,7 +194,7 @@ export default function About() {
                 </div>
                 <div className="h-px bg-white/08" />
                 {/* bio — readable, not mono */}
-                <p className="text-sm text-white/55 leading-relaxed">{member.bio}</p>
+                <p className="text-base text-white/55 leading-relaxed">{member.bio}</p>
               </div>
             ))}
           </div>
@@ -211,9 +211,9 @@ export default function About() {
                   ?
                 </div>
                 <div>
-                  <p className="text-xs font-mono text-white/35 uppercase tracking-widest mb-1">Open Position</p>
+                  <p className="text-[13px] font-mono text-white/35 uppercase tracking-widest mb-1">Open Position</p>
                   <p className="text-xs font-mono text-[#C6A64F]/60 tracking-widest uppercase mb-3">Board Member</p>
-                  <p className="text-sm text-white/40 leading-relaxed">
+                  <p className="text-base text-white/40 leading-relaxed">
                     We are seeking a dedicated community member to join our board.{" "}
                     <a
                       href="/contact"
@@ -232,7 +232,7 @@ export default function About() {
         {/* ── JOIN CTA ──────────────────────────────────────────────────────── */}
         <section className="border border-white/10 overflow-hidden">
           <div className="bg-white/03 border-b border-white/08 px-6 py-4">
-            <p className="text-xs font-mono text-white/35 uppercase tracking-widest">Get Involved</p>
+            <p className="text-[13px] font-mono text-white/35 uppercase tracking-widest">Get Involved</p>
           </div>
           <div className="p-8 md:p-10 bg-[#071826] flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             <div>

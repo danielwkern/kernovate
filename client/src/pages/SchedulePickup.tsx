@@ -155,7 +155,7 @@ function PaymentForm({ pickupRequest, onBack }: PaymentFormProps) {
             </>
           ) : (
             <>
-              Pay $30.00
+              Pay $40.00
               <ArrowRight className="w-4 h-4 ml-2" />
             </>
           )}
@@ -477,7 +477,7 @@ export default function SchedulePickup() {
                     >
                       <Truck className={`w-6 h-6 mb-2 ${formData.serviceType === "pickup" ? "text-primary" : "text-muted-foreground"}`} />
                       <p className="font-medium text-foreground">Request a Pickup</p>
-                      <p className="text-sm text-muted-foreground mt-1">We'll come to your address. $30 pickup fee.</p>
+                      <p className="text-sm text-muted-foreground mt-1">We'll come to your address. $40 pickup fee.</p>
                     </button>
                     <button
                       type="button"
@@ -876,7 +876,7 @@ export default function SchedulePickup() {
               <div className="border-t border-border pt-4">
                 <div className="flex justify-between items-center">
                   <span className="font-semibold text-foreground">Total</span>
-                  <span className="text-2xl font-bold text-primary">{isDropoff ? "FREE" : "$30.00"}</span>
+                  <span className="text-2xl font-bold text-primary">{isDropoff ? "FREE" : "$40.00"}</span>
                 </div>
                 <p className="text-xs text-muted-foreground mt-2">
                   {isDropoff ? "Drop-off - no pickup fee" : "Flat rate includes pickup of one mattress and one box spring"}

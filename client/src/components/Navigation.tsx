@@ -66,7 +66,7 @@ export function Navigation() {
                       : 'border-white/12 hover:border-white/30 hover:bg-white/04 text-white/60 hover:text-white'}
                   `}
                 >
-                  <span className="text-xs font-black tracking-[0.18em] leading-tight">{p.label}</span>
+                  <span className="text-[13px] font-black tracking-[0.18em] leading-tight">{p.label}</span>
                   <span className={`text-[9px] font-bold tracking-[0.12em] leading-tight ${isActive(p.href) ? 'text-white/60' : 'text-white/30'}`}>
                     {p.sub}
                   </span>
@@ -83,7 +83,7 @@ export function Navigation() {
                 data-testid="nav-more"
                 onClick={() => setIsMoreOpen(!isMoreOpen)}
                 className={`
-                  flex items-center gap-1 text-xs font-bold px-3 py-1 tracking-widest uppercase transition-colors duration-200
+                  flex items-center gap-1 text-[13px] font-bold px-3 py-1 tracking-widest uppercase transition-colors duration-200
                   ${isMoreOpen || isMoreActive ? 'text-white' : 'text-white/40 hover:text-white/80'}
                 `}
               >
@@ -112,7 +112,7 @@ export function Navigation() {
                               : 'hover:bg-white/04 text-white/55 hover:text-white'}
                           `}
                         >
-                          <span className="text-xs font-black tracking-[0.18em]">{link.label}</span>
+                          <span className="text-[13px] font-black tracking-[0.18em]">{link.label}</span>
                           {link.sub && (
                             <span className="text-[9px] font-bold tracking-[0.12em] text-white/25 mt-0.5">{link.sub}</span>
                           )}
@@ -214,7 +214,7 @@ export function Navigation() {
                   <div
                     onClick={() => setIsOpen(false)}
                     className={`
-                      block px-3 py-3 text-xs font-bold border-l-2 transition-all uppercase tracking-widest
+                      block px-3 py-3 text-[13px] font-bold border-l-2 transition-all uppercase tracking-widest
                       ${isActive(link.href)
                         ? 'border-white/40 text-white bg-white/04'
                         : 'border-transparent text-white/40 hover:bg-white/03 hover:text-white/70'}

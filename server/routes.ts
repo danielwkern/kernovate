@@ -611,7 +611,7 @@ export async function registerRoutes(
             customer: customer.id,
             invoice: invoice.id,
             description: "BEDS Referral — Delivery Fee",
-            amount: 3000,
+            amount: 4000,
             currency: "usd",
           });
 
@@ -620,7 +620,7 @@ export async function registerRoutes(
           // Capture invoice data so we can send the branded email after the referral is saved
           _newReferralInvoiceData = {
             hostedInvoiceUrl: finalizedInvoice.hosted_invoice_url ?? null,
-            amountCents: finalizedInvoice.amount_due ?? 3000,
+            amountCents: finalizedInvoice.amount_due ?? 4000,
             billingEmail,
           };
         } catch (stripeErr) {
@@ -1729,7 +1729,7 @@ export async function registerRoutes(
         },
       });
 
-      const amountCents = (referral.amount ?? 30) * 100;
+      const amountCents = (referral.amount ?? 40) * 100;
       await stripe.invoiceItems.create({
         customer: customer.id,
         invoice: invoice.id,
@@ -1973,7 +1973,7 @@ export async function registerRoutes(
         ["King Box Spring",  referral.boxspringKing   ?? 0],
       ].filter(([, qty]) => qty > 0) as Array<[string, number]>;
 
-      const totalCents = (referral.amount ?? 30) * 100;
+      const totalCents = (referral.amount ?? 40) * 100;
 
       // ── PDF setup ─────────────────────────────────────────────────────────
       const doc = new PDFDocument({ margin: 50, size: "letter" });

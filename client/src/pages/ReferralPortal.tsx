@@ -200,7 +200,7 @@ function PaymentForm({ referral, onBack }: PaymentFormProps) {
             </>
           ) : (
             <>
-              Pay $30.00
+              Pay $40.00
               <ArrowRight className="w-4 h-4 ml-2" />
             </>
           )}
@@ -696,7 +696,7 @@ export default function ReferralPortal() {
                         <span className={`text-sm font-medium ${formData.fulfillmentType === "delivery" ? "text-primary" : "text-foreground"}`}>
                           Delivery
                         </span>
-                        <span className="text-xs text-muted-foreground text-center">In town Delivery & Setup ($30 fee)</span>
+                        <span className="text-xs text-muted-foreground text-center">In town Delivery & Setup ($40 fee)</span>
                       </button>
                       <button
                         type="button"
@@ -1188,7 +1188,7 @@ export default function ReferralPortal() {
                     {!isWarehousePickup && (
                       <div className="border-t border-border pt-6">
                         <h3 className="font-semibold text-foreground mb-2">Funding Source *</h3>
-                        <p className="text-xs text-muted-foreground mb-4">How will the $30 delivery fee be covered?</p>
+                        <p className="text-xs text-muted-foreground mb-4">How will the $40 delivery fee be covered?</p>
                         {errors.fundingSource && (
                           <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg mb-4">
                             <p className="text-sm text-destructive">{errors.fundingSource}</p>
@@ -1211,7 +1211,7 @@ export default function ReferralPortal() {
                               <span className={`text-sm font-medium ${formData.fundingSource === "credit_card" ? "text-primary" : "text-foreground"}`}>
                                 Credit / Debit Card
                               </span>
-                              <p className="text-xs text-muted-foreground">Pay $30 delivery fee now via Stripe</p>
+                              <p className="text-xs text-muted-foreground">Pay $40 delivery fee now via Stripe</p>
                             </div>
                           </button>
 
@@ -1230,7 +1230,7 @@ export default function ReferralPortal() {
                               <span className={`text-sm font-medium ${formData.fundingSource === "agency_invoice" ? "text-primary" : "text-foreground"}`}>
                                 Agency Will Be Invoiced
                               </span>
-                              <p className="text-xs text-muted-foreground">Your agency will receive an invoice for the $30 fee</p>
+                              <p className="text-xs text-muted-foreground">Your agency will receive an invoice for the $40 fee</p>
                             </div>
                           </button>
 
@@ -1466,7 +1466,7 @@ export default function ReferralPortal() {
                   ) : formData.fundingSource === "hardship_waiver" ? (
                     <span className="text-2xl font-bold text-primary" data-testid="text-fee-amount">Waiver</span>
                   ) : (
-                    <span className="text-2xl font-bold text-primary" data-testid="text-fee-amount">$30.00</span>
+                    <span className="text-2xl font-bold text-primary" data-testid="text-fee-amount">$40.00</span>
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground mt-2">

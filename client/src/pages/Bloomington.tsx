@@ -45,7 +45,7 @@ const faqItems = [
   },
   {
     q: "How much does mattress recycling cost?",
-    a: "Drop-off is free for Bloomington residents. In-home pickup is under $30 within 25 miles of our facility, which covers Bloomington, Normal, and most of Central Illinois.",
+    a: "Drop-off is free for Bloomington residents. In-home pickup is $40 flat rate within 25 miles of our facility, which covers Bloomington, Normal, and most of Central Illinois.",
   },
   {
     q: "Can I get a free bed through the BEDS Program directly?",
@@ -196,7 +196,7 @@ export default function Bloomington() {
           <div className="grid md:grid-cols-2 gap-10">
             <div className="space-y-4">
               <p className="text-lg text-muted-foreground leading-relaxed">
-                In-home mattress pickup in Bloomington is under $30 — one of the most affordable rates in Central Illinois. We serve every Bloomington zip code (61701, 61704, 61705) and cover a 25-mile radius around our Caroline Street facility, which means we reach neighborhoods most haulers skip.
+                In-home mattress pickup in Bloomington is $40 flat rate — one of the most affordable rates in Central Illinois. We serve every Bloomington zip code (61701, 61704, 61705) and cover a 25-mile radius around our Caroline Street facility, which means we reach neighborhoods most haulers skip.
               </p>
               <p className="text-muted-foreground leading-relaxed">
                 We pick up across Downtown Bloomington, the East Side, West Side, South Hill, Founders' Grove, Eagle Crest, Fox Creek, Tipton Trails, and the areas around Miller Park, Constitution Trail, and Illinois Wesleyan.

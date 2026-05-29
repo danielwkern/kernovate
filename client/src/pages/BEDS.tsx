@@ -25,7 +25,7 @@ export default function BEDS() {
             transition={{ duration: 0.6 }}
           >
             {/* metadata — quiet */}
-            <p className="text-xs font-mono text-white/35 tracking-widest uppercase mb-5">
+            <p className="text-[13px] font-mono text-white/35 tracking-widest uppercase mb-5">
               BEDS // EMERGENCY LOGISTICS
             </p>
 
@@ -44,10 +44,10 @@ export default function BEDS() {
               {/* Path 1: Donate a Bed */}
               <div className="border border-white/15 bg-white/03 p-6 flex flex-col gap-4">
                 <div>
-                  <p className="text-xs font-mono text-white/35 uppercase tracking-widest mb-2">For Residents</p>
+                  <p className="text-[13px] font-mono text-white/35 uppercase tracking-widest mb-2">For Residents</p>
                   <h3 className="text-xl font-black text-white uppercase tracking-tight">Donate a Bed</h3>
                 </div>
-                <p className="text-sm text-white/60 leading-relaxed flex-1">
+                <p className="text-base text-white/60 leading-relaxed flex-1">
                   Have a clean, usable mattress? We'll inspect, sanitize, and deliver it to a family in crisis — at no cost to you.
                 </p>
                 <Link href="/schedule-pickup" data-testid="button-donate-bed">
@@ -65,7 +65,7 @@ export default function BEDS() {
                   <p className="text-xs font-mono text-springs uppercase tracking-widest mb-2">For Partner Agencies</p>
                   <h3 className="text-xl font-black text-white uppercase tracking-tight">Refer a Client</h3>
                 </div>
-                <p className="text-sm text-white/60 leading-relaxed flex-1">
+                <p className="text-base text-white/60 leading-relaxed flex-1">
                   Case worker at a housing agency, shelter, or social services org? Submit a referral to coordinate bed delivery for a household in crisis.
                 </p>
                 <Link href="/referral-portal" data-testid="button-refer-client">
@@ -123,7 +123,7 @@ export default function BEDS() {
               className="border border-white/12 bg-white/03 p-6"
               data-testid="text-need-help"
             >
-              <p className="text-xs font-mono text-white/40 tracking-widest uppercase mb-3">Household in Crisis</p>
+              <p className="text-[13px] font-mono text-white/40 tracking-widest uppercase mb-3">Household in Crisis</p>
               <p className="text-base text-white/60 leading-relaxed">
                 If you or someone you know needs a bed, please contact one of our partner housing agencies. We do not accept direct public requests — all deliveries are coordinated through verified case workers.
               </p>
@@ -133,7 +133,7 @@ export default function BEDS() {
           {/* right: agency intake panel */}
           <div className="border border-white/10 overflow-hidden">
             <div className="bg-white/04 border-b border-white/10 px-6 py-4 flex items-center justify-between">
-              <p className="text-xs font-mono text-white/40 tracking-widest uppercase">Agency Portal</p>
+              <p className="text-[13px] font-mono text-white/40 tracking-widest uppercase">Agency Portal</p>
               <div className="flex items-center gap-2">
                 <span className="w-1.5 h-1.5 bg-beds animate-pulse inline-block" />
                 <span className="text-xs font-mono text-beds tracking-widest">Active Intake</span>
@@ -194,7 +194,7 @@ export default function BEDS() {
 
             {/* continuum link */}
             <div className="px-6 py-5 border-t border-white/08 bg-surface-card">
-              <p className="text-sm text-white/40 leading-relaxed mb-3">
+              <p className="text-base text-white/40 leading-relaxed mb-3">
                 Clients stabilized through BEDS may be referred into the WORKS Workforce Pathways program for employment training.
               </p>
               <Link href="/works">
@@ -215,7 +215,7 @@ export default function BEDS() {
 
           <div className="flex items-center gap-4 mb-12">
             <div className="h-px flex-1 bg-white/08" />
-            <p className="text-xs font-mono text-white/35 uppercase tracking-widest">Who We Serve</p>
+            <p className="text-[13px] font-mono text-white/35 uppercase tracking-widest">Who We Serve</p>
             <div className="h-px flex-1 bg-white/08" />
           </div>
 
@@ -293,7 +293,7 @@ export default function BEDS() {
           </div>
 
           <div className="mt-12 border border-white/08 p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <p className="text-sm text-white/40 font-mono leading-relaxed max-w-2xl">
+            <p className="text-base text-white/40 font-mono leading-relaxed max-w-2xl">
               All BEDS deliveries are coordinated through verified partner agencies. If you represent a housing agency or social services organization and want to become a referral partner, contact us.
             </p>
             <Link href="/referral-portal" className="flex-shrink-0">
