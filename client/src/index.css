@@ -36,9 +36,9 @@
    *  When the audience trains itself to read the color before the word,
    *  you've built free brand equity. Never swap them.
    * ─────────────────────────────────────────────────────────────────────── */
-  --springs-green: #6FA34D;   /* SPRINGS — mattress recovery */
-  --beds-gold:     #D4A845;   /* BEDS — emergency bed delivery */
-  --works-blue:    #4A8BC9;   /* WORKS — workforce re-entry */
+  --springs-green:   #6FA34D;   /* SPRINGS — mattress recovery */
+  --beds-heart-red:  #DC2626;   /* BEDS — heart red (v1.2) */
+  --works-blue:      #4A8BC9;   /* WORKS — workforce re-entry */
 
   /* ── ACCENT SYSTEM ──────────────────────────────────────────────────────
    *  Gold (#D4A845): ONE job — the Donate button. Quick ref rule #01.
@@ -66,11 +66,12 @@
    *  Always pair color with a dot or label — color alone fails for
    *  visitors who can't distinguish red and green.
    * ─────────────────────────────────────────────────────────────────────── */
-  --status-operational: var(--springs-green);  /* live, running */
-  --status-enrolling:   var(--beds-gold);       /* accepting intake */
+  --status-operational: var(--springs-green);   /* live, running */
+  --status-enrolling:   var(--works-blue);      /* WORKS accepting candidates */
+  --status-beds:        var(--beds-heart-red);  /* BEDS active intake */
   --status-works:       var(--works-blue);      /* WORKS program state */
   --status-pending:     var(--earth-tan);       /* awaiting decision */
-  --status-blocked:     #B91C1C;               /* action required */
+  --status-blocked:     #7A2A20;               /* action required — deep burgundy (v1.2) */
 
   /* ── shadcn / Radix tokens — dark theme ────────────────────────────────
    *  HSL values match the surface/accent tokens above.
@@ -515,8 +516,8 @@
   .pill-operational { color: var(--springs-green); }
   .pill-operational::before { background-color: var(--springs-green); animation: status-pulse 2.4s ease-in-out infinite; }
 
-  .pill-enrolling { color: var(--beds-gold); }
-  .pill-enrolling::before { background-color: var(--beds-gold); animation: status-pulse 2.4s ease-in-out infinite; }
+  .pill-enrolling { color: var(--works-blue); }
+  .pill-enrolling::before { background-color: var(--works-blue); animation: status-pulse 2.4s ease-in-out infinite; }
 
   .pill-works { color: var(--works-blue); }
   .pill-works::before { background-color: var(--works-blue); }
@@ -527,8 +528,8 @@
   .pill-review { color: var(--earth-tan); }
   .pill-review::before { background-color: var(--earth-tan); animation: status-pulse 2.4s ease-in-out infinite; }
 
-  .pill-blocked { color: #B91C1C; }
-  .pill-blocked::before { background-color: #B91C1C; animation: status-pulse 1.6s ease-in-out infinite; }
+  .pill-blocked { color: #7A2A20; }
+  .pill-blocked::before { background-color: #7A2A20; animation: status-pulse 1.6s ease-in-out infinite; }
 
   .pill-void { color: rgba(255,255,255,0.25); }
   .pill-void::before { background-color: rgba(255,255,255,0.15); }
@@ -560,7 +561,7 @@
 
   /* Program-tagged card — add colored top border via data-program */
   .card-program[data-program="springs"] { border-top: 2px solid var(--springs-green); }
-  .card-program[data-program="beds"]    { border-top: 2px solid var(--beds-gold); }
+  .card-program[data-program="beds"]    { border-top: 2px solid var(--beds-heart-red); }
   .card-program[data-program="works"]   { border-top: 2px solid var(--works-blue); }
 
   /* Backward-compat aliases */

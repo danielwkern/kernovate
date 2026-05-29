@@ -112,7 +112,7 @@ export default function ServicesCommercial() {
 
             <h1 className="font-display font-black text-5xl md:text-6xl lg:text-7xl text-white uppercase tracking-tight leading-tight mb-6 max-w-3xl">
               Commercial<br />
-              <span className="text-beds">Volume Pickup</span>
+              <span className="text-springs">Volume Pickup</span>
             </h1>
 
             <p className="text-lg text-white/65 max-w-2xl leading-relaxed mb-10">

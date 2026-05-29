@@ -67,11 +67,11 @@ export function Navigation() {
                   `}
                 >
                   <span className="text-xs font-black tracking-[0.18em] leading-tight">{p.label}</span>
-                  <span className={`text-[9px] font-bold tracking-[0.12em] leading-tight ${isActive(p.href) ? 'text-beds' : 'text-white/30'}`}>
+                  <span className={`text-[9px] font-bold tracking-[0.12em] leading-tight ${isActive(p.href) ? 'text-white/60' : 'text-white/30'}`}>
                     {p.sub}
                   </span>
                   {isActive(p.href) && (
-                    <motion.div layoutId="nav-indicator" className="absolute -bottom-px left-0 right-0 h-0.5 bg-beds" />
+                    <motion.div layoutId="nav-indicator" className="absolute -bottom-px left-0 right-0 h-0.5 bg-white/40" />
                   )}
                 </div>
               </Link>
@@ -131,7 +131,7 @@ export function Navigation() {
             <Link href="/donate">
               <button
                 data-testid="nav-donate"
-                className="flex items-center gap-2 bg-beds hover:bg-beds/90 text-surface-base font-black py-2.5 px-5 transition-all text-xs tracking-widest uppercase"
+                className="flex items-center gap-2 bg-action hover:bg-action/90 text-surface-base font-black py-2.5 px-5 transition-all text-xs tracking-widest uppercase"
               >
                 <Heart className="w-3.5 h-3.5" />
                 <span>Donate</span>
@@ -170,7 +170,7 @@ export function Navigation() {
                     className={`
                       flex items-center justify-between px-3 py-4 border-l-2 transition-all
                       ${isActive(p.href)
-                        ? 'border-beds bg-springs/10 text-white'
+                        ? 'border-white/40 bg-white/04 text-white'
                         : 'border-transparent hover:bg-white/03 hover:border-white/20 text-white/55'}
                     `}
                   >
@@ -178,7 +178,7 @@ export function Navigation() {
                       <div className="text-sm font-black tracking-widest text-inherit">{p.label}</div>
                       <div className="text-[10px] font-bold tracking-wider text-white/30">{p.sub}</div>
                     </div>
-                    {isActive(p.href) && <div className="w-1.5 h-1.5 bg-beds" />}
+                    {isActive(p.href) && <div className="w-1.5 h-1.5 bg-white/60" />}
                   </div>
                 </Link>
               ))}
@@ -193,7 +193,7 @@ export function Navigation() {
                   className={`
                     flex items-center justify-between px-3 py-4 border-l-2 transition-all
                     ${isActive("/services/commercial")
-                      ? 'border-beds bg-springs/10 text-white'
+                      ? 'border-white/40 bg-white/04 text-white'
                       : 'border-transparent hover:bg-white/03 hover:border-white/20 text-white/55'}
                   `}
                 >
@@ -216,7 +216,7 @@ export function Navigation() {
                     className={`
                       block px-3 py-3 text-xs font-bold border-l-2 transition-all uppercase tracking-widest
                       ${isActive(link.href)
-                        ? 'border-beds text-white bg-white/04'
+                        ? 'border-white/40 text-white bg-white/04'
                         : 'border-transparent text-white/40 hover:bg-white/03 hover:text-white/70'}
                     `}
                   >
@@ -229,7 +229,7 @@ export function Navigation() {
                 <Link href="/donate">
                   <button
                     onClick={() => setIsOpen(false)}
-                    className="w-full flex items-center justify-center gap-2 bg-beds text-surface-base font-black py-3 px-6 text-sm tracking-widest uppercase"
+                    className="w-full flex items-center justify-center gap-2 bg-action text-surface-base font-black py-3 px-6 text-sm tracking-widest uppercase"
                   >
                     <Heart className="w-4 h-4" />
                     <span>Donate</span>

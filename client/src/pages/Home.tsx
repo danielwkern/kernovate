@@ -22,7 +22,7 @@ const programs = [
     href: "/beds",
     cta: "Submit Referral",
     status: "ACTIVE INTAKE",
-    statusColor: "#6FA34D",
+    statusColor: "#DC2626",
     body: "Recovered mattresses are inspected, sanitized, and deployed to households in crisis through a referral network of Continuum of Care agencies and shelters.",
     metric: { val: "48hr", label: "Avg. Delivery Window" },
   },
@@ -33,7 +33,7 @@ const programs = [
     href: "/works",
     cta: "View Pathways",
     status: "ENROLLING",
-    statusColor: "#D4A845",
+    statusColor: "#4A8BC9",
     body: "Stable employment and green job training for individuals transitioning out of homelessness, addiction recovery, and incarceration. A direct path from crisis to self-sufficiency.",
     metric: { val: "Lvl 1", label: "OSHA Certification Track" },
   },
@@ -114,7 +114,7 @@ export default function Home() {
               <div className="inline-flex items-center gap-2.5 border border-white/12 px-3 py-1.5 mb-10">
                 <span className="w-1.5 h-1.5 bg-springs animate-pulse inline-block" />
                 <span className="text-xs font-mono text-white/45 tracking-widest uppercase">
-                  Bloomington, Illinois — Civic Infrastructure — Est. 2025
+                  A McLean County social enterprise — Recycling. Housing. Employment.
                 </span>
               </div>
 
@@ -122,8 +122,8 @@ export default function Home() {
               <h1 className="font-display font-black text-5xl sm:text-7xl md:text-8xl lg:text-[6rem] leading-[0.95] text-white uppercase tracking-tight mb-8">
                 RETHINK<br />
                 WASTE.<br />
-                <span className="text-beds">REBUILD</span><br />
-                <span className="text-beds">LIVES.</span>
+                <span className="text-gold-pale">REBUILD</span><br />
+                <span className="text-gold-pale">LIVES.</span>
               </h1>
 
               <p className="text-base md:text-lg text-white/60 mb-10 leading-relaxed max-w-xl">
@@ -183,8 +183,8 @@ export default function Home() {
                 {/* status rows — green is ONLY for status signals */}
                 {[
                   { module: "SPRINGS", status: "OPERATIONAL", color: "#6FA34D" },
-                  { module: "BEDS", status: "ACTIVE INTAKE", color: "#6FA34D" },
-                  { module: "WORKS", status: "ENROLLING", color: "#D4A845" },
+                  { module: "BEDS", status: "ACTIVE INTAKE", color: "#DC2626" },
+                  { module: "WORKS", status: "ENROLLING", color: "#4A8BC9" },
                 ].map((row) => (
                   <div key={row.module} className="flex items-center justify-between px-5 py-4 border-b border-white/06 last:border-b-0">
                     <div className="flex items-center gap-3">
@@ -246,7 +246,7 @@ export default function Home() {
             <p className="text-xs font-mono text-white/35 tracking-widest uppercase mb-4">Operational Model</p>
             <h2 className="font-display font-black text-4xl md:text-6xl text-white uppercase leading-tight">
               THE KERNOVATE<br />
-              <span className="text-beds">CONTINUUM</span>
+              <span className="text-gold-pale">CONTINUUM</span>
             </h2>
             <p className="text-base text-white/50 mt-5 max-w-xl leading-relaxed">
               A closed-loop civic recovery system. Each module feeds the next — waste diverted becomes housing stabilized becomes workforce employed.
@@ -261,22 +261,22 @@ export default function Home() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.08 }}
-                className={`bg-surface-card p-7 flex flex-col gap-4 relative ${node.loop ? "border border-beds/25" : ""}`}
+                className={`bg-surface-card p-7 flex flex-col gap-4 relative ${node.loop ? "border border-gold-pale/25" : ""}`}
                 data-testid={`card-continuum-${i + 1}`}
               >
                 <div className="flex items-start justify-between">
-                  <span className={`text-3xl font-black font-mono leading-none ${node.loop ? "text-beds" : "text-white/15"}`}>
+                  <span className={`text-3xl font-black font-mono leading-none ${node.loop ? "text-gold-pale" : "text-white/15"}`}>
                     {node.id}
                   </span>
                   {i < continuum.length - 1 ? (
                     <ArrowDown className="w-3.5 h-3.5 rotate-[-45deg] md:rotate-0 lg:rotate-[-45deg] text-white/20" />
                   ) : (
-                    <RotateCcw className="w-4 h-4 text-beds/40" />
+                    <RotateCcw className="w-4 h-4 text-gold-pale/40" />
                   )}
                 </div>
 
                 <div>
-                  <p className={`text-sm font-black tracking-widest uppercase leading-tight mb-1 ${node.loop ? "text-beds" : "text-white"}`}>
+                  <p className={`text-sm font-black tracking-widest uppercase leading-tight mb-1 ${node.loop ? "text-gold-pale" : "text-white"}`}>
                     {node.label}
                   </p>
                   <p className="text-xs font-mono text-white/30 tracking-widest uppercase">{node.sub}</p>

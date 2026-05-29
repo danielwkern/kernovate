@@ -82,7 +82,7 @@ function MaterialBar({ label, pct, lbs }: { label: string; pct: number; lbs: num
       </div>
       <div className="h-1.5 bg-white/06 overflow-hidden">
         <motion.div
-          className="h-full bg-beds"
+          className="h-full bg-springs"
           initial={{ width: 0 }}
           animate={{ width: visible ? `${pct}%` : 0 }}
           transition={{ duration: 1.4, ease: "easeOut", delay: 0.1 }}
@@ -137,7 +137,7 @@ export default function Impact() {
             </p>
             <h1 className="font-display font-black text-4xl md:text-6xl text-white uppercase tracking-tight mb-5 leading-tight">
               Measuring<br />
-              <span className="text-beds">the Mission</span>
+              <span className="text-gold-pale">the Mission</span>
             </h1>
             <p className="text-lg text-white/60 max-w-xl leading-relaxed">
               Live operational data from SPRINGS, BEDS, and WORKS — updated continuously as units are processed and deliveries are made.
@@ -279,8 +279,8 @@ export default function Impact() {
                   <p className="text-[10px] font-mono text-white/25 uppercase tracking-widest">Workforce Pathways</p>
                 </div>
                 <div className="ml-auto flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 bg-beds animate-pulse inline-block" />
-                  <span className="text-xs font-mono text-beds">Enrolling</span>
+                  <span className="w-1.5 h-1.5 bg-works animate-pulse inline-block" />
+                  <span className="text-xs font-mono text-works">Enrolling</span>
                 </div>
               </div>
 
@@ -423,7 +423,7 @@ export default function Impact() {
                 </button>
               </Link>
               <Link href="/donate">
-                <button data-testid="impact-cta-donate" className="inline-flex items-center gap-2 bg-beds hover:bg-beds/90 text-surface-base font-black py-4 px-7 transition-all text-sm tracking-wide uppercase">
+                <button data-testid="impact-cta-donate" className="inline-flex items-center gap-2 bg-action hover:bg-action/90 text-surface-base font-black py-4 px-7 transition-all text-sm tracking-wide uppercase">
                   <Heart className="w-4 h-4" />
                   Donate
                 </button>

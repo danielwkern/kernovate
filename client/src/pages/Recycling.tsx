@@ -191,7 +191,7 @@ export default function Recycling() {
               <div>
                 <p className="text-xs font-mono text-white/25 uppercase tracking-widest mb-2">Path 3</p>
                 <h3 className="text-xl font-black text-white uppercase tracking-tight mb-1">Commercial Contract</h3>
-                <p className="text-sm font-mono text-beds uppercase tracking-widest">Volume Pricing</p>
+                <p className="text-sm font-mono text-springs uppercase tracking-widest">Volume Pricing</p>
               </div>
               <div className="h-px bg-white/08" />
               <p className="text-base text-white/60 leading-relaxed flex-1">
@@ -219,7 +219,7 @@ export default function Recycling() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
 
           <div className="flex items-start gap-4 mb-12">
-            <AlertTriangle className="w-5 h-5 text-beds flex-shrink-0 mt-1" />
+            <AlertTriangle className="w-5 h-5 text-springs flex-shrink-0 mt-1" />
             <div>
               <p className="text-xs font-mono text-white/35 tracking-widest uppercase mb-2">Environmental Context</p>
               <h2 className="text-3xl font-black text-white uppercase tracking-tight">
@@ -240,7 +240,7 @@ export default function Recycling() {
                 data-testid={`stat-why-${i}`}
               >
                 <div>
-                  <p className="text-4xl font-black text-beds font-mono leading-none mb-2">{s.val}</p>
+                  <p className="text-4xl font-black text-gold-pale font-mono leading-none mb-2">{s.val}</p>
                   <p className="text-sm font-bold text-white/70 uppercase tracking-wide leading-tight">{s.unit}</p>
                 </div>
                 <div className="h-px bg-white/08" />

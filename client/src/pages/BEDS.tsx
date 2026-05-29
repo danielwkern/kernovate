@@ -135,8 +135,8 @@ export default function BEDS() {
             <div className="bg-white/04 border-b border-white/10 px-6 py-4 flex items-center justify-between">
               <p className="text-xs font-mono text-white/40 tracking-widest uppercase">Agency Portal</p>
               <div className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 bg-springs animate-pulse inline-block" />
-                <span className="text-xs font-mono text-springs tracking-widest">Active Intake</span>
+                <span className="w-1.5 h-1.5 bg-beds animate-pulse inline-block" />
+                <span className="text-xs font-mono text-beds tracking-widest">Active Intake</span>
               </div>
             </div>
 

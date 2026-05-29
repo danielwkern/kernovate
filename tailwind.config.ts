@@ -57,10 +57,12 @@ export default {
          *  Supports opacity modifiers: bg-springs/85, text-beds/60, etc.
          * ────────────────────────────────────────────────────────────────── */
         springs:       { DEFAULT: "#6FA34D" },   /* SPRINGS — mattress recovery */
-        beds:          { DEFAULT: "#D4A845" },   /* BEDS — emergency delivery */
+        beds:          { DEFAULT: "#DC2626" },   /* BEDS — heart red (v1.2) */
         works:         { DEFAULT: "#4A8BC9" },   /* WORKS — workforce re-entry */
         tan:           { DEFAULT: "#C9A276" },   /* Earth tan — story/human moments */
-        "gold-pale":   { DEFAULT: "#F5E6C4" },   /* Pale gold — wordmark, display */
+        "gold-pale":   { DEFAULT: "#F5E6C4" },   /* Pale gold — display headlines */
+        action:        { DEFAULT: "#D4A845" },   /* Gold — Donate button ONLY, never elsewhere */
+        burgundy:      { DEFAULT: "#7A2A20" },   /* BLOCKED status pill */
 
         /* ── SURFACE TOKENS ─────────────────────────────────────────────────
          *  Three depths. Always use these — never hardcode the hex.

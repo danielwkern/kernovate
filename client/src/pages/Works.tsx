@@ -74,7 +74,7 @@ export default function Works() {
           >
             {/* launch status — status indicator only, green used correctly */}
             <div className="inline-flex items-center gap-2 border border-white/15 px-3 py-1.5 mb-6">
-              <span className="w-1.5 h-1.5 bg-beds animate-pulse inline-block" />
+              <span className="w-1.5 h-1.5 bg-works animate-pulse inline-block" />
               <span className="text-xs font-mono text-white/50 tracking-widest uppercase">Launching Q2 2026</span>
             </div>
 

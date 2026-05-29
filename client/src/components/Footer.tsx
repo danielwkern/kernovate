@@ -35,7 +35,7 @@ export function Footer() {
                 </button>
               </Link>
               <Link href="/donate">
-                <button className="inline-flex items-center gap-2 bg-beds hover:bg-beds/90 text-surface-base font-black py-3 px-6 transition-all text-sm tracking-wide uppercase">
+                <button className="inline-flex items-center gap-2 bg-action hover:bg-action/90 text-surface-base font-black py-3 px-6 transition-all text-sm tracking-wide uppercase">
                   <Heart className="w-4 h-4" />
                   Donate
                 </button>
