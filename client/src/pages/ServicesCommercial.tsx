@@ -1,9 +1,25 @@
 import { motion } from "framer-motion";
 import { Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight, Building2, GraduationCap, Warehouse, ShoppingBag,
   Landmark, Truck, FileText, BarChart3, CheckCircle2, Phone, Mail,
+  Award,
 } from "lucide-react";
+
+const SPRINGS_GREEN = "#5a9e52";
+
+interface CertRecord {
+  id: number;
+  certNumber: string;
+  clientName: string;
+  clientType: string;
+  clientLocation: string;
+  mattressesRecycled: number;
+  poundsDiverted: number;
+  issueDate: string;
+  pdfUrl: string | null;
+}
 
 const clientTypes = [
   {
@@ -90,6 +106,97 @@ const faqs = [
     a: "Every unit is deconstructed at our facility. Steel, foam, and fiber are separated and sent to certified processors. Up to 90% of materials are recovered. Mattresses that pass inspection may be sanitized and redistributed through our BEDS emergency delivery program.",
   },
 ];
+
+function CertifiedPartnersSection() {
+  const { data: certs = [], isLoading } = useQuery<CertRecord[]>({
+    queryKey: ["/api/certificates"],
+  });
+
+  const totalMattresses = certs.reduce((s, c) => s + (c.mattressesRecycled || 0), 0);
+  const totalLbs = certs.reduce((s, c) => s + (c.poundsDiverted || 0), 0);
+  const totalClients = certs.length;
+
+  if (isLoading) return null;
+  if (certs.length === 0) return null;
+
+  return (
+    <section>
+      {/* header */}
+      <div className="flex items-start justify-between mb-10">
+        <div>
+          <p className="text-[13px] font-mono uppercase tracking-widest mb-2" style={{ color: SPRINGS_GREEN }}>
+            Certified Partners
+          </p>
+          <h2 className="text-3xl font-black text-white uppercase tracking-tight">
+            Who We've Recycled For
+          </h2>
+          <p className="text-base text-white/50 mt-2 max-w-xl">
+            Organizations across Central Illinois that have recycled with Kernovate SPRINGS and received official diversion certificates.
+          </p>
+        </div>
+        <Award className="w-8 h-8 flex-shrink-0 mt-1" style={{ color: SPRINGS_GREEN }} />
+      </div>
+
+      {/* totals row */}
+      <div className="grid grid-cols-3 gap-px border border-white/08 mb-8 overflow-hidden">
+        {[
+          { label: "Certified Clients", value: totalClients.toLocaleString() },
+          { label: "Mattresses Recycled", value: totalMattresses.toLocaleString() },
+          { label: "Lbs Diverted", value: totalLbs.toLocaleString() },
+        ].map(({ label, value }) => (
+          <div key={label} className="bg-white/03 px-6 py-5">
+            <p className="text-2xl font-black text-white" style={{ color: SPRINGS_GREEN }}>{value}</p>
+            <p className="text-[11px] font-mono text-white/40 uppercase tracking-widest mt-1">{label}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* client cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px border border-white/08 overflow-hidden">
+        {certs.map((cert) => (
+          <motion.div
+            key={cert.id}
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true }}
+            className="bg-white/02 p-6 flex flex-col gap-3"
+            data-testid={`cert-partner-${cert.id}`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-base font-bold text-white leading-tight">{cert.clientName}</p>
+                <p className="text-xs text-white/40 font-mono mt-0.5">
+                  {cert.clientType} · {cert.clientLocation}
+                </p>
+              </div>
+              <span
+                className="text-[10px] font-mono px-2 py-1 border flex-shrink-0"
+                style={{ color: SPRINGS_GREEN, borderColor: `${SPRINGS_GREEN}40` }}
+              >
+                #{cert.certNumber}
+              </span>
+            </div>
+
+            <div className="flex gap-4 pt-1 border-t border-white/06">
+              <div>
+                <p className="text-lg font-black text-white">{(cert.mattressesRecycled || 0).toLocaleString()}</p>
+                <p className="text-[10px] font-mono text-white/35 uppercase tracking-wider">Mattresses</p>
+              </div>
+              <div>
+                <p className="text-lg font-black text-white">{(cert.poundsDiverted || 0).toLocaleString()}</p>
+                <p className="text-[10px] font-mono text-white/35 uppercase tracking-wider">Lbs Diverted</p>
+              </div>
+              <div className="ml-auto text-right">
+                <p className="text-xs text-white/50">{cert.issueDate || "—"}</p>
+                <p className="text-[10px] font-mono text-white/30 uppercase tracking-wider">Cert Date</p>
+              </div>
+            </div>
+          </motion.div>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 export default function ServicesCommercial() {
   return (
@@ -347,6 +454,9 @@ export default function ServicesCommercial() {
             ))}
           </div>
         </section>
+
+        {/* ── CERTIFIED PARTNERS ────────────────────────────────────────────── */}
+        <CertifiedPartnersSection />
 
         {/* ── BOTTOM CTA ────────────────────────────────────────────────────── */}
         <section className="border border-white/10 overflow-hidden">

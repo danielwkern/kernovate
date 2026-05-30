@@ -2273,7 +2273,7 @@ function ManageSourcesSection() {
 // CERTIFICATES TAB
 // ─────────────────────────────────────────────────────────────────────────────
 
-const CERT_DRIVE_URL = "https://drive.google.com/drive/folders/1B9i1F5tVNqB7xWC_lqyuNINb0GdvZ5FY";
+const CERT_DRIVE_URL = "https://docs.google.com/document/d/1E-iIFV5oPIURXSrcoj_bAmXbHRaFW4wBCJx0g1i4QWA/edit";
 const CERT_CLIENT_TYPES = ["University", "Hospitality", "Commercial", "Government", "Nonprofit"];
 const EMPTY_CERT_FORM = {
   certNumber: "",
@@ -2358,7 +2358,7 @@ function CertificatesTab() {
         </div>
         <div className="flex gap-2">
           <Button
-            onClick={() => { window.open(CERT_DRIVE_URL, "_blank"); setShowForm(true); }}
+            onClick={() => window.open(CERT_DRIVE_URL, "_blank")}
             className="bg-[#5a9e52] hover:bg-[#5a9e52]/90 text-white text-sm"
             data-testid="button-new-certificate"
           >
