@@ -523,3 +523,75 @@ export const clients = pgTable("clients", {
 export const insertClientSchema = createInsertSchema(clients).omit({ id: true, createdAt: true });
 export type Client = typeof clients.$inferSelect;
 export type InsertClient = z.infer<typeof insertClientSchema>;
+
+// ==========================================
+// CLIENT DIRECTORY TABLE
+// ==========================================
+export const clientDirectory = pgTable("client_directory", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  type: text("type").notNull().default("Commercial"),
+  contactName: text("contact_name"),
+  contactEmail: text("contact_email"),
+  contactPhone: text("contact_phone"),
+  address: text("address"),
+  city: text("city"),
+  state: text("state").default("IL"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertClientDirectorySchema = createInsertSchema(clientDirectory).omit({ id: true, createdAt: true });
+export type ClientDirectory = typeof clientDirectory.$inferSelect;
+export type InsertClientDirectory = z.infer<typeof insertClientDirectorySchema>;
+
+// ==========================================
+// JOBS TABLE
+// ==========================================
+export const jobsTable = pgTable("jobs", {
+  id: serial("id").primaryKey(),
+  clientDirectoryId: integer("client_directory_id").notNull(),
+  jobName: text("job_name").notNull(),
+  jobDate: text("job_date").notNull(),
+  status: text("status").notNull().default("Scheduled"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertJobSchema = createInsertSchema(jobsTable).omit({ id: true, createdAt: true });
+export type Job = typeof jobsTable.$inferSelect;
+export type InsertJob = z.infer<typeof insertJobSchema>;
+
+// ==========================================
+// JOB BATCHES TABLE
+// ==========================================
+export const jobBatches = pgTable("job_batches", {
+  id: serial("id").primaryKey(),
+  jobId: integer("job_id").notNull(),
+  twinCount: integer("twin_count").default(0).notNull(),
+  fullCount: integer("full_count").default(0).notNull(),
+  queenCount: integer("queen_count").default(0).notNull(),
+  kingCount: integer("king_count").default(0).notNull(),
+  totalWeight: integer("total_weight"),
+  bolNumber: text("bol_number"),
+  warehouseIntakeId: integer("warehouse_intake_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertJobBatchSchema = createInsertSchema(jobBatches).omit({ id: true, createdAt: true, warehouseIntakeId: true });
+export type JobBatch = typeof jobBatches.$inferSelect;
+export type InsertJobBatch = z.infer<typeof insertJobBatchSchema>;
+
+// ==========================================
+// JOB INVOICES TABLE
+// ==========================================
+export const jobInvoices = pgTable("job_invoices", {
+  id: serial("id").primaryKey(),
+  jobId: integer("job_id").notNull(),
+  vendorInvoiceId: integer("vendor_invoice_id").notNull(),
+  type: text("type").notNull().default("recycling"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertJobInvoiceSchema = createInsertSchema(jobInvoices).omit({ id: true, createdAt: true });
+export type JobInvoice = typeof jobInvoices.$inferSelect;
+export type InsertJobInvoice = z.infer<typeof insertJobInvoiceSchema>;

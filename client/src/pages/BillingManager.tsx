@@ -26,6 +26,14 @@ import {
   Users,
   PlusCircle,
   X,
+  Briefcase,
+  ChevronDown,
+  ChevronUp,
+  MapPin,
+  Award,
+  Mail,
+  Phone,
+  Weight,
 } from "lucide-react";
 import {
   Select,
@@ -58,6 +66,28 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+
+interface ClientDirEntry {
+  id: number; name: string; type: string;
+  contactName: string | null; contactEmail: string | null; contactPhone: string | null;
+  address: string | null; city: string | null; state: string | null;
+  notes: string | null; createdAt: string | null;
+}
+
+interface JobRow {
+  id: number; clientDirectoryId: number; jobName: string; jobDate: string;
+  status: string; createdAt: string | null;
+}
+
+interface JobBatchRow {
+  id: number; jobId: number; twinCount: number; fullCount: number;
+  queenCount: number; kingCount: number; totalWeight: number | null;
+  bolNumber: string | null; warehouseIntakeId: number | null; createdAt: string | null;
+}
+
+interface JobInvoiceRow {
+  id: number; jobId: number; vendorInvoiceId: number; type: string; createdAt: string | null;
+}
 
 interface AgencyReferralRow {
   id: number;
@@ -1886,7 +1916,602 @@ function AllVendorInvoicesTable() {
   );
 }
 
-type BillingTab = "agencies" | "vendors" | "clients";
+const CERT_DRIVE_URL = "https://drive.google.com/drive/folders/1B9i1F5tVNqB7xWC_lqyuNINb0GdvZ5FY";
+const DIR_TYPES = ["University", "Hospitality", "Commercial", "Government", "Nonprofit"];
+const WEIGHTS: Record<string, number> = { twin: 45, full: 50, queen: 60, king: 85 };
+const STATUS_OPTIONS = ["Scheduled", "In Progress", "Complete"];
+
+function statusColor(s: string) {
+  if (s === "Complete") return "bg-green-700/30 text-green-300 border-green-700/40";
+  if (s === "In Progress") return "bg-amber-700/30 text-amber-300 border-amber-700/40";
+  return "bg-slate-700/50 text-white/50 border-white/10";
+}
+
+// ─── CLIENT DIRECTORY SECTION ─────────────────────────────────────────────────
+
+function ClientDirectorySection({ onNewJob }: { onNewJob: (clientId: number) => void }) {
+  const { toast } = useToast();
+  const emptyForm = { name: "", type: "Commercial", contactName: "", contactEmail: "", contactPhone: "", address: "", city: "", state: "IL", notes: "" };
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState<ClientDirEntry | null>(null);
+  const [form, setForm] = useState(emptyForm);
+  const [deleteTarget, setDeleteTarget] = useState<ClientDirEntry | null>(null);
+
+  const { data: entries = [], isLoading } = useQuery<ClientDirEntry[]>({ queryKey: ["/api/client-directory"] });
+
+  function openAdd() { setForm(emptyForm); setEditTarget(null); setDialogOpen(true); }
+  function openEdit(e: ClientDirEntry) {
+    setForm({ name: e.name, type: e.type, contactName: e.contactName || "", contactEmail: e.contactEmail || "", contactPhone: e.contactPhone || "", address: e.address || "", city: e.city || "", state: e.state || "IL", notes: e.notes || "" });
+    setEditTarget(e); setDialogOpen(true);
+  }
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest(editTarget ? "PATCH" : "POST", editTarget ? `/api/client-directory/${editTarget.id}` : "/api/client-directory", form);
+      if (!res.ok) { const e = await res.json(); throw new Error(e.message || "Save failed"); }
+      return res.json();
+    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/client-directory"] }); toast({ title: editTarget ? "Client updated" : "Client added" }); setDialogOpen(false); },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await apiRequest("DELETE", `/api/client-directory/${id}`);
+      if (!res.ok) { const e = await res.json(); throw new Error(e.message || "Delete failed"); }
+    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/client-directory"] }); toast({ title: "Client removed" }); setDeleteTarget(null); },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
+  const f = (k: keyof typeof emptyForm, v: string) => setForm(p => ({ ...p, [k]: v }));
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <p className="text-white/50 text-sm">Full client records for jobs, certificates, and invoicing.</p>
+        <Button size="sm" onClick={openAdd} className="bg-[#FF6B35] hover:bg-[#e55a26] text-white flex items-center gap-1.5" data-testid="button-add-dir-client">
+          <PlusCircle className="w-4 h-4" />Add Client
+        </Button>
+      </div>
+
+      <div className="bg-slate-800 border border-white/10 rounded-xl overflow-hidden">
+        {isLoading ? <div className="flex items-center justify-center py-10"><Loader2 className="w-6 h-6 text-white animate-spin" /></div>
+          : entries.length === 0 ? <div className="p-8 text-center"><p className="text-white/40 text-sm" data-testid="text-no-dir-clients">No clients yet.</p></div>
+          : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="border-b border-white/5">
+                  <tr>
+                    {["Name", "Type", "Contact", "Email", "Phone", "Location", "Actions"].map(h => (
+                      <th key={h} className="text-left px-4 py-2.5 text-white/50 font-medium whitespace-nowrap">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/5">
+                  {entries.map(e => (
+                    <tr key={e.id} className="hover:bg-slate-700/30 transition-colors" data-testid={`row-dir-client-${e.id}`}>
+                      <td className="px-4 py-3 text-white font-medium">{e.name}</td>
+                      <td className="px-4 py-3"><span className="text-xs bg-slate-700 text-white/60 px-2 py-0.5 rounded">{e.type}</span></td>
+                      <td className="px-4 py-3 text-white/70 text-xs">{e.contactName || "—"}</td>
+                      <td className="px-4 py-3 text-white/60 text-xs">{e.contactEmail ? <a href={`mailto:${e.contactEmail}`} className="underline hover:text-white/80">{e.contactEmail}</a> : "—"}</td>
+                      <td className="px-4 py-3 text-white/60 text-xs">{e.contactPhone || "—"}</td>
+                      <td className="px-4 py-3 text-white/60 text-xs">{[e.city, e.state].filter(Boolean).join(", ") || "—"}</td>
+                      <td className="px-4 py-3 flex items-center gap-1">
+                        <Button size="sm" variant="ghost" className="text-white/50 hover:text-white h-7 px-2" onClick={() => openEdit(e)} data-testid={`button-edit-dir-${e.id}`}><Pencil className="w-3.5 h-3.5" /></Button>
+                        <Button size="sm" variant="ghost" className="text-[#FF6B35]/70 hover:text-[#FF6B35] h-7 px-2 text-xs" onClick={() => onNewJob(e.id)} data-testid={`button-newjob-dir-${e.id}`}><Briefcase className="w-3.5 h-3.5 mr-1" />Job</Button>
+                        <Button size="sm" variant="ghost" className="text-red-400/60 hover:text-red-400 h-7 px-2" onClick={() => setDeleteTarget(e)} data-testid={`button-del-dir-${e.id}`}><Trash2 className="w-3.5 h-3.5" /></Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+      </div>
+
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="bg-slate-900 border border-white/10 text-white max-w-lg">
+          <DialogHeader><DialogTitle>{editTarget ? "Edit Client" : "Add Client"}</DialogTitle></DialogHeader>
+          <div className="space-y-3 py-2">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="col-span-2">
+                <Label className="text-white/70 text-xs mb-1 block">Client Name *</Label>
+                <Input className="bg-slate-800 border-white/10 text-white" value={form.name} onChange={e => f("name", e.target.value)} data-testid="input-dir-name" />
+              </div>
+              <div>
+                <Label className="text-white/70 text-xs mb-1 block">Type</Label>
+                <Select value={form.type} onValueChange={v => f("type", v)}>
+                  <SelectTrigger className="bg-slate-800 border-white/10 text-white h-9" data-testid="select-dir-type"><SelectValue /></SelectTrigger>
+                  <SelectContent className="bg-slate-800 border-white/10 text-white">
+                    {DIR_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-white/70 text-xs mb-1 block">Contact Name</Label>
+                <Input className="bg-slate-800 border-white/10 text-white" value={form.contactName} onChange={e => f("contactName", e.target.value)} data-testid="input-dir-contact-name" />
+              </div>
+              <div>
+                <Label className="text-white/70 text-xs mb-1 block">Contact Email</Label>
+                <Input type="email" className="bg-slate-800 border-white/10 text-white" value={form.contactEmail} onChange={e => f("contactEmail", e.target.value)} data-testid="input-dir-email" />
+              </div>
+              <div>
+                <Label className="text-white/70 text-xs mb-1 block">Contact Phone</Label>
+                <Input className="bg-slate-800 border-white/10 text-white" value={form.contactPhone} onChange={e => f("contactPhone", e.target.value)} data-testid="input-dir-phone" />
+              </div>
+              <div className="col-span-2">
+                <Label className="text-white/70 text-xs mb-1 block">Address</Label>
+                <Input className="bg-slate-800 border-white/10 text-white" value={form.address} onChange={e => f("address", e.target.value)} data-testid="input-dir-address" />
+              </div>
+              <div>
+                <Label className="text-white/70 text-xs mb-1 block">City</Label>
+                <Input className="bg-slate-800 border-white/10 text-white" value={form.city} onChange={e => f("city", e.target.value)} data-testid="input-dir-city" />
+              </div>
+              <div>
+                <Label className="text-white/70 text-xs mb-1 block">State</Label>
+                <Input className="bg-slate-800 border-white/10 text-white" value={form.state} onChange={e => f("state", e.target.value)} data-testid="input-dir-state" />
+              </div>
+              <div className="col-span-2">
+                <Label className="text-white/70 text-xs mb-1 block">Notes</Label>
+                <Textarea className="bg-slate-800 border-white/10 text-white text-sm resize-none" rows={2} value={form.notes} onChange={e => f("notes", e.target.value)} data-testid="input-dir-notes" />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" className="text-white/60" onClick={() => setDialogOpen(false)}>Cancel</Button>
+            <Button className="bg-[#FF6B35] hover:bg-[#e55a26] text-white" disabled={!form.name || saveMutation.isPending} onClick={() => saveMutation.mutate()} data-testid="button-save-dir-client">
+              {saveMutation.isPending && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
+              {editTarget ? "Save Changes" : "Add Client"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={!!deleteTarget} onOpenChange={open => { if (!open) setDeleteTarget(null); }}>
+        <AlertDialogContent className="bg-slate-900 border border-white/10 text-white">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove Client</AlertDialogTitle>
+            <AlertDialogDescription className="text-white/60">Remove <strong>{deleteTarget?.name}</strong> from the directory?</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="text-white/70 border-white/20 bg-transparent hover:bg-white/5">Cancel</AlertDialogCancel>
+            <AlertDialogAction className="bg-red-700 hover:bg-red-800 text-white" onClick={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)} data-testid="button-confirm-del-dir">
+              {deleteMutation.isPending && <Loader2 className="w-4 h-4 animate-spin mr-2" />}Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+// ─── JOB BATCH PANEL ─────────────────────────────────────────────────────────
+
+function JobBatchPanel({ jobId, onBatchSaved }: { jobId: number; onBatchSaved: () => void }) {
+  const { toast } = useToast();
+  const { data: existingBatch, refetch } = useQuery<JobBatchRow | null>({ queryKey: ["/api/jobs", jobId, "batch"] });
+  const [twin, setTwin] = useState("0");
+  const [full, setFull] = useState("0");
+  const [queen, setQueen] = useState("0");
+  const [king, setKing] = useState("0");
+  const [bol, setBol] = useState("");
+  const [manualWeight, setManualWeight] = useState("");
+
+  const autoWeight = (parseInt(twin) || 0) * WEIGHTS.twin + (parseInt(full) || 0) * WEIGHTS.full + (parseInt(queen) || 0) * WEIGHTS.queen + (parseInt(king) || 0) * WEIGHTS.king;
+  const displayWeight = manualWeight ? parseInt(manualWeight) || 0 : autoWeight;
+  const totalPieces = (parseInt(twin) || 0) + (parseInt(full) || 0) + (parseInt(queen) || 0) + (parseInt(king) || 0);
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", `/api/jobs/${jobId}/batch`, {
+        twinCount: parseInt(twin) || 0, fullCount: parseInt(full) || 0,
+        queenCount: parseInt(queen) || 0, kingCount: parseInt(king) || 0,
+        totalWeight: manualWeight ? parseInt(manualWeight) : undefined,
+        bolNumber: bol || undefined,
+      });
+      if (!res.ok) { const e = await res.json(); throw new Error(e.message); }
+      return res.json();
+    },
+    onSuccess: () => { refetch(); onBatchSaved(); toast({ title: "Batch logged", description: "Warehouse intake created automatically." }); },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
+  if (existingBatch) {
+    const tot = existingBatch.twinCount + existingBatch.fullCount + existingBatch.queenCount + existingBatch.kingCount;
+    return (
+      <div className="bg-slate-700/30 rounded-lg p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold text-white/60 uppercase tracking-wider">Batch Logged</span>
+          <span className="text-xs text-green-400 flex items-center gap-1"><CheckCircle className="w-3.5 h-3.5" />Intake created</span>
+        </div>
+        <div className="grid grid-cols-4 gap-3">
+          {[{ label: "Twin", val: existingBatch.twinCount }, { label: "Full", val: existingBatch.fullCount }, { label: "Queen", val: existingBatch.queenCount }, { label: "King", val: existingBatch.kingCount }].map(({ label, val }) => (
+            <div key={label} className="bg-slate-800/60 rounded p-2 text-center">
+              <div className="text-white font-bold text-lg">{val}</div>
+              <div className="text-white/40 text-xs">{label}</div>
+            </div>
+          ))}
+        </div>
+        <div className="flex items-center gap-6 text-sm text-white/60">
+          <span><Weight className="w-3.5 h-3.5 inline mr-1" />{(existingBatch.totalWeight ?? 0).toLocaleString()} lbs</span>
+          <span>{tot.toLocaleString()} pieces</span>
+          {existingBatch.bolNumber && <span>BOL: {existingBatch.bolNumber}</span>}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-slate-700/30 rounded-lg p-4 space-y-3">
+      <span className="text-xs font-semibold text-white/60 uppercase tracking-wider">Log Batch</span>
+      <div className="grid grid-cols-4 gap-2">
+        {[{ label: "Twin", val: twin, set: setTwin }, { label: "Full", val: full, set: setFull }, { label: "Queen", val: queen, set: setQueen }, { label: "King", val: king, set: setKing }].map(({ label, val, set }) => (
+          <div key={label}>
+            <Label className="text-white/50 text-xs mb-1 block">{label}</Label>
+            <Input type="number" min="0" className="bg-slate-800 border-white/10 text-white h-8 text-sm" value={val} onChange={e => set(e.target.value)} data-testid={`input-batch-${label.toLowerCase()}-${jobId}`} />
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <Label className="text-white/50 text-xs mb-1 block">BOL #</Label>
+          <Input className="bg-slate-800 border-white/10 text-white h-8 text-sm" value={bol} onChange={e => setBol(e.target.value)} placeholder="Optional" data-testid={`input-batch-bol-${jobId}`} />
+        </div>
+        <div>
+          <Label className="text-white/50 text-xs mb-1 block">Weight (lbs) <span className="text-white/30">auto: {autoWeight.toLocaleString()}</span></Label>
+          <Input type="number" min="0" className="bg-slate-800 border-white/10 text-white h-8 text-sm" value={manualWeight} onChange={e => setManualWeight(e.target.value)} placeholder={String(autoWeight)} data-testid={`input-batch-weight-${jobId}`} />
+        </div>
+      </div>
+      <div className="flex items-center justify-between">
+        <span className="text-white/40 text-xs">{totalPieces} pieces · {displayWeight.toLocaleString()} lbs</span>
+        <Button size="sm" className="bg-[#FF6B35] hover:bg-[#e55a26] text-white h-8" disabled={totalPieces === 0 || saveMutation.isPending} onClick={() => saveMutation.mutate()} data-testid={`button-save-batch-${jobId}`}>
+          {saveMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> : null}Log Batch
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+// ─── JOB INVOICE MODAL ───────────────────────────────────────────────────────
+
+interface LineItem { key: string; description: string; quantity: string; unitPriceDollars: string; }
+
+function JobInvoiceModal({ jobId, client, batch, open, onClose }: { jobId: number; client: ClientDirEntry | undefined; batch: JobBatchRow | null | undefined; open: boolean; onClose: () => void; }) {
+  const { toast } = useToast();
+  const [invType, setInvType] = useState("recycling");
+  const [billingEmail, setBillingEmail] = useState(client?.contactEmail || "");
+  const [invoiceDate, setInvoiceDate] = useState("");
+  const [depositPaid, setDepositPaid] = useState("");
+  const totalBatchPieces = batch ? (batch.twinCount + batch.fullCount + batch.queenCount + batch.kingCount) : 0;
+  const [lineItems, setLineItems] = useState<LineItem[]>(() => {
+    if (batch && totalBatchPieces > 0) return [{ key: "1", description: "Mattress Recycling", quantity: String(totalBatchPieces), unitPriceDollars: "" }];
+    return [{ key: "1", description: "", quantity: "1", unitPriceDollars: "" }];
+  });
+  const [generating, setGenerating] = useState(false);
+
+  const addRow = () => setLineItems(p => [...p, { key: Date.now().toString(), description: "", quantity: "1", unitPriceDollars: "" }]);
+  const removeRow = (k: string) => setLineItems(p => p.filter(i => i.key !== k));
+  const updateRow = (k: string, field: keyof Omit<LineItem, "key">, val: string) => setLineItems(p => p.map(i => i.key === k ? { ...i, [field]: val } : i));
+  const subtotalCents = lineItems.reduce((s, i) => s + Math.round((Math.max(1, parseFloat(i.quantity) || 1)) * (parseFloat(i.unitPriceDollars) || 0) * 100), 0);
+  const depositCents = Math.round((parseFloat(depositPaid) || 0) * 100);
+
+  async function handleGenerate() {
+    if (!billingEmail) { toast({ title: "Billing email required", variant: "destructive" }); return; }
+    setGenerating(true);
+    try {
+      const res = await apiRequest("POST", "/api/billing/custom-invoice", {
+        billingEmail, invoiceDate: invoiceDate || undefined, depositPaid: depositPaid || undefined,
+        lineItems: lineItems.filter(i => i.description && parseFloat(i.unitPriceDollars) > 0).map(i => ({ description: i.description, quantity: Math.max(1, parseFloat(i.quantity) || 1), unitPriceDollars: i.unitPriceDollars })),
+      });
+      if (!res.ok) { const e = await res.json(); throw new Error(e.message || "Failed"); }
+      const data = await res.json();
+      if (data.vendorInvoiceId) {
+        await apiRequest("POST", `/api/jobs/${jobId}/invoices`, { vendorInvoiceId: data.vendorInvoiceId, type: invType });
+        queryClient.invalidateQueries({ queryKey: ["/api/jobs", jobId, "invoices"] });
+      }
+      queryClient.invalidateQueries({ queryKey: ["/api/billing/vendors/invoices"] });
+      toast({ title: "Invoice generated & sent", description: data.invoiceNumber });
+      if (data.hostedInvoiceUrl) window.open(data.hostedInvoiceUrl, "_blank");
+      onClose();
+    } catch (e: any) {
+      toast({ title: "Error", description: e.message, variant: "destructive" });
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={v => { if (!v) onClose(); }}>
+      <DialogContent className="bg-slate-900 border border-white/10 text-white max-w-2xl">
+        <DialogHeader><DialogTitle>Generate Job Invoice</DialogTitle></DialogHeader>
+        <div className="space-y-4 py-2">
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <Label className="text-white/70 text-xs mb-1 block">Invoice Type</Label>
+              <Select value={invType} onValueChange={setInvType}>
+                <SelectTrigger className="bg-slate-800 border-white/10 text-white h-9" data-testid="select-job-inv-type"><SelectValue /></SelectTrigger>
+                <SelectContent className="bg-slate-800 border-white/10 text-white">
+                  <SelectItem value="recycling">Recycling</SelectItem>
+                  <SelectItem value="labor">Labor</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-white/70 text-xs mb-1 block">Billing Email *</Label>
+              <Input type="email" className="bg-slate-800 border-white/10 text-white h-9" value={billingEmail} onChange={e => setBillingEmail(e.target.value)} data-testid="input-job-inv-email" />
+            </div>
+            <div>
+              <Label className="text-white/70 text-xs mb-1 block">Invoice Date</Label>
+              <Input type="date" className="bg-slate-800 border-white/10 text-white h-9" value={invoiceDate} onChange={e => setInvoiceDate(e.target.value)} data-testid="input-job-inv-date" />
+            </div>
+          </div>
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <Label className="text-white/70 text-xs">Line Items</Label>
+              <Button size="sm" variant="ghost" className="text-[#FF6B35] hover:text-white text-xs h-7 px-2 flex items-center gap-1" onClick={addRow} data-testid="button-job-add-line"><PlusCircle className="w-3.5 h-3.5" />Add Row</Button>
+            </div>
+            <div className="grid grid-cols-12 gap-2 text-white/40 text-xs px-1 mb-1">
+              <span className="col-span-5">Description</span><span className="col-span-2">Qty</span><span className="col-span-2">Unit ($)</span><span className="col-span-2 text-right">Total</span><span className="col-span-1" />
+            </div>
+            {lineItems.map(item => {
+              const qty = Math.max(1, parseFloat(item.quantity) || 1);
+              const unit = parseFloat(item.unitPriceDollars) || 0;
+              return (
+                <div key={item.key} className="grid grid-cols-12 gap-2 items-center mb-1.5" data-testid={`row-job-line-${item.key}`}>
+                  <Input className="col-span-5 bg-slate-800 border-white/10 text-white h-8 text-sm" value={item.description} onChange={e => updateRow(item.key, "description", e.target.value)} placeholder="Description…" />
+                  <Input className="col-span-2 bg-slate-800 border-white/10 text-white h-8 text-sm" type="number" min="1" value={item.quantity} onChange={e => updateRow(item.key, "quantity", e.target.value)} />
+                  <Input className="col-span-2 bg-slate-800 border-white/10 text-white h-8 text-sm" type="number" min="0" step="0.01" value={item.unitPriceDollars} onChange={e => updateRow(item.key, "unitPriceDollars", e.target.value)} placeholder="0.00" />
+                  <span className="col-span-2 text-white/70 text-sm text-right">${(qty * unit).toFixed(2)}</span>
+                  <Button size="sm" variant="ghost" className="col-span-1 text-white/30 hover:text-red-400 h-8 px-1 flex justify-center" onClick={() => removeRow(item.key)} disabled={lineItems.length === 1}><X className="w-3.5 h-3.5" /></Button>
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex items-center justify-between flex-wrap gap-4">
+            <div className="w-40">
+              <Label className="text-white/70 text-xs mb-1 block">Deposit Paid ($)</Label>
+              <Input className="bg-slate-800 border-white/10 text-white h-9" type="number" min="0" step="0.01" value={depositPaid} onChange={e => setDepositPaid(e.target.value)} placeholder="0.00" data-testid="input-job-inv-deposit" />
+            </div>
+            <div className="text-right space-y-1 min-w-[160px]">
+              <div className="flex justify-between gap-6 text-white/60 text-sm"><span>Subtotal</span><span>${(subtotalCents / 100).toFixed(2)}</span></div>
+              {depositCents > 0 && <div className="flex justify-between gap-6 text-white/60 text-sm"><span>Deposit</span><span>−${(depositCents / 100).toFixed(2)}</span></div>}
+              <div className="flex justify-between gap-6 text-white font-bold border-t border-white/10 pt-1"><span>Total Due</span><span>${((subtotalCents - depositCents) / 100).toFixed(2)}</span></div>
+            </div>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" className="text-white/60" onClick={onClose}>Cancel</Button>
+          <Button className="bg-[#FF6B35] hover:bg-[#e55a26] text-white flex items-center gap-2" disabled={generating} onClick={handleGenerate} data-testid="button-generate-job-invoice">
+            {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}Generate & Send
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ─── JOB CARD ────────────────────────────────────────────────────────────────
+
+function JobCard({ job, clients, allVendorInvoices }: { job: JobRow; clients: ClientDirEntry[]; allVendorInvoices: { id: number; invoiceStatus: string; totalAmount: number; hostedInvoiceUrl: string | null; createdAt: string | null; }[] }) {
+  const { toast } = useToast();
+  const [expanded, setExpanded] = useState(false);
+  const [showInvoiceModal, setShowInvoiceModal] = useState(false);
+
+  const client = clients.find(c => c.id === job.clientDirectoryId);
+
+  const { data: batch, refetch: refetchBatch } = useQuery<JobBatchRow | null>({
+    queryKey: ["/api/jobs", job.id, "batch"],
+    enabled: expanded,
+  });
+  const { data: jobInvoices = [], refetch: refetchInvoices } = useQuery<JobInvoiceRow[]>({
+    queryKey: ["/api/jobs", job.id, "invoices"],
+    enabled: expanded,
+  });
+
+  const statusMutation = useMutation({
+    mutationFn: async (status: string) => {
+      const res = await apiRequest("PATCH", `/api/jobs/${job.id}`, { status });
+      if (!res.ok) { const e = await res.json(); throw new Error(e.message); }
+    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/jobs"] }); toast({ title: "Status updated" }); },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
+  const linkedInvoices = jobInvoices.map(ji => ({
+    ...ji,
+    vendor: allVendorInvoices.find(vi => vi.id === ji.vendorInvoiceId),
+  }));
+
+  const batchLogged = !!batch;
+  const hasBatchedUnitLines = linkedInvoices.some(i => i.type === "recycling");
+  const showCertButton = job.status === "Complete" && batchLogged;
+  const showBatchWarning = linkedInvoices.some(i => i.type === "recycling") && !batchLogged;
+
+  return (
+    <div className="bg-slate-800 border border-white/10 rounded-xl overflow-hidden" data-testid={`card-job-${job.id}`}>
+      <div className="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-slate-700/30 transition-colors" onClick={() => setExpanded(p => !p)}>
+        <span className={`text-xs border px-2 py-0.5 rounded font-medium ${statusColor(job.status)}`}>{job.status}</span>
+        <div className="flex-1 min-w-0">
+          <span className="text-white font-medium">{client?.name || "Unknown Client"}</span>
+          <span className="text-white/40 mx-2">—</span>
+          <span className="text-white/80">{job.jobName}</span>
+        </div>
+        <span className="text-white/40 text-xs hidden sm:block">{job.jobDate}</span>
+        {expanded ? <ChevronUp className="w-4 h-4 text-white/40" /> : <ChevronDown className="w-4 h-4 text-white/40" />}
+      </div>
+
+      {expanded && (
+        <div className="border-t border-white/5 p-4 space-y-4">
+          {/* Client info */}
+          {client && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
+              <div className="flex items-center gap-2 text-white/60"><Users className="w-3.5 h-3.5 text-white/30" />{client.contactName || "—"}</div>
+              {client.contactEmail && <div className="flex items-center gap-2 text-white/60"><Mail className="w-3.5 h-3.5 text-white/30" /><a href={`mailto:${client.contactEmail}`} className="underline hover:text-white/80">{client.contactEmail}</a></div>}
+              {client.contactPhone && <div className="flex items-center gap-2 text-white/60"><Phone className="w-3.5 h-3.5 text-white/30" />{client.contactPhone}</div>}
+              {(client.city || client.state) && <div className="flex items-center gap-2 text-white/60"><MapPin className="w-3.5 h-3.5 text-white/30" />{[client.city, client.state].filter(Boolean).join(", ")}</div>}
+            </div>
+          )}
+
+          {/* Status editor */}
+          <div className="flex items-center gap-3">
+            <span className="text-white/50 text-xs">Status:</span>
+            <Select value={job.status} onValueChange={v => statusMutation.mutate(v)}>
+              <SelectTrigger className="bg-slate-700 border-white/10 text-white h-8 w-40 text-sm" data-testid={`select-job-status-${job.id}`}><SelectValue /></SelectTrigger>
+              <SelectContent className="bg-slate-800 border-white/10 text-white">
+                {STATUS_OPTIONS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Batch section */}
+          <div>
+            <p className="text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">Batch</p>
+            <JobBatchPanel jobId={job.id} onBatchSaved={() => { refetchBatch(); queryClient.invalidateQueries({ queryKey: ["/api/jobs", job.id, "batch"] }); }} />
+            {showBatchWarning && <p className="text-amber-400 text-xs mt-1.5">⚠ Invoice has recycling line items but no batch logged yet.</p>}
+          </div>
+
+          {/* Invoices section */}
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-xs font-semibold text-white/50 uppercase tracking-wider">Invoices</p>
+              <Button size="sm" variant="ghost" className="text-[#FF6B35] hover:text-white text-xs h-7 px-2 flex items-center gap-1" onClick={() => setShowInvoiceModal(true)} data-testid={`button-add-job-invoice-${job.id}`}>
+                <PlusCircle className="w-3.5 h-3.5" />Add Invoice
+              </Button>
+            </div>
+            {linkedInvoices.length === 0 ? (
+              <p className="text-white/30 text-xs">No invoices yet.</p>
+            ) : (
+              <div className="space-y-1.5">
+                {linkedInvoices.map(li => (
+                  <div key={li.id} className="flex items-center gap-3 bg-slate-700/30 rounded px-3 py-2 text-sm">
+                    <span className="text-xs bg-slate-600 text-white/60 px-2 py-0.5 rounded capitalize">{li.type}</span>
+                    {li.vendor && <>
+                      <span className={`text-xs border px-1.5 py-0.5 rounded ${li.vendor.invoiceStatus === "paid" ? "border-green-700/40 text-green-300" : "border-amber-700/40 text-amber-300"}`}>{li.vendor.invoiceStatus}</span>
+                      <span className="text-white/60">${(li.vendor.totalAmount / 100).toFixed(2)}</span>
+                      {li.vendor.hostedInvoiceUrl && <a href={li.vendor.hostedInvoiceUrl} target="_blank" rel="noreferrer" className="ml-auto text-white/40 hover:text-white/80" data-testid={`link-job-invoice-${li.id}`}><ExternalLink className="w-3.5 h-3.5" /></a>}
+                    </>}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Certificate button */}
+          {showCertButton && (
+            <div className="pt-1 border-t border-white/5">
+              <Button size="sm" variant="ghost" className="text-[#C6A64F] hover:text-amber-300 flex items-center gap-2 text-sm" onClick={() => window.open(CERT_DRIVE_URL, "_blank")} data-testid={`button-gen-cert-${job.id}`}>
+                <Award className="w-4 h-4" />Generate Certificate
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
+      <JobInvoiceModal
+        jobId={job.id}
+        client={client}
+        batch={batch}
+        open={showInvoiceModal}
+        onClose={() => { setShowInvoiceModal(false); refetchInvoices(); }}
+      />
+    </div>
+  );
+}
+
+// ─── JOBS SECTION ─────────────────────────────────────────────────────────────
+
+function JobsSection({ initialClientId }: { initialClientId?: number }) {
+  const { toast } = useToast();
+  const emptyJob = { clientDirectoryId: initialClientId ? String(initialClientId) : "", jobName: "", jobDate: "", status: "Scheduled" };
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [form, setForm] = useState(emptyJob);
+
+  const { data: jobs = [], isLoading: jobsLoading } = useQuery<JobRow[]>({ queryKey: ["/api/jobs"] });
+  const { data: clients = [] } = useQuery<ClientDirEntry[]>({ queryKey: ["/api/client-directory"] });
+  const { data: allVendorInvoices = [] } = useQuery<{ id: number; invoiceStatus: string; totalAmount: number; hostedInvoiceUrl: string | null; createdAt: string | null; }[]>({ queryKey: ["/api/billing/vendors/invoices"] });
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/jobs", { clientDirectoryId: parseInt(form.clientDirectoryId), jobName: form.jobName, jobDate: form.jobDate, status: form.status });
+      if (!res.ok) { const e = await res.json(); throw new Error(e.message || "Failed"); }
+      return res.json();
+    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/jobs"] }); toast({ title: "Job created" }); setDialogOpen(false); setForm(emptyJob); },
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  });
+
+  const f = (k: keyof typeof emptyJob, v: string) => setForm(p => ({ ...p, [k]: v }));
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <p className="text-white/50 text-sm">Commercial recycling jobs with batch tracking and invoicing.</p>
+        <Button size="sm" onClick={() => { setForm({ ...emptyJob, clientDirectoryId: initialClientId ? String(initialClientId) : "" }); setDialogOpen(true); }} className="bg-[#FF6B35] hover:bg-[#e55a26] text-white flex items-center gap-1.5" data-testid="button-new-job">
+          <PlusCircle className="w-4 h-4" />New Job
+        </Button>
+      </div>
+
+      {jobsLoading ? (
+        <div className="flex items-center justify-center py-10"><Loader2 className="w-6 h-6 text-white animate-spin" /></div>
+      ) : jobs.length === 0 ? (
+        <div className="bg-slate-800 border border-white/10 rounded-xl p-8 text-center"><p className="text-white/40 text-sm" data-testid="text-no-jobs">No jobs yet. Create one from the Client Directory or use the button above.</p></div>
+      ) : (
+        <div className="space-y-2">
+          {jobs.map(job => (
+            <JobCard key={job.id} job={job} clients={clients} allVendorInvoices={allVendorInvoices} />
+          ))}
+        </div>
+      )}
+
+      {/* New Job Dialog */}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="bg-slate-900 border border-white/10 text-white max-w-md">
+          <DialogHeader><DialogTitle>New Job</DialogTitle></DialogHeader>
+          <div className="space-y-3 py-2">
+            <div>
+              <Label className="text-white/70 text-xs mb-1 block">Client *</Label>
+              <Select value={form.clientDirectoryId} onValueChange={v => f("clientDirectoryId", v)}>
+                <SelectTrigger className="bg-slate-800 border-white/10 text-white h-9" data-testid="select-job-client"><SelectValue placeholder="Select client…" /></SelectTrigger>
+                <SelectContent className="bg-slate-800 border-white/10 text-white">
+                  {clients.map(c => <SelectItem key={c.id} value={String(c.id)} data-testid={`option-job-client-${c.id}`}>{c.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-white/70 text-xs mb-1 block">Job Name / Description *</Label>
+              <Input className="bg-slate-800 border-white/10 text-white" value={form.jobName} onChange={e => f("jobName", e.target.value)} placeholder="e.g. NIU Patterson East" data-testid="input-job-name" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-white/70 text-xs mb-1 block">Job Date</Label>
+                <Input type="date" className="bg-slate-800 border-white/10 text-white" value={form.jobDate} onChange={e => f("jobDate", e.target.value)} data-testid="input-job-date" />
+              </div>
+              <div>
+                <Label className="text-white/70 text-xs mb-1 block">Status</Label>
+                <Select value={form.status} onValueChange={v => f("status", v)}>
+                  <SelectTrigger className="bg-slate-800 border-white/10 text-white h-9" data-testid="select-job-new-status"><SelectValue /></SelectTrigger>
+                  <SelectContent className="bg-slate-800 border-white/10 text-white">
+                    {STATUS_OPTIONS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" className="text-white/60" onClick={() => setDialogOpen(false)}>Cancel</Button>
+            <Button className="bg-[#FF6B35] hover:bg-[#e55a26] text-white" disabled={!form.clientDirectoryId || !form.jobName || saveMutation.isPending} onClick={() => saveMutation.mutate()} data-testid="button-save-new-job">
+              {saveMutation.isPending && <Loader2 className="w-4 h-4 animate-spin mr-2" />}Create Job
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+type BillingTab = "agencies" | "vendors" | "clients" | "directory" | "jobs";
 
 interface BillingManagerProps {
   embedded?: boolean;
@@ -1894,6 +2519,7 @@ interface BillingManagerProps {
 
 export default function BillingManager({ embedded = false }: BillingManagerProps) {
   const [activeTab, setActiveTab] = useState<BillingTab>("agencies");
+  const [preselectedClientId, setPreselectedClientId] = useState<number | undefined>();
   const { isLoading: authLoading, isAuthenticated: isAuthed } = useAuth();
 
   if (!embedded) {
@@ -1952,6 +2578,30 @@ export default function BillingManager({ embedded = false }: BillingManagerProps
           <Users className="w-4 h-4" />
           <span>Clients</span>
         </button>
+        <button
+          onClick={() => setActiveTab("directory")}
+          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition-colors rounded-t-md ${
+            activeTab === "directory"
+              ? "bg-slate-900 text-[#FF6B35] border-b-2 border-[#FF6B35]"
+              : "text-white/60 hover:text-white/90"
+          }`}
+          data-testid="tab-directory"
+        >
+          <MapPin className="w-4 h-4" />
+          <span>Client Directory</span>
+        </button>
+        <button
+          onClick={() => setActiveTab("jobs")}
+          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition-colors rounded-t-md ${
+            activeTab === "jobs"
+              ? "bg-slate-900 text-[#FF6B35] border-b-2 border-[#FF6B35]"
+              : "text-white/60 hover:text-white/90"
+          }`}
+          data-testid="tab-jobs"
+        >
+          <Briefcase className="w-4 h-4" />
+          <span>Jobs</span>
+        </button>
       </div>
     </nav>
   );
@@ -1986,6 +2636,24 @@ export default function BillingManager({ embedded = false }: BillingManagerProps
           </div>
           <p className="text-white/50 text-sm mb-4">Manage saved billing contacts used for custom invoice generation.</p>
           <ClientsSection />
+        </div>
+      )}
+      {activeTab === "directory" && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 mb-2">
+            <MapPin className="w-5 h-5 text-[#FF6B35]" />
+            <h2 className="text-xl font-bold text-white">Client Directory</h2>
+          </div>
+          <ClientDirectorySection onNewJob={(clientId) => { setPreselectedClientId(clientId); setActiveTab("jobs"); }} />
+        </div>
+      )}
+      {activeTab === "jobs" && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Briefcase className="w-5 h-5 text-[#FF6B35]" />
+            <h2 className="text-xl font-bold text-white">Jobs</h2>
+          </div>
+          <JobsSection initialClientId={preselectedClientId} />
         </div>
       )}
     </div>

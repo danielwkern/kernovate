@@ -4418,5 +4418,152 @@ export async function registerRoutes(
     }
   });
 
+  // ─── CLIENT DIRECTORY ────────────────────────────────────────────────────────
+
+  app.get("/api/client-directory", isAuthenticated, async (_req, res) => {
+    try { res.json(await storage.getClientDirectory()); }
+    catch (e) { res.status(500).json({ message: "Failed to fetch client directory" }); }
+  });
+
+  app.post("/api/client-directory", isAuthenticated, async (req, res) => {
+    try {
+      const data = z.object({
+        name: z.string().min(1),
+        type: z.string().default("Commercial"),
+        contactName: z.string().optional(),
+        contactEmail: z.string().optional(),
+        contactPhone: z.string().optional(),
+        address: z.string().optional(),
+        city: z.string().optional(),
+        state: z.string().optional().default("IL"),
+        notes: z.string().optional(),
+      }).parse(req.body);
+      res.json(await storage.createClientDirectoryEntry(data));
+    } catch (e: any) { res.status(400).json({ message: e.message || "Invalid data" }); }
+  });
+
+  app.patch("/api/client-directory/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const updated = await storage.updateClientDirectoryEntry(id, req.body);
+      if (!updated) return res.status(404).json({ message: "Not found" });
+      res.json(updated);
+    } catch (e: any) { res.status(400).json({ message: e.message || "Failed" }); }
+  });
+
+  app.delete("/api/client-directory/:id", isAuthenticated, async (req, res) => {
+    try {
+      const deleted = await storage.deleteClientDirectoryEntry(parseInt(req.params.id));
+      if (!deleted) return res.status(404).json({ message: "Not found" });
+      res.json({ success: true });
+    } catch (e: any) { res.status(500).json({ message: "Failed to delete" }); }
+  });
+
+  // ─── JOBS ────────────────────────────────────────────────────────────────────
+
+  app.get("/api/jobs", isAuthenticated, async (_req, res) => {
+    try { res.json(await storage.getJobs()); }
+    catch (e) { res.status(500).json({ message: "Failed to fetch jobs" }); }
+  });
+
+  app.post("/api/jobs", isAuthenticated, async (req, res) => {
+    try {
+      const data = z.object({
+        clientDirectoryId: z.number(),
+        jobName: z.string().min(1),
+        jobDate: z.string(),
+        status: z.string().default("Scheduled"),
+      }).parse(req.body);
+      res.json(await storage.createJob(data));
+    } catch (e: any) { res.status(400).json({ message: e.message || "Invalid data" }); }
+  });
+
+  app.patch("/api/jobs/:id", isAuthenticated, async (req, res) => {
+    try {
+      const updated = await storage.updateJob(parseInt(req.params.id), req.body);
+      if (!updated) return res.status(404).json({ message: "Not found" });
+      res.json(updated);
+    } catch (e: any) { res.status(400).json({ message: "Failed" }); }
+  });
+
+  app.delete("/api/jobs/:id", isAuthenticated, async (req, res) => {
+    try {
+      const deleted = await storage.deleteJob(parseInt(req.params.id));
+      if (!deleted) return res.status(404).json({ message: "Not found" });
+      res.json({ success: true });
+    } catch (e: any) { res.status(500).json({ message: "Failed to delete" }); }
+  });
+
+  // ─── JOB BATCH ───────────────────────────────────────────────────────────────
+
+  app.get("/api/jobs/:id/batch", isAuthenticated, async (req, res) => {
+    try { res.json(await storage.getJobBatch(parseInt(req.params.id))); }
+    catch (e) { res.status(500).json({ message: "Failed" }); }
+  });
+
+  app.post("/api/jobs/:id/batch", isAuthenticated, async (req, res) => {
+    try {
+      const jobId = parseInt(req.params.id);
+      const job = await storage.getJobById(jobId);
+      if (!job) return res.status(404).json({ message: "Job not found" });
+
+      const body = z.object({
+        twinCount: z.number().default(0),
+        fullCount: z.number().default(0),
+        queenCount: z.number().default(0),
+        kingCount: z.number().default(0),
+        totalWeight: z.number().optional(),
+        bolNumber: z.string().optional(),
+      }).parse(req.body);
+
+      const WEIGHTS = { twin: 45, full: 50, queen: 60, king: 85 };
+      const autoWeight = body.twinCount * WEIGHTS.twin + body.fullCount * WEIGHTS.full +
+        body.queenCount * WEIGHTS.queen + body.kingCount * WEIGHTS.king;
+      const finalWeight = body.totalWeight ?? autoWeight;
+
+      const intakeNumber = generateConfirmationNumber("WH");
+      const intake = await storage.createWarehouseIntake({
+        intakeNumber,
+        source: "pickup",
+        customSource: `Job #${jobId}: ${job.jobName}`,
+        mattressTwin: body.twinCount,
+        mattressFull: body.fullCount,
+        mattressQueen: body.queenCount,
+        mattressKing: body.kingCount,
+        boxspringTwin: 0,
+        boxspringFull: 0,
+        boxspringQueen: 0,
+        boxspringKing: 0,
+        appliance: 0,
+        grill: 0,
+        plasticBags: 0,
+        custom: 0,
+        totalWeight: finalWeight,
+        bolNumber: body.bolNumber,
+        loggedBy: "Job Batch",
+        status: "completed",
+      });
+
+      const batch = await storage.createJobBatch({ jobId, ...body, totalWeight: finalWeight, warehouseIntakeId: intake.id });
+      res.json(batch);
+    } catch (e: any) { res.status(400).json({ message: e.message || "Failed" }); }
+  });
+
+  // ─── JOB INVOICES ────────────────────────────────────────────────────────────
+
+  app.get("/api/jobs/:id/invoices", isAuthenticated, async (req, res) => {
+    try { res.json(await storage.getJobInvoices(parseInt(req.params.id))); }
+    catch (e) { res.status(500).json({ message: "Failed" }); }
+  });
+
+  app.post("/api/jobs/:id/invoices", isAuthenticated, async (req, res) => {
+    try {
+      const jobId = parseInt(req.params.id);
+      const body = z.object({ vendorInvoiceId: z.number(), type: z.string().default("recycling") }).parse(req.body);
+      const inv = await storage.createJobInvoice({ jobId, vendorInvoiceId: body.vendorInvoiceId, type: body.type });
+      res.json(inv);
+    } catch (e: any) { res.status(400).json({ message: e.message || "Failed" }); }
+  });
+
   return httpServer;
 }

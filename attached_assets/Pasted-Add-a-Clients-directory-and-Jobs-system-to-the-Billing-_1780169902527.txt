@@ -1,0 +1,55 @@
+Add a Clients directory and Jobs system to the Billing tab. This is purely additive — do not drop, modify, or alter any existing tables, tabs, or functionality. Only add new tables and UI.
+Current Billing tab has: Agency Invoicing, B2B Vendor Invoicing, Clients. Keep all three exactly as-is and add:
+New tab: Clients (directory)
+
+Saved client records with fields: client name, type (dropdown: University / Hospitality / Commercial / Government / Nonprofit), contact name, contact email, contact phone, address, city, state, notes
+Table view listing all clients with a "New Client" button
+Each row has Edit and "New Job" shortcut button
+Migrate existing Super 8, NIU, UIUC, Five Star, WM records into this directory automatically
+
+New tab: Jobs
+
+Each job links to a client from the Clients directory
+Job fields: client (dropdown from Clients), job name/description, job date, status (Scheduled / In Progress / Complete)
+Inside each job, two sections:
+
+Batch section:
+
+Fields: size breakdown (Twin / Full / Queen / King — piece count each), BOL #, weight (auto-calculated from size mix at standard weights OR manually overridden)
+On save: automatically creates a warehouse intake record exactly as if logged manually in the Warehouse tab — do not duplicate any existing warehouse logic, just call the same storage method
+Standard weights for auto-calc: Twin 45lb, Full 50lb, Queen 60lb, King 85lb
+
+Invoices section:
+
+"Add Invoice" button — opens invoice form with line items
+Line items with unit count (e.g. 150 matts @ $10) auto-populate qty from batch if batch exists
+Labor or other line items with no unit count — no batch triggered, just a dollar amount
+Multiple invoices per job supported (e.g. recycling invoice + labor invoice)
+Invoice send/track works exactly like existing invoicing — same Stripe flow, same PDF generation
+
+Job summary view shows:
+
+Client name + contact info
+Batch status (logged / not logged yet) — warn if job has unit line items but no batch
+All invoices and their paid/unpaid status
+"Generate Certificate" button once job is marked Complete and batch is logged — links to the Google Drive cert template in a new tab
+
+Database — add these tables (do not touch existing tables):
+
+clients — id, name, type, contact_name, contact_email, contact_phone, address, city, state, notes, created_at
+jobs — id, client_id (FK → clients), job_name, job_date, status, created_at
+job_batches — id, job_id (FK → jobs), twin_count, full_count, queen_count, king_count, total_weight, bol_number, warehouse_intake_id (FK → existing warehouse intake table), created_at
+job_invoices — id, job_id (FK → jobs), invoice_id (FK → existing invoices table), type (recycling / labor / other), created_at
+
+Seed existing jobs:
+
+Five Star / NIU Patterson East — 300 Twin XL — May 12, 2026 — Complete
+Five Star / UIUC Wassaja Hall — 525 Twin XL — May 27, 2026 — Complete
+Super 8 Mt. Vernon — 100 Queen & King — May 29, 2026 — Complete
+
+Critical guardrails:
+
+Do not drop or alter any existing tables
+Do not modify Agency Invoicing or B2B Vendor Invoicing tabs
+Do not change any existing warehouse intake logic — Jobs batch save calls the same method, doesn't replace it
+All existing data stays intact

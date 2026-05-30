@@ -16,6 +16,10 @@ import {
   pickupItems,
   adminUsers,
   clients,
+  clientDirectory,
+  jobsTable,
+  jobBatches,
+  jobInvoices,
   type InsertContactMessage,
   type ContactMessage,
   type FullPickupRequest,
@@ -44,6 +48,14 @@ import {
   type InsertAdminUser,
   type Client,
   type InsertClient,
+  type ClientDirectory,
+  type InsertClientDirectory,
+  type Job,
+  type InsertJob,
+  type JobBatch,
+  type InsertJobBatch,
+  type JobInvoice,
+  type InsertJobInvoice,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -136,6 +148,29 @@ export interface IStorage {
   createClient(client: InsertClient): Promise<Client>;
   updateClient(id: number, updates: Partial<InsertClient>): Promise<Client | null>;
   deleteClient(id: number): Promise<boolean>;
+
+  // Client directory
+  getClientDirectory(): Promise<ClientDirectory[]>;
+  getClientDirectoryById(id: number): Promise<ClientDirectory | null>;
+  createClientDirectoryEntry(entry: InsertClientDirectory): Promise<ClientDirectory>;
+  updateClientDirectoryEntry(id: number, updates: Partial<InsertClientDirectory>): Promise<ClientDirectory | null>;
+  deleteClientDirectoryEntry(id: number): Promise<boolean>;
+
+  // Jobs
+  getJobs(): Promise<Job[]>;
+  getJobById(id: number): Promise<Job | null>;
+  createJob(job: InsertJob): Promise<Job>;
+  updateJob(id: number, updates: Partial<InsertJob>): Promise<Job | null>;
+  deleteJob(id: number): Promise<boolean>;
+
+  // Job batches
+  getJobBatch(jobId: number): Promise<JobBatch | null>;
+  createJobBatch(batch: InsertJobBatch & { warehouseIntakeId?: number }): Promise<JobBatch>;
+  updateJobBatch(id: number, updates: Partial<InsertJobBatch>): Promise<JobBatch | null>;
+
+  // Job invoices
+  getJobInvoices(jobId: number): Promise<JobInvoice[]>;
+  createJobInvoice(invoice: InsertJobInvoice): Promise<JobInvoice>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -566,6 +601,71 @@ export class DatabaseStorage implements IStorage {
   async deleteClient(id: number): Promise<boolean> {
     const result = await db.delete(clients).where(eq(clients.id, id)).returning();
     return result.length > 0;
+  }
+
+  // Client directory
+  async getClientDirectory(): Promise<ClientDirectory[]> {
+    return await db.select().from(clientDirectory).orderBy(clientDirectory.name);
+  }
+  async getClientDirectoryById(id: number): Promise<ClientDirectory | null> {
+    const [entry] = await db.select().from(clientDirectory).where(eq(clientDirectory.id, id));
+    return entry || null;
+  }
+  async createClientDirectoryEntry(entry: InsertClientDirectory): Promise<ClientDirectory> {
+    const [newEntry] = await db.insert(clientDirectory).values(entry).returning();
+    return newEntry;
+  }
+  async updateClientDirectoryEntry(id: number, updates: Partial<InsertClientDirectory>): Promise<ClientDirectory | null> {
+    const [updated] = await db.update(clientDirectory).set(updates).where(eq(clientDirectory.id, id)).returning();
+    return updated || null;
+  }
+  async deleteClientDirectoryEntry(id: number): Promise<boolean> {
+    const result = await db.delete(clientDirectory).where(eq(clientDirectory.id, id)).returning();
+    return result.length > 0;
+  }
+
+  // Jobs
+  async getJobs(): Promise<Job[]> {
+    return await db.select().from(jobsTable).orderBy(desc(jobsTable.createdAt));
+  }
+  async getJobById(id: number): Promise<Job | null> {
+    const [job] = await db.select().from(jobsTable).where(eq(jobsTable.id, id));
+    return job || null;
+  }
+  async createJob(job: InsertJob): Promise<Job> {
+    const [newJob] = await db.insert(jobsTable).values(job).returning();
+    return newJob;
+  }
+  async updateJob(id: number, updates: Partial<InsertJob>): Promise<Job | null> {
+    const [updated] = await db.update(jobsTable).set(updates).where(eq(jobsTable.id, id)).returning();
+    return updated || null;
+  }
+  async deleteJob(id: number): Promise<boolean> {
+    const result = await db.delete(jobsTable).where(eq(jobsTable.id, id)).returning();
+    return result.length > 0;
+  }
+
+  // Job batches
+  async getJobBatch(jobId: number): Promise<JobBatch | null> {
+    const [batch] = await db.select().from(jobBatches).where(eq(jobBatches.jobId, jobId));
+    return batch || null;
+  }
+  async createJobBatch(batch: InsertJobBatch & { warehouseIntakeId?: number }): Promise<JobBatch> {
+    const [newBatch] = await db.insert(jobBatches).values(batch).returning();
+    return newBatch;
+  }
+  async updateJobBatch(id: number, updates: Partial<InsertJobBatch>): Promise<JobBatch | null> {
+    const [updated] = await db.update(jobBatches).set(updates).where(eq(jobBatches.id, id)).returning();
+    return updated || null;
+  }
+
+  // Job invoices
+  async getJobInvoices(jobId: number): Promise<JobInvoice[]> {
+    return await db.select().from(jobInvoices).where(eq(jobInvoices.jobId, jobId)).orderBy(desc(jobInvoices.createdAt));
+  }
+  async createJobInvoice(invoice: InsertJobInvoice): Promise<JobInvoice> {
+    const [newInvoice] = await db.insert(jobInvoices).values(invoice).returning();
+    return newInvoice;
   }
 }
 

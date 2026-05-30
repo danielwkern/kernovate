@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { warehouseIntakes, vendorInvoices, warehouseSources, recyclingCertificates } from "@shared/schema";
+import { warehouseIntakes, vendorInvoices, warehouseSources, recyclingCertificates, clientDirectory, jobsTable, jobBatches } from "@shared/schema";
 import { eq, sql, and, isNotNull, inArray } from "drizzle-orm";
 import { getUncachableStripeClient } from "./stripeClient";
 
@@ -13,6 +13,7 @@ export async function runDataMigrations(): Promise<void> {
   await syncVendorInvoiceStatuses();
   await seedWarehouseSources();
   await seedRecyclingCertificates();
+  await seedClientDirectory();
 }
 
 async function restoreSleepNumberIntake(): Promise<void> {
@@ -145,6 +146,84 @@ async function seedRecyclingCertificates(): Promise<void> {
     }
   } catch (err) {
     console.error("[dataMigrations] seedRecyclingCertificates error:", err);
+  }
+}
+
+async function seedClientDirectory(): Promise<void> {
+  try {
+    const existing = await db.select().from(clientDirectory);
+    if (existing.length > 0) return;
+
+    const clients = [
+      { name: "Five Star American Services", type: "Commercial", contactName: "Operations Mgr", contactEmail: "ops@fivestaramerican.com", contactPhone: "(800) 555-0101", address: "1250 Industrial Dr", city: "Normal", state: "IL", notes: "Primary mattress haul partner" },
+      { name: "Northern Illinois University", type: "University", contactName: "Facilities Director", contactEmail: "facilities@niu.edu", contactPhone: "(815) 753-0000", address: "1425 W Lincoln Hwy", city: "DeKalb", state: "IL", notes: "Annual residence hall turnover" },
+      { name: "University of Illinois", type: "University", contactName: "Facilities Coordinator", contactEmail: "facilities@illinois.edu", contactPhone: "(217) 333-0000", address: "601 E John St", city: "Champaign", state: "IL", notes: "Residence hall mattress recycling" },
+      { name: "Super 8 Hotel Mt. Vernon", type: "Hospitality", contactName: "General Manager", contactEmail: "gm@super8mtvernon.com", contactPhone: "(618) 555-0200", address: "401 S 44th St", city: "Mt. Vernon", state: "IL", notes: "Hotel mattress replacement" },
+      { name: "Waste Management", type: "Commercial", contactName: "Account Rep", contactEmail: "ar@wm.com", contactPhone: "(800) 867-0000", address: "1001 Fannie Mae Dees Dr", city: "Bloomington", state: "IL", notes: "Logistics partner" },
+    ];
+
+    const inserted = await db.insert(clientDirectory).values(clients).returning();
+    console.log(`[dataMigrations] Seeded ${inserted.length} client directory entries`);
+
+    // Seed jobs after clients exist
+    const clientMap: Record<string, number> = {};
+    for (const c of inserted) clientMap[c.name] = c.id;
+
+    const fiveStarId = clientMap["Five Star American Services"];
+    const niuId = clientMap["Northern Illinois University"];
+    const uiucId = clientMap["University of Illinois"];
+    const super8Id = clientMap["Super 8 Hotel Mt. Vernon"];
+
+    if (!fiveStarId || !niuId || !uiucId || !super8Id) return;
+
+    const TWIN_WT = 45, QUEEN_WT = 60, KING_WT = 85;
+
+    const jobSeeds = [
+      { clientDirectoryId: fiveStarId, jobName: "NIU Patterson East Residence Hall", jobDate: "2026-05-12", status: "Complete", twin: 300, queen: 0, king: 0, weight: 300 * TWIN_WT },
+      { clientDirectoryId: fiveStarId, jobName: "UIUC Wassaja Hall", jobDate: "2026-05-27", status: "Complete", twin: 525, queen: 0, king: 0, weight: 525 * TWIN_WT },
+      { clientDirectoryId: super8Id, jobName: "Super 8 Mt. Vernon – Room Refresh", jobDate: "2026-05-29", status: "Complete", twin: 0, queen: 50, king: 50, weight: 17260 },
+    ];
+
+    for (const js of jobSeeds) {
+      const [job] = await db.insert(jobsTable).values({ clientDirectoryId: js.clientDirectoryId, jobName: js.jobName, jobDate: js.jobDate, status: js.status }).returning();
+      if (!job) continue;
+
+      const intakeNumber = `WH-JOB-${String(job.id).padStart(4, "0")}`;
+      const [intake] = await db.insert(warehouseIntakes).values({
+        intakeNumber,
+        source: "pickup",
+        customSource: `Job: ${js.jobName}`,
+        mattressTwin: js.twin,
+        mattressFull: 0,
+        mattressQueen: js.queen,
+        mattressKing: js.king,
+        boxspringTwin: 0,
+        boxspringFull: 0,
+        boxspringQueen: 0,
+        boxspringKing: 0,
+        appliance: 0,
+        grill: 0,
+        plasticBags: 0,
+        custom: 0,
+        totalWeight: js.weight,
+        loggedBy: "Migration",
+        status: "completed",
+      }).returning();
+
+      await db.insert(jobBatches).values({
+        jobId: job.id,
+        twinCount: js.twin,
+        fullCount: 0,
+        queenCount: js.queen,
+        kingCount: js.king,
+        totalWeight: js.weight,
+        warehouseIntakeId: intake?.id,
+      });
+    }
+
+    console.log(`[dataMigrations] Seeded ${jobSeeds.length} jobs with batches`);
+  } catch (err) {
+    console.error("[dataMigrations] seedClientDirectory error:", err);
   }
 }
 
