@@ -22,7 +22,7 @@ const programs = [
     href: "/beds",
     cta: "Submit Referral",
     status: "ACTIVE INTAKE",
-    statusColor: "#DC2626",
+    statusColor: "#C4818C",
     body: "Recovered mattresses are inspected, sanitized, and deployed to households in crisis through a referral network of Continuum of Care agencies and shelters.",
     metric: { val: "48hr", label: "Avg. Delivery Window" },
   },
@@ -183,7 +183,7 @@ export default function Home() {
                 {/* status rows — green is ONLY for status signals */}
                 {[
                   { module: "SPRINGS", status: "OPERATIONAL", color: "#6FA34D" },
-                  { module: "BEDS", status: "ACTIVE INTAKE", color: "#DC2626" },
+                  { module: "BEDS", status: "ACTIVE INTAKE", color: "#C4818C" },
                   { module: "WORKS", status: "ENROLLING", color: "#4A8BC9" },
                 ].map((row) => (
                   <div key={row.module} className="flex items-center justify-between px-5 py-4 border-b border-white/06 last:border-b-0">
