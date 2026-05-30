@@ -4,9 +4,9 @@ import { Menu, X, Heart, ChevronDown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const programs = [
-  { href: "/recycling", label: "SPRINGS", sub: "MATTRESS RECYCLING",           activeColor: "#6FA34D", activeBg: "rgba(111,163,77,0.15)" },
+  { href: "/recycling", label: "SPRINGS", sub: "MATTRESS RECYCLING",           activeColor: "#5a9e52", activeBg: "rgba(90,158,82,0.15)" },
   { href: "/beds",      label: "BEDS",    sub: "EMERGENCY DELIVERY SERVICE",   activeColor: "#C9879A", activeBg: "rgba(201,135,154,0.15)" },
-  { href: "/works",     label: "WORKS",   sub: "RE-ENTRY EMPLOYMENT",          activeColor: "#4A8BC9", activeBg: "rgba(74,139,201,0.15)" },
+  { href: "/works",     label: "WORKS",   sub: "RE-ENTRY EMPLOYMENT",          activeColor: "#4d8fc4", activeBg: "rgba(77,143,196,0.15)" },
 ];
 
 const moreLinks = [
@@ -36,7 +36,10 @@ export function Navigation() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const navBg = location === "/beds" ? "#1a1620" : undefined;
+  const navBg = location === "/recycling" ? "#121912"
+              : location === "/beds"      ? "#1a1620"
+              : location === "/works"     ? "#101520"
+              : undefined;
 
   return (
     <nav
