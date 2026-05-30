@@ -37,7 +37,7 @@
    *  you've built free brand equity. Never swap them.
    * ─────────────────────────────────────────────────────────────────────── */
   --springs-green:   #6FA34D;   /* SPRINGS — mattress recovery */
-  --beds-heart-red:  #DC2626;   /* BEDS — heart red (v1.2) */
+  --beds-dusty-rose: #C4818C;   /* BEDS — dusty rose */
   --works-blue:      #4A8BC9;   /* WORKS — workforce re-entry */
 
   /* ── ACCENT SYSTEM ──────────────────────────────────────────────────────
@@ -68,7 +68,7 @@
    * ─────────────────────────────────────────────────────────────────────── */
   --status-operational: var(--springs-green);   /* live, running */
   --status-enrolling:   var(--works-blue);      /* WORKS accepting candidates */
-  --status-beds:        var(--beds-heart-red);  /* BEDS active intake */
+  --status-beds:        var(--beds-dusty-rose);  /* BEDS active intake */
   --status-works:       var(--works-blue);      /* WORKS program state */
   --status-pending:     var(--earth-tan);       /* awaiting decision */
   --status-blocked:     #7A2A20;               /* action required — deep burgundy (v1.2) */
@@ -561,7 +561,7 @@
 
   /* Program-tagged card — add colored top border via data-program */
   .card-program[data-program="springs"] { border-top: 2px solid var(--springs-green); }
-  .card-program[data-program="beds"]    { border-top: 2px solid var(--beds-heart-red); }
+  .card-program[data-program="beds"]    { border-top: 2px solid var(--beds-dusty-rose); }
   .card-program[data-program="works"]   { border-top: 2px solid var(--works-blue); }
 
   /* Backward-compat aliases */
