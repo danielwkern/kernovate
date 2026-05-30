@@ -57,7 +57,7 @@ export default {
          *  Supports opacity modifiers: bg-springs/85, text-beds/60, etc.
          * ────────────────────────────────────────────────────────────────── */
         springs:       { DEFAULT: "#6FA34D" },   /* SPRINGS — mattress recovery */
-        beds:          { DEFAULT: "#C4818C" },   /* BEDS — dusty rose */
+        beds:          { DEFAULT: "#C9879A" },   /* BEDS — dusty rose */
         works:         { DEFAULT: "#4A8BC9" },   /* WORKS — workforce re-entry */
         tan:           { DEFAULT: "#C9A276" },   /* Earth tan — story/human moments */
         "gold-pale":   { DEFAULT: "#F5E6C4" },   /* Pale gold — display headlines */

@@ -4,9 +4,9 @@ import { Menu, X, Heart, ChevronDown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const programs = [
-  { href: "/recycling", label: "SPRINGS", sub: "MATTRESS RECYCLING" },
-  { href: "/beds",      label: "BEDS",    sub: "EMERGENCY DELIVERY SERVICE" },
-  { href: "/works",     label: "WORKS",   sub: "RE-ENTRY EMPLOYMENT" },
+  { href: "/recycling", label: "SPRINGS", sub: "MATTRESS RECYCLING",           activeColor: "#6FA34D", activeBg: "rgba(111,163,77,0.15)" },
+  { href: "/beds",      label: "BEDS",    sub: "EMERGENCY DELIVERY SERVICE",   activeColor: "#C9879A", activeBg: "rgba(201,135,154,0.15)" },
+  { href: "/works",     label: "WORKS",   sub: "RE-ENTRY EMPLOYMENT",          activeColor: "#4A8BC9", activeBg: "rgba(74,139,201,0.15)" },
 ];
 
 const moreLinks = [
@@ -36,8 +36,13 @@ export function Navigation() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  const navBg = location === "/beds" ? "#1a1620" : undefined;
+
   return (
-    <nav className="sticky top-0 z-50 w-full bg-surface-card border-b border-white/10">
+    <nav
+      className="sticky top-0 z-50 w-full bg-surface-card border-b border-white/10"
+      style={navBg ? { backgroundColor: navBg } : undefined}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-auto md:h-20 py-3 md:py-0 items-center">
 
@@ -55,27 +60,35 @@ export function Navigation() {
           <div className="hidden lg:flex items-center gap-1">
 
             {/* Three program tiles — the spine */}
-            {programs.map((p) => (
-              <Link key={p.href} href={p.href}>
-                <div
-                  data-testid={`nav-${p.label.toLowerCase()}`}
-                  className={`
-                    relative flex flex-col items-center px-4 py-2 border transition-all duration-200 cursor-pointer
-                    ${isActive(p.href)
-                      ? 'border-springs bg-springs/15 text-white'
-                      : 'border-white/12 hover:border-white/30 hover:bg-white/04 text-white/60 hover:text-white'}
-                  `}
-                >
-                  <span className="text-[13px] font-black tracking-[0.18em] leading-tight">{p.label}</span>
-                  <span className={`text-[9px] font-bold tracking-[0.12em] leading-tight ${isActive(p.href) ? 'text-white/60' : 'text-white/30'}`}>
-                    {p.sub}
-                  </span>
-                  {isActive(p.href) && (
-                    <motion.div layoutId="nav-indicator" className="absolute -bottom-px left-0 right-0 h-0.5 bg-white/40" />
-                  )}
-                </div>
-              </Link>
-            ))}
+            {programs.map((p) => {
+              const active = isActive(p.href);
+              return (
+                <Link key={p.href} href={p.href}>
+                  <div
+                    data-testid={`nav-${p.label.toLowerCase()}`}
+                    className="relative flex flex-col items-center px-4 py-2 border transition-all duration-200 cursor-pointer"
+                    style={active
+                      ? { borderColor: p.activeColor, backgroundColor: p.activeBg, color: "white" }
+                      : { borderColor: "rgba(255,255,255,0.12)", color: "rgba(255,255,255,0.60)" }
+                    }
+                    onMouseEnter={e => { if (!active) { (e.currentTarget as HTMLElement).style.borderColor = "rgba(255,255,255,0.30)"; (e.currentTarget as HTMLElement).style.backgroundColor = "rgba(255,255,255,0.04)"; (e.currentTarget as HTMLElement).style.color = "white"; }}}
+                    onMouseLeave={e => { if (!active) { (e.currentTarget as HTMLElement).style.borderColor = "rgba(255,255,255,0.12)"; (e.currentTarget as HTMLElement).style.backgroundColor = ""; (e.currentTarget as HTMLElement).style.color = "rgba(255,255,255,0.60)"; }}}
+                  >
+                    <span className="text-[13px] font-black tracking-[0.18em] leading-tight">{p.label}</span>
+                    <span className="text-[9px] font-bold tracking-[0.12em] leading-tight" style={{ color: active ? "rgba(255,255,255,0.60)" : "rgba(255,255,255,0.30)" }}>
+                      {p.sub}
+                    </span>
+                    {active && (
+                      <motion.div
+                        layoutId="nav-indicator"
+                        className="absolute -bottom-px left-0 right-0"
+                        style={{ height: "1.5px", backgroundColor: p.activeColor }}
+                      />
+                    )}
+                  </div>
+                </Link>
+              );
+            })}
 
             {/* More dropdown */}
             <div className="relative" ref={moreRef}>
