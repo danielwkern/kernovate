@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { warehouseIntakes, vendorInvoices, warehouseSources } from "@shared/schema";
+import { warehouseIntakes, vendorInvoices, warehouseSources, recyclingCertificates } from "@shared/schema";
 import { eq, sql, and, isNotNull, inArray } from "drizzle-orm";
 import { getUncachableStripeClient } from "./stripeClient";
 
@@ -12,6 +12,7 @@ export async function runDataMigrations(): Promise<void> {
   await restoreSleepNumberIntake();
   await syncVendorInvoiceStatuses();
   await seedWarehouseSources();
+  await seedRecyclingCertificates();
 }
 
 async function restoreSleepNumberIntake(): Promise<void> {
@@ -123,6 +124,27 @@ async function seedWarehouseSources(): Promise<void> {
     }
   } catch (err) {
     console.error("[dataMigrations] seedWarehouseSources error:", err);
+  }
+}
+
+async function seedRecyclingCertificates(): Promise<void> {
+  try {
+    const existing = await db.select({ certNumber: recyclingCertificates.certNumber }).from(recyclingCertificates);
+    const existingNums = new Set(existing.map(c => c.certNumber));
+
+    const seeds = [
+      { certNumber: "101", clientName: "Northern Illinois University", clientType: "University",   clientLocation: "DeKalb, IL",     mattressesRecycled: 300, poundsDiverted: 13500, issueDate: "2026-05-14", pdfUrl: null },
+      { certNumber: "102", clientName: "University of Illinois",       clientType: "University",   clientLocation: "Champaign, IL",  mattressesRecycled: 525, poundsDiverted: 23625, issueDate: "2026-05-29", pdfUrl: null },
+      { certNumber: "103", clientName: "Super 8 Hotel",                clientType: "Hospitality",  clientLocation: "Mt. Vernon, IL", mattressesRecycled: 100, poundsDiverted: 17260, issueDate: "2026-05-29", pdfUrl: null },
+    ];
+
+    const toInsert = seeds.filter(s => !existingNums.has(s.certNumber));
+    if (toInsert.length > 0) {
+      await db.insert(recyclingCertificates).values(toInsert);
+      console.log(`[dataMigrations] Seeded ${toInsert.length} recycling certificate(s)`);
+    }
+  } catch (err) {
+    console.error("[dataMigrations] seedRecyclingCertificates error:", err);
   }
 }
 

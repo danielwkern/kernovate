@@ -11,6 +11,7 @@ import {
   vendorInvoices,
   warehouseSources,
   newsItems,
+  recyclingCertificates,
   pickups,
   pickupItems,
   adminUsers,
@@ -34,6 +35,8 @@ import {
   type InsertWarehouseSource,
   type NewsItem,
   type InsertNewsItem,
+  type RecyclingCertificate,
+  type InsertRecyclingCertificate,
   type Pickup,
   type PickupItem,
   type CreatePickupWithItems,
@@ -114,6 +117,11 @@ export interface IStorage {
   createNewsItem(item: InsertNewsItem): Promise<NewsItem>;
   updateNewsItem(id: number, updates: Partial<InsertNewsItem>): Promise<NewsItem | null>;
   deleteNewsItem(id: number): Promise<boolean>;
+
+  // Recycling certificates
+  getCertificates(): Promise<RecyclingCertificate[]>;
+  createCertificate(data: InsertRecyclingCertificate): Promise<RecyclingCertificate>;
+  updateCertificatePdf(id: number, pdfUrl: string): Promise<RecyclingCertificate | null>;
 
   // Manual pickup intake
   createPickupWithItems(data: CreatePickupWithItems): Promise<Pickup & { items: PickupItem[] }>;
@@ -444,6 +452,25 @@ export class DatabaseStorage implements IStorage {
   async deleteNewsItem(id: number): Promise<boolean> {
     const result = await db.delete(newsItems).where(eq(newsItems.id, id)).returning();
     return result.length > 0;
+  }
+
+  // Recycling certificates
+  async getCertificates(): Promise<RecyclingCertificate[]> {
+    return await db.select().from(recyclingCertificates).orderBy(recyclingCertificates.issueDate);
+  }
+
+  async createCertificate(data: InsertRecyclingCertificate): Promise<RecyclingCertificate> {
+    const [cert] = await db.insert(recyclingCertificates).values(data).returning();
+    return cert;
+  }
+
+  async updateCertificatePdf(id: number, pdfUrl: string): Promise<RecyclingCertificate | null> {
+    const [updated] = await db
+      .update(recyclingCertificates)
+      .set({ pdfUrl })
+      .where(eq(recyclingCertificates.id, id))
+      .returning();
+    return updated || null;
   }
 
   // Manual pickup intake

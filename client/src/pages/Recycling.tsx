@@ -1,8 +1,10 @@
 import { MattressLayersExplorer } from "@/components/MattressLayersExplorer";
 import { ImpactTicker } from "@/components/ImpactTicker";
-import { CheckCircle2, Truck, Users, Building2, Warehouse, ArrowRight, AlertTriangle, Recycle, Package, Layers, FlaskConical, BedDouble } from "lucide-react";
+import { CheckCircle2, Truck, Users, Building2, Warehouse, ArrowRight, AlertTriangle, Recycle, Package, Layers, FlaskConical, BedDouble, Award, FileText } from "lucide-react";
 import { motion } from "framer-motion";
 import { Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import type { RecyclingCertificate } from "@shared/schema";
 
 const GREEN       = "#5a9e52";
 const FOREST      = "#161d16";
@@ -37,6 +39,111 @@ const participants = [
   { icon: Building2, title: "Property Managers",                body: "We offer bulk pickup services for apartment complexes and multi-unit properties. Coordinate unit turnover cleanouts with our commercial team." },
   { icon: Warehouse, title: "Hotels, Retailers & Organizations", body: "Large-volume commercial accounts receive documentation for compliance reporting. We integrate with your operations to minimize disruption." },
 ];
+
+function CertifiedPartners() {
+  const { data: allCerts = [] } = useQuery<RecyclingCertificate[]>({
+    queryKey: ["/api/certificates"],
+  });
+
+  const certs = allCerts.filter(c => c.pdfUrl);
+
+  if (certs.length === 0) return null;
+
+  const totalMattresses = certs.reduce((s, c) => s + c.mattressesRecycled, 0);
+  const totalLbs        = certs.reduce((s, c) => s + c.poundsDiverted, 0);
+
+  return (
+    <section className="py-16 md:py-24 border-y" style={{ backgroundColor: FOREST_DARK, borderColor: "rgba(90,158,82,0.08)" }}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6 mb-12">
+          <div>
+            <p className="text-[13px] font-mono tracking-widest uppercase mb-3" style={{ color: MUTED }}>
+              Verified Diversion · Recycling Certificates
+            </p>
+            <h2 className="text-3xl font-black uppercase tracking-tight" style={{ color: HEADING }}>
+              Certified Partners
+            </h2>
+          </div>
+          <div className="flex gap-8">
+            {[
+              { val: certs.length.toString(),            label: "Clients Certified" },
+              { val: totalMattresses.toLocaleString(),   label: "Mattresses Diverted" },
+              { val: `${(totalLbs / 1000).toFixed(1)}k`, label: "Lbs Recovered" },
+            ].map(stat => (
+              <div key={stat.label} className="text-right">
+                <p className="text-3xl font-black font-mono leading-none" style={{ color: GREEN }}>{stat.val}</p>
+                <p className="text-xs font-mono uppercase tracking-widest mt-1" style={{ color: MUTED }}>{stat.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px" style={{ backgroundColor: STAT_BORDER }}>
+          {certs.map((cert, i) => (
+            <motion.div
+              key={cert.id}
+              initial={{ opacity: 0, y: 10 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.06 }}
+              className="p-7 flex flex-col gap-5"
+              style={{ background: STAT_BG, border: `1px solid ${STAT_BORDER}` }}
+              data-testid={`card-cert-${cert.id}`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-base font-bold mb-1" style={{ color: HEADING }}>{cert.clientName}</h3>
+                  <p className="text-sm font-mono" style={{ color: MUTED }}>
+                    {cert.clientType} · {cert.clientLocation}
+                  </p>
+                </div>
+                <Award className="w-4 h-4 flex-shrink-0 mt-1" style={{ color: GREEN }} />
+              </div>
+
+              <div className="h-px" style={{ backgroundColor: "rgba(90,158,82,0.10)" }} />
+
+              <div className="flex gap-6 text-sm">
+                <div>
+                  <p className="text-xl font-black font-mono" style={{ color: GREEN }}>
+                    {cert.mattressesRecycled.toLocaleString()}
+                  </p>
+                  <p className="text-xs font-mono uppercase tracking-wide" style={{ color: MUTED }}>Mattresses</p>
+                </div>
+                <div>
+                  <p className="text-xl font-black font-mono" style={{ color: GREEN }}>
+                    {cert.poundsDiverted.toLocaleString()}
+                  </p>
+                  <p className="text-xs font-mono uppercase tracking-wide" style={{ color: MUTED }}>Lbs Diverted</p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-mono px-2 py-1" style={{ background: "rgba(90,158,82,0.08)", border: "1px solid rgba(90,158,82,0.18)", color: GREEN }}>
+                  Cert #{cert.certNumber} · {cert.issueDate}
+                </span>
+                {cert.pdfUrl && (
+                  <a
+                    href={cert.pdfUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold hover:opacity-70 transition-opacity"
+                    style={{ color: GREEN }}
+                    data-testid={`link-cert-view-${cert.id}`}
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    View Certificate
+                  </a>
+                )}
+              </div>
+            </motion.div>
+          ))}
+        </div>
+
+      </div>
+    </section>
+  );
+}
 
 export default function Recycling() {
   return (
@@ -386,6 +493,9 @@ export default function Recycling() {
 
         </div>
       </div>
+
+      {/* ── CERTIFIED PARTNERS ────────────────────────────────────────────── */}
+      <CertifiedPartners />
 
       {/* ── MATERIAL BREAKDOWN ────────────────────────────────────────────── */}
       <div className="py-16 md:py-24" style={{ borderTop: "1px solid rgba(90,158,82,0.08)" }}>

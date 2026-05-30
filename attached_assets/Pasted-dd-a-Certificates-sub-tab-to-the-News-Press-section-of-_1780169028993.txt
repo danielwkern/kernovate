@@ -1,0 +1,36 @@
+dd a "Certificates" sub-tab to the News & Press section of the admin dashboard (News tab). Here's the exact spec:
+Sub-tab navigation:
+
+Add two tabs inside the News & Press section: "Articles" (existing content) and "Certificates" (new)
+Default active tab stays "Articles" so nothing breaks
+
+Certificates tab UI:
+
+Header row with title "Recycling Certificates" and a "New Certificate" button on the right
+The "New Certificate" button opens https://drive.google.com/drive/folders/1B9i1F5tVNqB7xWC_lqyuNINb0GdvZ5FY in a new tab (I'll replace this URL — just use a placeholder for now)
+Below the header, a table with columns: Cert # · Client · Type · Location · Mattresses · Lbs Diverted · Date · PDF · Actions
+Each row has an "Upload PDF" button that triggers a file input and saves the PDF to the record
+Once a PDF is uploaded, replace the button with a green "View PDF" link
+"Upload PDF" should store the file and save the URL back to the cert record in the database
+
+Database — add a recycling_certificates table:
+
+id, cert_number (text), client_name (text), client_type (text), client_location (text), mattresses_recycled (integer), pounds_diverted (integer), issue_date (date), pdf_url (text nullable), created_at (timestamp)
+
+New Certificate form (modal or inline):
+
+Fields: Cert #, Client Name, Client Type (dropdown: University / Hospitality / Commercial / Government / Nonprofit), Location, Mattresses Recycled, Pounds Diverted, Issue Date
+Save button — creates the record instantly, appears in the table
+
+Seed these three existing certs on migration:
+
+101 · Northern Illinois University · University · DeKalb, IL · 300 · 13,500 · May 14, 2026
+102 · University of Illinois · University · Champaign, IL · 525 · 23,625 · May 29, 2026
+103 · Super 8 Hotel · Hospitality · Mt. Vernon, IL · 100 · 17,260 · May 29, 2026
+
+Public SPRINGS page — add a "Certified Partners" section that:
+
+Pulls all recycling_certificates records where pdf_url is not null
+Shows running totals: total mattresses, total lbs, total clients
+Cards: client name, type + location, mattresses, lbs, cert # + date badge linking to the PDF
+Uses SPRINGS green color scheme (#5a9e52)

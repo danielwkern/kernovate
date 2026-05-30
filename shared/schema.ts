@@ -345,6 +345,30 @@ export type NewsItem = typeof newsItems.$inferSelect;
 export type InsertNewsItem = z.infer<typeof insertNewsItemSchema>;
 
 // ==========================================
+// RECYCLING CERTIFICATES TABLE
+// ==========================================
+export const recyclingCertificates = pgTable("recycling_certificates", {
+  id: serial("id").primaryKey(),
+  certNumber: text("cert_number").notNull(),
+  clientName: text("client_name").notNull(),
+  clientType: text("client_type").notNull(), // University | Hospitality | Commercial | Government | Nonprofit
+  clientLocation: text("client_location").notNull(),
+  mattressesRecycled: integer("mattresses_recycled").notNull(),
+  poundsDiverted: integer("pounds_diverted").notNull(),
+  issueDate: text("issue_date").notNull(), // YYYY-MM-DD
+  pdfUrl: text("pdf_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertRecyclingCertificateSchema = createInsertSchema(recyclingCertificates).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type RecyclingCertificate = typeof recyclingCertificates.$inferSelect;
+export type InsertRecyclingCertificate = z.infer<typeof insertRecyclingCertificateSchema>;
+
+// ==========================================
 // BLOCKED SLOTS TABLE
 // ==========================================
 export const blockedSlots = pgTable("blocked_slots", {

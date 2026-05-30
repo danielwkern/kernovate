@@ -49,6 +49,8 @@ import {
   Newspaper,
   Pencil,
   ExternalLink,
+  Award,
+  Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -60,7 +62,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import type { PickupRequest, AgencyReferral, InventoryItem, BlockedSlot, WarehouseIntake, NewsItem, Pickup, PickupItem } from "@shared/schema";
+import type { PickupRequest, AgencyReferral, InventoryItem, BlockedSlot, WarehouseIntake, NewsItem, Pickup, PickupItem, RecyclingCertificate } from "@shared/schema";
 import WarehouseIntakeTab from "@/components/WarehouseIntakeTab";
 
 import PickupIntakeModal from "@/components/PickupIntakeModal";
@@ -2267,6 +2269,267 @@ function ManageSourcesSection() {
 // NEWS TAB
 // ==========================================
 
+// ─────────────────────────────────────────────────────────────────────────────
+// CERTIFICATES TAB
+// ─────────────────────────────────────────────────────────────────────────────
+
+const CERT_DRIVE_URL = "https://drive.google.com/drive/folders/1B9i1F5tVNqB7xWC_lqyuNINb0GdvZ5FY";
+const CERT_CLIENT_TYPES = ["University", "Hospitality", "Commercial", "Government", "Nonprofit"];
+const EMPTY_CERT_FORM = {
+  certNumber: "",
+  clientName: "",
+  clientType: "University",
+  clientLocation: "",
+  mattressesRecycled: "",
+  poundsDiverted: "",
+  issueDate: "",
+};
+
+function CertificatesTab() {
+  const { toast } = useToast();
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ ...EMPTY_CERT_FORM });
+  const [uploadingId, setUploadingId] = useState<number | null>(null);
+  const fileInputRefs = useCallback(() => new Map<number, HTMLInputElement>(), []);
+  const inputRefs = fileInputRefs();
+
+  const { data: certs = [], isLoading } = useQuery<RecyclingCertificate[]>({
+    queryKey: ["/api/certificates"],
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (data: typeof EMPTY_CERT_FORM) =>
+      apiRequest("POST", "/api/certificates", {
+        ...data,
+        mattressesRecycled: Number(data.mattressesRecycled),
+        poundsDiverted: Number(data.poundsDiverted),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/certificates"] });
+      toast({ title: "Certificate created" });
+      setShowForm(false);
+      setForm({ ...EMPTY_CERT_FORM });
+    },
+    onError: () => toast({ title: "Failed to create certificate", variant: "destructive" }),
+  });
+
+  async function handleUpload(id: number, file: File) {
+    setUploadingId(id);
+    try {
+      const formData = new FormData();
+      formData.append("pdf", file);
+      const res = await fetch(`/api/certificates/${id}/pdf`, {
+        method: "PATCH",
+        body: formData,
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Upload failed");
+      queryClient.invalidateQueries({ queryKey: ["/api/certificates"] });
+      toast({ title: "PDF uploaded" });
+    } catch {
+      toast({ title: "Upload failed", variant: "destructive" });
+    } finally {
+      setUploadingId(null);
+    }
+  }
+
+  function triggerUpload(id: number) {
+    const el = inputRefs.get(id);
+    if (el) el.click();
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    createMutation.mutate(form);
+  }
+
+  const totalMattresses = certs.reduce((s, c) => s + c.mattressesRecycled, 0);
+  const totalLbs = certs.reduce((s, c) => s + c.poundsDiverted, 0);
+
+  return (
+    <div className="space-y-5">
+      {/* header */}
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div>
+          <h3 className="text-base font-semibold text-white">Recycling Certificates</h3>
+          <p className="text-xs text-white/40 mt-0.5">
+            {certs.length} clients · {totalMattresses.toLocaleString()} mattresses · {totalLbs.toLocaleString()} lbs diverted
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            onClick={() => { window.open(CERT_DRIVE_URL, "_blank"); setShowForm(true); }}
+            className="bg-[#5a9e52] hover:bg-[#5a9e52]/90 text-white text-sm"
+            data-testid="button-new-certificate"
+          >
+            <Award className="w-4 h-4 mr-2" />
+            New Certificate
+          </Button>
+        </div>
+      </div>
+
+      {/* inline form */}
+      {showForm && (
+        <Card className="bg-slate-800 border-white/10 p-5">
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-white font-semibold">Add Certificate Record</p>
+            <Button variant="ghost" size="icon" className="text-white/50" onClick={() => { setShowForm(false); setForm({ ...EMPTY_CERT_FORM }); }}>
+              <X className="w-4 h-4" />
+            </Button>
+          </div>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-white/60 text-xs">Cert #</Label>
+                <Input value={form.certNumber} onChange={e => setForm({ ...form, certNumber: e.target.value })} required placeholder="e.g. 104" className="bg-slate-700 border-white/10 text-white placeholder:text-white/30 text-sm" data-testid="input-cert-number" />
+              </div>
+              <div className="space-y-1.5 col-span-2">
+                <Label className="text-white/60 text-xs">Client Name</Label>
+                <Input value={form.clientName} onChange={e => setForm({ ...form, clientName: e.target.value })} required placeholder="Organization name" className="bg-slate-700 border-white/10 text-white placeholder:text-white/30 text-sm" data-testid="input-cert-client-name" />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-white/60 text-xs">Client Type</Label>
+                <Select value={form.clientType} onValueChange={v => setForm({ ...form, clientType: v })}>
+                  <SelectTrigger className="bg-slate-700 border-white/10 text-white text-sm" data-testid="select-cert-type">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CERT_CLIENT_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5 col-span-2">
+                <Label className="text-white/60 text-xs">Location</Label>
+                <Input value={form.clientLocation} onChange={e => setForm({ ...form, clientLocation: e.target.value })} required placeholder="City, IL" className="bg-slate-700 border-white/10 text-white placeholder:text-white/30 text-sm" data-testid="input-cert-location" />
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-white/60 text-xs">Mattresses</Label>
+                <Input type="number" min="1" value={form.mattressesRecycled} onChange={e => setForm({ ...form, mattressesRecycled: e.target.value })} required className="bg-slate-700 border-white/10 text-white text-sm" data-testid="input-cert-mattresses" />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-white/60 text-xs">Lbs Diverted</Label>
+                <Input type="number" min="1" value={form.poundsDiverted} onChange={e => setForm({ ...form, poundsDiverted: e.target.value })} required className="bg-slate-700 border-white/10 text-white text-sm" data-testid="input-cert-lbs" />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-white/60 text-xs">Issue Date</Label>
+                <Input type="date" value={form.issueDate} onChange={e => setForm({ ...form, issueDate: e.target.value })} required className="bg-slate-700 border-white/10 text-white text-sm" data-testid="input-cert-date" />
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <Button type="submit" disabled={createMutation.isPending} className="bg-[#5a9e52] hover:bg-[#5a9e52]/90 text-white text-sm" data-testid="button-submit-cert">
+                {createMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                Save Certificate
+              </Button>
+              <Button type="button" variant="ghost" className="text-white/50 text-sm" onClick={() => { setShowForm(false); setForm({ ...EMPTY_CERT_FORM }); }}>Cancel</Button>
+            </div>
+          </form>
+        </Card>
+      )}
+
+      {/* table */}
+      {isLoading ? (
+        <div className="flex items-center justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-white/30" /></div>
+      ) : certs.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-16 text-center" data-testid="certs-empty">
+          <Award className="w-10 h-10 text-white/20 mb-3" />
+          <p className="text-white/40 text-sm">No certificates yet</p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-md border border-white/10">
+          <table className="w-full text-sm" data-testid="certs-table">
+            <thead>
+              <tr className="border-b border-white/10 bg-slate-800/60">
+                {["Cert #", "Client", "Type", "Location", "Mattresses", "Lbs Diverted", "Date", "PDF", ""].map(h => (
+                  <th key={h} className="text-left text-xs font-semibold text-white/40 uppercase tracking-wider px-4 py-3 whitespace-nowrap">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5">
+              {certs.map(cert => (
+                <tr key={cert.id} className="bg-slate-800/30 hover:bg-slate-800/60 transition-colors" data-testid={`row-cert-${cert.id}`}>
+                  <td className="px-4 py-3 font-mono font-bold text-[#5a9e52] whitespace-nowrap">#{cert.certNumber}</td>
+                  <td className="px-4 py-3 text-white font-medium whitespace-nowrap">{cert.clientName}</td>
+                  <td className="px-4 py-3 text-white/60 whitespace-nowrap">{cert.clientType}</td>
+                  <td className="px-4 py-3 text-white/60 whitespace-nowrap">{cert.clientLocation}</td>
+                  <td className="px-4 py-3 text-white font-mono whitespace-nowrap">{cert.mattressesRecycled.toLocaleString()}</td>
+                  <td className="px-4 py-3 text-white font-mono whitespace-nowrap">{cert.poundsDiverted.toLocaleString()}</td>
+                  <td className="px-4 py-3 text-white/60 whitespace-nowrap">{cert.issueDate}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    {cert.pdfUrl ? (
+                      <a
+                        href={cert.pdfUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-[#5a9e52] hover:text-[#5a9e52]/80 font-semibold text-xs"
+                        data-testid={`link-cert-pdf-${cert.id}`}
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        View PDF
+                      </a>
+                    ) : (
+                      <>
+                        <input
+                          type="file"
+                          accept=".pdf,application/pdf"
+                          className="hidden"
+                          ref={el => { if (el) inputRefs.set(cert.id, el); }}
+                          onChange={e => { const f = e.target.files?.[0]; if (f) handleUpload(cert.id, f); }}
+                          data-testid={`input-cert-pdf-upload-${cert.id}`}
+                        />
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => triggerUpload(cert.id)}
+                          disabled={uploadingId === cert.id}
+                          className="text-white/50 hover:text-white text-xs px-2 h-7"
+                          data-testid={`button-upload-pdf-${cert.id}`}
+                        >
+                          {uploadingId === cert.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <><Upload className="w-3.5 h-3.5 mr-1" />Upload PDF</>
+                          )}
+                        </Button>
+                      </>
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
+                    {cert.pdfUrl && (
+                      <>
+                        <input
+                          type="file"
+                          accept=".pdf,application/pdf"
+                          className="hidden"
+                          ref={el => { if (el) inputRefs.set(cert.id, el); }}
+                          onChange={e => { const f = e.target.files?.[0]; if (f) handleUpload(cert.id, f); }}
+                        />
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => triggerUpload(cert.id)}
+                          disabled={uploadingId === cert.id}
+                          className="text-white/30 hover:text-white/60 text-xs px-2 h-7"
+                          data-testid={`button-replace-pdf-${cert.id}`}
+                        >
+                          {uploadingId === cert.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
+                        </Button>
+                      </>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 const EMPTY_NEWS_FORM = {
   category: "press-releases" as "press-releases" | "in-the-news",
   headline: "",
@@ -2279,7 +2542,7 @@ const EMPTY_NEWS_FORM = {
   linkLabel: "",
 };
 
-function NewsTab() {
+function ArticlesContent() {
   const { toast } = useToast();
   const [showForm, setShowForm] = useState(false);
   const [editingItem, setEditingItem] = useState<NewsItem | null>(null);
@@ -2381,7 +2644,6 @@ function NewsTab() {
           </Button>
         )}
       </div>
-
       {showForm && (
         <Card className="bg-slate-800 border-white/10 p-6">
           <div className="flex items-center justify-between mb-5">
@@ -2632,6 +2894,32 @@ function NewsTab() {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+function NewsTab() {
+  const [subTab, setSubTab] = useState<"articles" | "certificates">("articles");
+  return (
+    <div className="space-y-5">
+      <div className="flex gap-1 p-1 rounded-md w-fit" style={{ backgroundColor: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }}>
+        {([["articles", "Articles", Newspaper], ["certificates", "Certificates", Award]] as const).map(([key, label, Icon]) => (
+          <button
+            key={key}
+            onClick={() => setSubTab(key)}
+            data-testid={`tab-news-${key}`}
+            className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded transition-colors ${
+              subTab === key
+                ? "bg-slate-700 text-white"
+                : "text-white/50 hover:text-white/80"
+            }`}
+          >
+            <Icon className="w-3.5 h-3.5" />
+            {label}
+          </button>
+        ))}
+      </div>
+      {subTab === "articles" ? <ArticlesContent /> : <CertificatesTab />}
     </div>
   );
 }

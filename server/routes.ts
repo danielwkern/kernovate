@@ -10,7 +10,7 @@ import multer from "multer";
 import archiver from "archiver";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
-import { insertAgencySchema, insertBlockedSlotSchema, insertNewsItemSchema, createPickupWithItemsSchema, type BlockedSlot } from "@shared/schema";
+import { insertAgencySchema, insertBlockedSlotSchema, insertNewsItemSchema, insertRecyclingCertificateSchema, createPickupWithItemsSchema, type BlockedSlot } from "@shared/schema";
 import { calculateWeightFromCounts, lbsToTons } from "@shared/weights";
 import { z } from "zod";
 import rateLimit from "express-rate-limit";
@@ -4229,6 +4229,95 @@ export async function registerRoutes(
       res.status(500).json({ message: "Failed to delete news item" });
     }
   });
+
+  // ==========================================
+  // RECYCLING CERTIFICATES ROUTES
+  // ==========================================
+
+  // Public: get all certificates
+  app.get("/api/certificates", async (_req, res) => {
+    try {
+      const certs = await storage.getCertificates();
+      res.json(certs);
+    } catch (error) {
+      console.error("Error fetching certificates:", error);
+      res.status(500).json({ message: "Failed to fetch certificates" });
+    }
+  });
+
+  // Protected: create certificate
+  app.post("/api/certificates", isAuthenticated, async (req, res) => {
+    try {
+      const parsed = insertRecyclingCertificateSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid certificate data", errors: parsed.error.issues });
+      }
+      const cert = await storage.createCertificate(parsed.data);
+      res.status(201).json(cert);
+    } catch (error) {
+      console.error("Error creating certificate:", error);
+      res.status(500).json({ message: "Failed to create certificate" });
+    }
+  });
+
+  // Protected: upload PDF for a certificate
+  (() => {
+    const certUploadDir = path.join(process.cwd(), "uploads", "certs");
+    if (!fs.existsSync(certUploadDir)) fs.mkdirSync(certUploadDir, { recursive: true });
+
+    const certStorage = multer.diskStorage({
+      destination: (_req, _file, cb) => cb(null, certUploadDir),
+      filename: (_req, file, cb) => {
+        const ext = path.extname(file.originalname) || ".pdf";
+        cb(null, `cert-${Date.now()}${ext}`);
+      },
+    });
+
+    const certUpload = multer({
+      storage: certStorage,
+      limits: { fileSize: 20 * 1024 * 1024 },
+      fileFilter: (_req, file, cb) => {
+        if (file.mimetype === "application/pdf" || file.originalname.endsWith(".pdf")) {
+          cb(null, true);
+        } else {
+          cb(new Error("Only PDF files are accepted"));
+        }
+      },
+    }).single("pdf");
+
+    // Serve uploaded cert PDFs statically
+    app.use("/uploads/certs", (req, res, next) => {
+      const filePath = path.join(certUploadDir, path.basename(req.path));
+      if (fs.existsSync(filePath)) {
+        res.sendFile(filePath);
+      } else {
+        next();
+      }
+    });
+
+    app.patch("/api/certificates/:id/pdf", isAuthenticated, (req, res) => {
+      certUpload(req, res, async (err) => {
+        if (err) {
+          return res.status(400).json({ message: err.message || "Upload failed" });
+        }
+        if (!req.file) {
+          return res.status(400).json({ message: "No file uploaded" });
+        }
+        const id = parseInt(req.params.id);
+        if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });
+
+        const pdfUrl = `/uploads/certs/${req.file.filename}`;
+        try {
+          const updated = await storage.updateCertificatePdf(id, pdfUrl);
+          if (!updated) return res.status(404).json({ message: "Certificate not found" });
+          res.json(updated);
+        } catch (error) {
+          console.error("Error updating certificate PDF:", error);
+          res.status(500).json({ message: "Failed to update certificate" });
+        }
+      });
+    });
+  })();
 
   // ——— Manual Pickup Intake ———
 
