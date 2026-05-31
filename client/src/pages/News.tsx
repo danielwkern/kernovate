@@ -49,8 +49,9 @@ export default function News() {
             <p className="text-[13px] font-mono text-white/35 tracking-widest uppercase mb-5">
               NEWS // PRESS RELEASES
             </p>
-            <h1 className="font-display font-black text-5xl md:text-6xl lg:text-7xl text-white uppercase tracking-tight leading-tight mb-5">
-              News &amp; Press
+            <h1 className="font-display font-black text-5xl md:text-6xl lg:text-7xl uppercase tracking-tight leading-tight mb-5">
+              <span style={{ color: "#e8ecf0" }}>News &amp;</span>{" "}
+              <span style={{ color: "#F5E6C4" }}>Press</span>
             </h1>
             <p className="text-lg text-white/55 leading-relaxed">
               The latest updates, announcements, and media coverage from Kernovate.
