@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { warehouseIntakes, vendorInvoices, warehouseSources, recyclingCertificates, clientDirectory, jobsTable, jobBatches } from "@shared/schema";
+import { warehouseIntakes, vendorInvoices, warehouseSources, recyclingCertificates, clientDirectory, jobsTable, jobBatches, newsItems } from "@shared/schema";
 import { eq, sql, and, isNotNull, inArray } from "drizzle-orm";
 import { getUncachableStripeClient } from "./stripeClient";
 
@@ -14,6 +14,53 @@ export async function runDataMigrations(): Promise<void> {
   await seedWarehouseSources();
   await seedRecyclingCertificates();
   await seedClientDirectory();
+  await seedNewsItems();
+}
+
+async function seedNewsItems(): Promise<void> {
+  try {
+    const existing = await db.select().from(newsItems).limit(1);
+    if (existing.length > 0) return;
+
+    await db.insert(newsItems).values([
+      {
+        category: "press-releases",
+        headline: "Kernovate Awarded $1,000 Grant from Illinois Prairie Community Foundation",
+        date: "May 2026",
+        dateSort: "2026-05-01",
+        source: "FUNDING",
+        excerpt: "Kernovate has received a $1,000 grant from the Illinois Prairie Community Foundation (IPCF) — the organization's first external grant award. The funding supports the BEDS Emergency Delivery Service, which connects donated mattresses with families in crisis across McLean County. The award reflects growing community recognition of Kernovate's model: diverting mattresses from landfill while delivering critical household goods to households in need.",
+        fullText: null,
+        linkUrl: null,
+        linkLabel: "GRANT AWARD",
+      },
+      {
+        category: "press-releases",
+        headline: "Kernovate Signs Commercial Service Agreement with Five Star American Services",
+        date: "May 11, 2026",
+        dateSort: "2026-05-11",
+        source: "OPERATIONS",
+        excerpt: "Kernovate has signed a commercial service contract with Five Star American Services for the 2026 season, marking the organization's first major corporate vendor partnership. The agreement covers the recycling of an estimated 3,500 mattresses across multiple projects throughout the summer — a significant milestone in Kernovate's mission to scale mattress diversion operations across the region. The Five Star partnership represents a major step in Kernovate's earned income strategy, demonstrating that sustainable nonprofit operations can be built on real commercial demand.",
+        fullText: null,
+        linkUrl: null,
+        linkLabel: "PARTNERSHIP",
+      },
+      {
+        category: "press-releases",
+        headline: "Kernovate Officially Launches as McLean County's First Dedicated Mattress Recycling Nonprofit",
+        date: "November 19, 2025",
+        dateSort: "2025-11-19",
+        source: "ANNOUNCEMENT",
+        excerpt: "Kernovate Inc. officially launched on November 19, 2025 as a 501(c)(3) nonprofit based in Bloomington, Illinois. Kernovate operates a circular mattress recycling and social services program through three integrated programs that simultaneously address solid waste diversion, housing instability, and workforce barriers. SPRINGS diverts mattresses and box springs from McLean County landfills through deconstruction and material recovery, generating the operational revenue that funds the other programs.",
+        fullText: null,
+        linkUrl: null,
+        linkLabel: "LAUNCH",
+      },
+    ]);
+    console.log("[dataMigrations] Seeded 3 news items");
+  } catch (err) {
+    console.error("[dataMigrations] seedNewsItems error:", err);
+  }
 }
 
 async function restoreSleepNumberIntake(): Promise<void> {

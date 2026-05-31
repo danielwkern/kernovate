@@ -1,0 +1,55 @@
+Overhaul the public News & Press page (/news). Design and content changes only — do not touch any other pages, routes, or backend logic.
+Design — fix the hero:
+
+Remove the SPRINGS green background from the hero entirely
+Hero background should be the standard site dark navy (#0A1628)
+Keep the "News & Press" headline and subtext, just on dark navy like every other page header
+Add the breadcrumb eyebrow above the headline: NEWS // PRESS RELEASES in muted uppercase letterspacing style matching other pages
+
+Design — tabs:
+
+Keep the existing "Press Releases" and "In The News" tab structure
+Active tab underline color should be gold (#D4A845) not green
+Inactive tab text muted gray
+
+Design — article cards:
+
+Background: #112236
+Border: 1px solid rgba(255,255,255,0.07)
+Border radius: 10px
+Each card has: a colored icon on the left, date + category label, bold title, excerpt text, and a colored tag badge at the bottom
+No hover animations needed
+
+Seed these three articles as Press Releases (newest first):
+Article 1:
+
+Date: May 2026
+Category: FUNDING
+Title: Kernovate Awarded $1,000 Grant from Illinois Prairie Community Foundation
+Excerpt: Kernovate has received a $1,000 grant from the Illinois Prairie Community Foundation (IPCF) — the organization's first external grant award. The funding supports the BEDS Emergency Delivery Service, which connects donated mattresses with families in crisis across McLean County. The award reflects growing community recognition of Kernovate's model: diverting mattresses from landfill while delivering critical household goods to households in need.
+Tag: GRANT AWARD
+Tag color: gold (#D4A845)
+Icon: trophy
+
+Article 2:
+
+Date: May 11, 2026
+Category: OPERATIONS
+Title: Kernovate Signs Commercial Service Agreement with Five Star American Services
+Excerpt: Kernovate has signed a commercial service contract with Five Star American Services for the 2026 season, marking the organization's first major corporate vendor partnership. The agreement covers the recycling of an estimated 3,500 mattresses across multiple projects throughout the summer — a significant milestone in Kernovate's mission to scale mattress diversion operations across the region. The Five Star partnership represents a major step in Kernovate's earned income strategy, with commercial recycling revenue directly funding BEDS emergency deliveries and WORKS workforce development.
+Tag: PARTNERSHIP
+Tag color: WORKS blue (#4d8fc4)
+Icon: file-check
+
+Article 3:
+
+Date: November 19, 2025
+Category: ANNOUNCEMENT
+Title: Kernovate Officially Launches as McLean County's First Dedicated Mattress Recycling Nonprofit
+Excerpt: Kernovate Inc. officially launched on November 19, 2025 as a 501(c)(3) nonprofit based in Bloomington, Illinois. Kernovate operates a circular mattress recycling and social services program through three integrated programs that simultaneously address solid waste diversion, housing instability, and workforce barriers. SPRINGS diverts mattresses and box springs from McLean County landfills through deconstruction and material recovery, generating the operational revenue that funds the organization's social programs. BEDS — Beds Emergency Delivery Service — inspects, sanitizes, and delivers recovered mattresses to households in crisis through a referral network of Continuum of Care agencies, shelters, and nonprofit partners. WORKS provides stable employment and green job training to individuals facing significant barriers to employment, including those transitioning out of homelessness, addiction recovery, and incarceration — creating a direct pathway from crisis to self-sufficiency within a single organizational continuum. Kernovate is the first organization in McLean County dedicated exclusively to mattress diversion and the social infrastructure it can fund.
+Tag: LAUNCH
+Tag color: BEDS dusty rose (#C9879A)
+Icon: rocket
+
+If the news articles are stored in the database, seed them there. If they are hardcoded, hardcode all three. Either way all three must appear on the page immediately without any admin action required.
+Do not touch any other pages, tabs, routes, or backend logic.
