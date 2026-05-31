@@ -1,17 +1,64 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { SectionHeader } from "@/components/SectionHeader";
+import { motion } from "framer-motion";
 import { useSubmitContact } from "@/hooks/use-contact";
 import { insertContactMessageSchema } from "@shared/routes";
-import { Loader2, Mail, MapPin, Phone, Send } from "lucide-react";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Loader2, Mail, MapPin, Phone, Clock, Send } from "lucide-react";
+import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
-// Schema for the form
 const formSchema = insertContactMessageSchema;
 type FormValues = z.infer<typeof formSchema>;
+
+const GREEN = "#5a9e52";
+const GOLD = "#D4A845";
+
+const contactRows = [
+  {
+    icon: Mail,
+    label: "Email",
+    value: "info@kernovate.com",
+    href: "mailto:info@kernovate.com",
+  },
+  {
+    icon: Phone,
+    label: "Phone",
+    value: "(309) 846-1070",
+    href: "tel:+13098461070",
+  },
+  {
+    icon: MapPin,
+    label: "Address",
+    value: "107 Caroline St, Bloomington, IL 61701",
+    href: null,
+  },
+  {
+    icon: Clock,
+    label: "Hours",
+    value: "Mon–Sat, 9am–6pm",
+    href: null,
+  },
+];
+
+const labelStyle: React.CSSProperties = {
+  display: "block",
+  fontSize: "10px",
+  fontFamily: "monospace",
+  letterSpacing: "0.12em",
+  textTransform: "uppercase",
+  color: "#6a7a8a",
+  marginBottom: "6px",
+};
+
+const inputStyle: React.CSSProperties = {
+  background: "#0A1628",
+  border: "1px solid rgba(255,255,255,0.12)",
+  borderRadius: "6px",
+  color: "#e8ecf0",
+  width: "100%",
+};
 
 export default function Contact() {
   const { mutate, isPending } = useSubmitContact();
@@ -32,89 +79,123 @@ export default function Contact() {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-24">
-      <div className="bg-secondary/30 py-10 md:py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="font-display font-bold text-2xl md:text-4xl lg:text-6xl text-primary mb-6">
-            Get in Touch
-          </h1>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Have questions about recycling, referrals, or how to get involved? We'd love to hear from you.
-          </p>
+    <div className="min-h-screen bg-surface-base pb-24">
+      {/* ── HERO ──────────────────────────────────────────────────────────── */}
+      <div className="bg-surface-base border-b border-white/08 py-14 md:py-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            className="max-w-3xl"
+          >
+            <p className="text-[13px] font-mono text-white/35 tracking-widest uppercase mb-5">
+              CONTACT // GET IN TOUCH
+            </p>
+            <h1 className="font-display font-black text-5xl md:text-6xl lg:text-7xl uppercase tracking-tight leading-tight mb-5">
+              <span style={{ color: "#e8ecf0" }}>Contact</span>{" "}
+              <span style={{ color: "#F5E6C4" }}>Us</span>
+            </h1>
+            <p className="text-lg leading-relaxed" style={{ color: "#8aa0b8" }}>
+              Have questions about recycling, referrals, or how to get involved? We'd love to hear from you.
+            </p>
+          </motion.div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16">
-        <div className="flex flex-col lg:grid lg:grid-cols-2 gap-10 lg:gap-16">
-          {/* Contact Info */}
+      {/* ── BODY ──────────────────────────────────────────────────────────── */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-20">
+        <div className="flex flex-col lg:grid lg:grid-cols-2 gap-12 lg:gap-20">
+
+          {/* ── LEFT: contact info ──────────────────────────────────────────── */}
           <div>
-            <SectionHeader title="Contact Information" />
-            <div className="space-y-8 mt-8">
-              <div className="flex gap-4 items-start">
-                <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center text-primary flex-shrink-0">
-                  <Mail className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="font-bold text-lg text-primary">Email Us</h4>
-                  <p className="text-muted-foreground mb-1">For general inquiries:</p>
-                  <a href="mailto:info@kernovate.com" className="text-accent font-medium hover:underline">info@kernovate.com</a>
-                </div>
-              </div>
+            <p className="text-[11px] font-mono uppercase tracking-widest mb-8" style={{ color: "#6a7a8a" }}>
+              REACH US
+            </p>
 
-              <div className="flex gap-4 items-start">
-                <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center text-primary flex-shrink-0">
-                  <Phone className="w-5 h-5" />
+            <div className="space-y-7 mb-10">
+              {contactRows.map(({ icon: Icon, label, value, href }) => (
+                <div key={label} className="flex items-start gap-4">
+                  <div
+                    className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5"
+                    style={{ background: `${GREEN}18`, color: GREEN }}
+                  >
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-mono uppercase tracking-widest mb-1" style={{ color: "#6a7a8a" }}>
+                      {label}
+                    </p>
+                    {href ? (
+                      <a
+                        href={href}
+                        className="text-base font-medium transition-opacity hover:opacity-75"
+                        style={{ color: GREEN }}
+                      >
+                        {value}
+                      </a>
+                    ) : (
+                      <p className="text-base text-white/70">{value}</p>
+                    )}
+                  </div>
                 </div>
-                <div>
-                  <h4 className="font-bold text-lg text-primary">Call Us</h4>
-                  <p className="text-muted-foreground mb-1">Mon-Sat, 9am - 6pm</p>
-                  <a href="tel:+13098461070" className="text-accent font-medium hover:underline">(309) 846-1070</a>
-                </div>
-              </div>
-
-              <div className="flex gap-4 items-start">
-                <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center text-primary flex-shrink-0">
-                  <MapPin className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="font-bold text-lg text-primary">Visit Us</h4>
-                  <p className="text-muted-foreground">
-                    107 Caroline St<br />
-                    Bloomington, IL 61701
-                  </p>
-                </div>
-              </div>
+              ))}
             </div>
 
-            <div className="mt-12 h-64 w-full rounded-2xl overflow-hidden shadow-inner">
-              <iframe 
-                width="100%" 
-                height="100%" 
-                id="gmap_canvas" 
-                src="https://maps.google.com/maps?q=107%20Caroline%20St%20Bloomington%20IL&t=&z=15&ie=UTF8&iwloc=&output=embed" 
-                frameBorder="0" 
-                scrolling="no" 
+            {/* Map */}
+            <div
+              className="h-64 w-full overflow-hidden"
+              style={{
+                border: "1px solid rgba(255,255,255,0.07)",
+                borderRadius: "10px",
+              }}
+            >
+              <iframe
+                width="100%"
+                height="100%"
+                id="gmap_canvas"
+                src="https://maps.google.com/maps?q=107%20Caroline%20St%20Bloomington%20IL&t=&z=15&ie=UTF8&iwloc=&output=embed"
+                frameBorder="0"
+                scrolling="no"
                 style={{ border: 0 }}
                 allowFullScreen
-              ></iframe>
+              />
             </div>
-            </div>
-          {/* Contact Form */}
-          <div className="bg-white p-8 md:p-10 rounded-3xl border border-border shadow-lg">
-            <h3 className="font-display font-bold text-2xl text-primary mb-6">Send us a Message</h3>
-            
+          </div>
+
+          {/* ── RIGHT: form ─────────────────────────────────────────────────── */}
+          <div
+            className="p-8"
+            style={{
+              background: "#112236",
+              border: "1px solid rgba(255,255,255,0.07)",
+              borderRadius: "10px",
+            }}
+          >
+            <h3
+              className="font-display text-xl mb-7"
+              style={{ color: "#e8ecf0", fontWeight: 700 }}
+            >
+              Send us a Message
+            </h3>
+
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
                 <FormField
                   control={form.control}
                   name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Name</FormLabel>
+                      <label style={labelStyle}>Name</label>
                       <FormControl>
-                        <Input placeholder="Your full name" {...field} className="h-12 rounded-xl" />
+                        <Input
+                          placeholder="Your full name"
+                          {...field}
+                          className="h-11 focus-visible:ring-0 focus-visible:border-white placeholder:text-white/25"
+                          style={inputStyle}
+                        />
                       </FormControl>
-                      <FormMessage />
+                      <FormMessage className="text-xs text-red-400" />
                     </FormItem>
                   )}
                 />
@@ -124,11 +205,17 @@ export default function Contact() {
                   name="email"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Email</FormLabel>
+                      <label style={labelStyle}>Email</label>
                       <FormControl>
-                        <Input placeholder="Email address" type="email" {...field} className="h-12 rounded-xl" />
+                        <Input
+                          placeholder="Email address"
+                          type="email"
+                          {...field}
+                          className="h-11 focus-visible:ring-0 focus-visible:border-white placeholder:text-white/25"
+                          style={inputStyle}
+                        />
                       </FormControl>
-                      <FormMessage />
+                      <FormMessage className="text-xs text-red-400" />
                     </FormItem>
                   )}
                 />
@@ -138,15 +225,16 @@ export default function Contact() {
                   name="message"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Message</FormLabel>
+                      <label style={labelStyle}>Message</label>
                       <FormControl>
-                        <Textarea 
-                          placeholder="How can we help you?" 
-                          {...field} 
-                          className="min-h-[150px] rounded-xl resize-none p-4" 
+                        <Textarea
+                          placeholder="How can we help you?"
+                          {...field}
+                          className="resize-none p-3 focus-visible:ring-0 focus-visible:border-white placeholder:text-white/25"
+                          style={{ ...inputStyle, minHeight: "140px" }}
                         />
                       </FormControl>
-                      <FormMessage />
+                      <FormMessage className="text-xs text-red-400" />
                     </FormItem>
                   )}
                 />
@@ -154,16 +242,24 @@ export default function Contact() {
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="w-full h-12 bg-primary text-white font-bold rounded-xl shadow-lg hover:bg-primary/90 transition-all hover:translate-y-[-1px] active:translate-y-0 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  data-testid="button-send-message"
+                  className="w-full h-12 font-bold transition-opacity hover:opacity-85 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  style={{
+                    background: GOLD,
+                    color: "#0d1a26",
+                    borderRadius: "6px",
+                    fontSize: "14px",
+                    letterSpacing: "0.05em",
+                  }}
                 >
                   {isPending ? (
                     <>
-                      <Loader2 className="w-5 h-5 animate-spin" />
+                      <Loader2 className="w-4 h-4 animate-spin" />
                       <span>Sending...</span>
                     </>
                   ) : (
                     <>
-                      <Send className="w-5 h-5" />
+                      <Send className="w-4 h-4" />
                       <span>Send Message</span>
                     </>
                   )}
@@ -171,6 +267,7 @@ export default function Contact() {
               </form>
             </Form>
           </div>
+
         </div>
       </div>
     </div>
