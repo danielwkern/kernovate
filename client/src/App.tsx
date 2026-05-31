@@ -3,7 +3,6 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { AnimatePresence, motion } from "framer-motion";
 import { useEffect } from "react";
 
 // Components
@@ -49,43 +48,34 @@ function Router() {
   const [location] = useLocation();
 
   return (
-    <AnimatePresence>
-      <motion.div
-        key={location}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.25 }}
-      >
-        <Switch>
-          <Route path="/" component={Home} />
-          <Route path="/recycling" component={Recycling} />
-          <Route path="/schedule-pickup" component={SchedulePickup} />
-          <Route path="/admin" component={AdminDashboard} />
-          <Route path="/success" component={Success} />
-          <Route path="/beds" component={BEDS} />
-          <Route path="/works" component={Works} />
-          <Route path="/donate" component={Donate} />
-          <Route path="/about" component={About} />
-          <Route path="/contact" component={Contact} />
-          <Route path="/lab" component={Lab} />
-          <Route path="/referral-portal" component={ReferralPortal} />
-          <Route path="/referral-success" component={ReferralSuccess} />
-          <Route path="/invoice/:invoiceId" component={PayInvoice} />
-          <Route path="/pay/:invoiceId" component={PayRedirect} />
-          <Route path="/privacy" component={PrivacyPolicy} />
-          <Route path="/news" component={News} />
-          <Route path="/admin/billing" component={() => <BillingManager />} />
-          <Route path="/bloomington" component={Bloomington} />
-          <Route path="/normal" component={Normal} />
-          <Route path="/mclean-county" component={McLeanCounty} />
-          <Route path="/services/residential" component={ServicesResidential} />
-          <Route path="/services/commercial" component={ServicesCommercial} />
-          <Route path="/services" component={Services} />
-          <Route path="/impact" component={Impact} />
-          <Route component={NotFound} />
-        </Switch>
-      </motion.div>
-    </AnimatePresence>
+    <Switch>
+      <Route path="/" component={Home} />
+      <Route path="/recycling" component={Recycling} />
+      <Route path="/schedule-pickup" component={SchedulePickup} />
+      <Route path="/admin" component={AdminDashboard} />
+      <Route path="/success" component={Success} />
+      <Route path="/beds" component={BEDS} />
+      <Route path="/works" component={Works} />
+      <Route path="/donate" component={Donate} />
+      <Route path="/about" component={About} />
+      <Route path="/contact" component={Contact} />
+      <Route path="/lab" component={Lab} />
+      <Route path="/referral-portal" component={ReferralPortal} />
+      <Route path="/referral-success" component={ReferralSuccess} />
+      <Route path="/invoice/:invoiceId" component={PayInvoice} />
+      <Route path="/pay/:invoiceId" component={PayRedirect} />
+      <Route path="/privacy" component={PrivacyPolicy} />
+      <Route path="/news" component={News} />
+      <Route path="/admin/billing" component={() => <BillingManager />} />
+      <Route path="/bloomington" component={Bloomington} />
+      <Route path="/normal" component={Normal} />
+      <Route path="/mclean-county" component={McLeanCounty} />
+      <Route path="/services/residential" component={ServicesResidential} />
+      <Route path="/services/commercial" component={ServicesCommercial} />
+      <Route path="/services" component={Services} />
+      <Route path="/impact" component={Impact} />
+      <Route component={NotFound} />
+    </Switch>
   );
 }
 
