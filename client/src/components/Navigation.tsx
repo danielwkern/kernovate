@@ -20,6 +20,7 @@ const moreLinks = [
 export function Navigation() {
   const [isOpen, setIsOpen] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [location] = useLocation();
   const moreRef = useRef<HTMLDivElement>(null);
 
@@ -36,6 +37,14 @@ export function Navigation() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  useEffect(() => {
+    function onScroll() {
+      setScrolled(window.scrollY > 24);
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   const navBg = location === "/recycling" ? "#121912"
               : location === "/beds"      ? "#1a1620"
               : location === "/works"     ? "#101520"
@@ -43,8 +52,16 @@ export function Navigation() {
 
   return (
     <nav
-      className="sticky top-0 z-50 w-full bg-surface-card border-b border-white/10"
-      style={navBg ? { backgroundColor: navBg } : undefined}
+      className="sticky top-0 z-50 w-full border-b border-white/10 transition-all duration-500"
+      style={{
+        backgroundColor: scrolled
+          ? navBg
+            ? `${navBg}cc`
+            : "rgba(10, 22, 40, 0.82)"
+          : navBg ?? "var(--surface-card)",
+        backdropFilter: scrolled ? "blur(20px) saturate(180%)" : "none",
+        WebkitBackdropFilter: scrolled ? "blur(20px) saturate(180%)" : "none",
+      }}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-auto md:h-20 py-3 md:py-0 items-center">
@@ -62,7 +79,6 @@ export function Navigation() {
           {/* Desktop Menu */}
           <div className="hidden lg:flex items-center gap-1">
 
-            {/* Three program tiles — the spine */}
             {programs.map((p) => {
               const active = isActive(p.href);
               return (
@@ -140,10 +156,8 @@ export function Navigation() {
               </AnimatePresence>
             </div>
 
-            {/* Divider */}
             <div className="w-px h-8 bg-white/10 mx-2" />
 
-            {/* DONATE — only gold element */}
             <Link href="/donate">
               <button
                 data-testid="nav-donate"
@@ -202,7 +216,6 @@ export function Navigation() {
               <div className="border-t border-white/08 my-2" />
               <p className="text-xs font-mono text-white/30 px-3 pt-1 pb-1 uppercase tracking-widest">More</p>
 
-              {/* Commercial tile-style in mobile */}
               <Link href="/services/commercial">
                 <div
                   onClick={() => setIsOpen(false)}
