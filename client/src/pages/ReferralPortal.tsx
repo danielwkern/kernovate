@@ -754,62 +754,56 @@ export default function ReferralPortal() {
                     </div>
 
                     {formData.agencyFound === true && (
-                      <div className="p-4 bg-primary/10 border border-primary/20 rounded-xl">
-                        <p className="text-sm font-medium text-primary mb-2">Agency found!</p>
-                        <div className="space-y-1 text-sm text-foreground">
-                          <p><span className="text-muted-foreground">Name:</span> {formData.agencyName}</p>
-                          <p><span className="text-muted-foreground">Phone:</span> {formData.agencyPhone}</p>
-                          <p><span className="text-muted-foreground">Address:</span> {formData.agencyAddress}</p>
-                        </div>
+                      <div className="p-3 bg-primary/10 border border-primary/20 rounded-xl">
+                        <p className="text-sm font-medium text-primary">Agency found — details filled in below.</p>
                       </div>
                     )}
 
                     {formData.agencyFound === false && (
-                      <div className="space-y-4">
-                        <div className="p-3 bg-accent/20 border border-accent/30 rounded-xl">
-                          <p className="text-sm text-muted-foreground">Agency not found. Please enter details manually.</p>
-                        </div>
-                        <div>
-                          <Label htmlFor="agencyName">Agency Name *</Label>
-                          <Input
-                            id="agencyName"
-                            placeholder="Agency Name"
-                            value={formData.agencyName}
-                            onChange={(e) => updateField("agencyName", e.target.value)}
-                            className={errors.agencyName ? "border-destructive" : ""}
-                            data-testid="input-agency-name"
-                          />
-                          {errors.agencyName && (
-                            <p className="text-sm text-destructive mt-1">{errors.agencyName}</p>
-                          )}
-                        </div>
-                        <div>
-                          <Label htmlFor="agencyPhone">Agency Phone *</Label>
-                          <Input
-                            id="agencyPhone"
-                            type="tel"
-                            placeholder="Phone number"
-                            value={formData.agencyPhone}
-                            onChange={(e) => updateField("agencyPhone", e.target.value)}
-                            className={errors.agencyPhone ? "border-destructive" : ""}
-                            data-testid="input-agency-phone"
-                          />
-                          {errors.agencyPhone && (
-                            <p className="text-sm text-destructive mt-1">{errors.agencyPhone}</p>
-                          )}
-                        </div>
-                        <div>
-                          <Label htmlFor="agencyAddress">Agency Address</Label>
-                          <Input
-                            id="agencyAddress"
-                            placeholder="Street address"
-                            value={formData.agencyAddress}
-                            onChange={(e) => updateField("agencyAddress", e.target.value)}
-                            data-testid="input-agency-address"
-                          />
-                        </div>
+                      <div className="p-3 bg-accent/20 border border-accent/30 rounded-xl">
+                        <p className="text-sm text-muted-foreground">Agency not found. Please enter your details below.</p>
                       </div>
                     )}
+
+                    <div>
+                      <Label htmlFor="agencyName">Agency Name *</Label>
+                      <Input
+                        id="agencyName"
+                        placeholder="Agency Name"
+                        value={formData.agencyName}
+                        onChange={(e) => updateField("agencyName", e.target.value)}
+                        className={errors.agencyName ? "border-destructive" : ""}
+                        data-testid="input-agency-name"
+                      />
+                      {errors.agencyName && (
+                        <p className="text-sm text-destructive mt-1">{errors.agencyName}</p>
+                      )}
+                    </div>
+                    <div>
+                      <Label htmlFor="agencyPhone">Agency Phone *</Label>
+                      <Input
+                        id="agencyPhone"
+                        type="tel"
+                        placeholder="Phone number"
+                        value={formData.agencyPhone}
+                        onChange={(e) => updateField("agencyPhone", e.target.value)}
+                        className={errors.agencyPhone ? "border-destructive" : ""}
+                        data-testid="input-agency-phone"
+                      />
+                      {errors.agencyPhone && (
+                        <p className="text-sm text-destructive mt-1">{errors.agencyPhone}</p>
+                      )}
+                    </div>
+                    <div>
+                      <Label htmlFor="agencyAddress">Agency Address</Label>
+                      <Input
+                        id="agencyAddress"
+                        placeholder="Street address"
+                        value={formData.agencyAddress}
+                        onChange={(e) => updateField("agencyAddress", e.target.value)}
+                        data-testid="input-agency-address"
+                      />
+                    </div>
 
                     <div className="border-t border-border pt-4 mt-4">
                       <Label htmlFor="caseManagerName">Case Manager Name *</Label>
