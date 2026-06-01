@@ -1,0 +1,76 @@
+const GEO_FENCE_CENTER = { lat: 40.4842, lon: -88.9937 };
+const RADIUS_MILES = 30;
+
+const SERVICE_AREA_ZIPS = new Set([
+  "61701", "61702", "61703", "61704", "61705", "61709", "61710",
+  "61720", "61721", "61722", "61725", "61726", "61727", "61728",
+  "61729", "61730", "61731", "61732", "61733", "61734", "61735",
+  "61736", "61737", "61738", "61739", "61740", "61741", "61742",
+  "61743", "61744", "61745", "61747", "61748", "61749", "61750",
+  "61751", "61752", "61753", "61754", "61755", "61756", "61758",
+  "61759", "61760", "61761", "61762", "61764", "61769", "61771",
+  "61772", "61773", "61774", "61775", "61776", "61777", "61778",
+]);
+
+export const OUT_OF_SERVICE_AREA_MESSAGE =
+  "This address is outside our service area. Please contact us at info@kernovate.com or 309-846-1070 for manual review.";
+
+function haversineDistanceMiles(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 3958.8;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
+
+export async function isAddressInServiceArea(
+  address1: string,
+  city: string,
+  state: string,
+  zip: string
+): Promise<{ inRange: boolean; error?: string }> {
+  const normalizedZip = zip.trim().slice(0, 5);
+  if (SERVICE_AREA_ZIPS.has(normalizedZip)) {
+    return { inRange: true };
+  }
+
+  const query = encodeURIComponent(`${address1}, ${city}, ${state} ${zip}`);
+  const url = `https://nominatim.openstreetmap.org/search?q=${query}&format=json&limit=1`;
+
+  try {
+    const response = await fetch(url, {
+      headers: { "User-Agent": "Kernovate/1.0 (info@kernovate.com)" },
+    });
+
+    if (!response.ok) {
+      return { inRange: false, error: OUT_OF_SERVICE_AREA_MESSAGE };
+    }
+
+    const results = await response.json();
+    if (!results || results.length === 0) {
+      return { inRange: false, error: OUT_OF_SERVICE_AREA_MESSAGE };
+    }
+
+    const { lat, lon } = results[0];
+    const distance = haversineDistanceMiles(
+      GEO_FENCE_CENTER.lat,
+      GEO_FENCE_CENTER.lon,
+      parseFloat(lat),
+      parseFloat(lon)
+    );
+
+    if (distance > RADIUS_MILES) {
+      return { inRange: false, error: OUT_OF_SERVICE_AREA_MESSAGE };
+    }
+
+    return { inRange: true };
+  } catch {
+    return { inRange: false, error: OUT_OF_SERVICE_AREA_MESSAGE };
+  }
+}

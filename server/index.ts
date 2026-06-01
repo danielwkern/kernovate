@@ -48,6 +48,9 @@ async function initStripe() {
       } catch (webhookErr) {
         console.error('[webhook] Failed to set up webhook secret:', webhookErr);
       }
+      if (!process.env.STRIPE_WEBHOOK_SECRET) {
+        throw new Error('[webhook] STRIPE_WEBHOOK_SECRET is not set — cannot verify Stripe webhooks. Refusing to start.');
+      }
     } else if (!isProduction) {
       console.log('[webhook] Skipping webhook setup in development');
     }

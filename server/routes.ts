@@ -22,6 +22,7 @@ import {
 import { sendPickupConfirmationEmail, sendReferralConfirmationEmail, sendManualPickupStripeEmail, sendManualPickupConfirmationEmail, sendBrandedInvoiceEmail } from "./emailService";
 import { createPickupCalendarEvent, createReferralCalendarEvent, createPickupTask, createReferralTask } from "./calendarService";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
+import { isAddressInServiceArea, OUT_OF_SERVICE_AREA_MESSAGE } from "./lib/geo-fence";
 
 const formLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -331,6 +332,12 @@ export async function registerRoutes(
   app.post(api.pickup.submit.path, formLimiter, async (req, res) => {
     try {
       const input = api.pickup.submit.input.parse(req.body);
+
+      const geoCheck = await isAddressInServiceArea(input.address1, input.city, input.state, input.zip);
+      if (!geoCheck.inRange) {
+        return res.status(422).json({ message: geoCheck.error ?? OUT_OF_SERVICE_AREA_MESSAGE, field: "address1" });
+      }
+
       const confirmationNumber = generateConfirmationNumber("KRN");
       const request = await storage.createPickupRequest({ ...input, confirmationNumber });
 
@@ -1050,7 +1057,6 @@ export async function registerRoutes(
         amount: invoice.amount_due,
         currency: invoice.currency,
         status: invoice.status,
-        customerEmail: invoice.customer_email,
         description: invoice.lines.data[0]?.description || "BEDS Referral — Delivery Fee",
         lineItems: invoice.lines.data.map((item) => ({
           description: item.description || "Item",

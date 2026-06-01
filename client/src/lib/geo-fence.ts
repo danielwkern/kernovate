@@ -82,7 +82,7 @@ export async function isAddressInServiceArea(
 
     return { inRange: true };
   } catch {
-    return { inRange: true };
+    return { inRange: false, error: OUT_OF_SERVICE_AREA_MESSAGE };
   }
 }
 
