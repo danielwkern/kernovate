@@ -30,6 +30,10 @@ import News from "@/pages/News";
 import Bloomington from "@/pages/Bloomington";
 import Normal from "@/pages/Normal";
 import McLeanCounty from "@/pages/McLeanCounty";
+import Peoria from "@/pages/Peoria";
+import Champaign from "@/pages/Champaign";
+import Springfield from "@/pages/Springfield";
+import Decatur from "@/pages/Decatur";
 import Services from "@/pages/Services";
 import ServicesResidential from "@/pages/ServicesResidential";
 import ServicesCommercial from "@/pages/ServicesCommercial";
@@ -70,6 +74,10 @@ function Router() {
       <Route path="/bloomington" component={Bloomington} />
       <Route path="/normal" component={Normal} />
       <Route path="/mclean-county" component={McLeanCounty} />
+      <Route path="/peoria" component={Peoria} />
+      <Route path="/champaign" component={Champaign} />
+      <Route path="/springfield" component={Springfield} />
+      <Route path="/decatur" component={Decatur} />
       <Route path="/services/residential" component={ServicesResidential} />
       <Route path="/services/commercial" component={ServicesCommercial} />
       <Route path="/services" component={Services} />

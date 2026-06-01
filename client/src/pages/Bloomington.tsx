@@ -38,6 +38,53 @@ const localBusinessSchema = {
   "priceRange": "$"
 };
 
+const faqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Where do I bring my mattress in Bloomington?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "107 Caroline St, Bloomington, IL 61701. We're open Monday through Saturday, 9 AM to 6 PM. No appointment needed — drive up, unload, and you're on your way."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How much does mattress recycling cost?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Drop-off is free for Bloomington residents. In-home pickup is $40 flat rate within 25 miles of our facility, which covers Bloomington, Normal, and most of Central Illinois."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I get a free bed through the BEDS Program directly?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No — we don't take bed requests directly from individuals. BEDS deliveries are coordinated through case managers at local social service agencies. If you're not already connected to one, call 2-1-1 (United Way's free referral line) and they'll match you with the right organization."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Do you pick up mattresses from apartments?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Our flat-rate pickup fee covers apartments, condos, houses, and dorms in Bloomington — same price, same crew, same process. If you're on a higher floor without elevator access, let us know when you book so we bring enough crew."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is my donation to Kernovate tax-deductible?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Monetary donations and mattress donations to Kernovate Inc. are tax-deductible — we're a 501(c)(3) public charity (EIN 41-2681068). Ask for a donation receipt at drop-off, or request one by email at info@kernovate.com. Residential pickup fees are not tax-deductible since you're receiving a service in exchange."
+      }
+    }
+  ]
+};
+
 const faqItems = [
   {
     q: "Where do I bring my mattress in Bloomington?",
@@ -67,6 +114,10 @@ export default function Bloomington() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
       />
 
       {/* Hero */}

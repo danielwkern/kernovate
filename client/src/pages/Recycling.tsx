@@ -6,6 +6,39 @@ import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import type { RecyclingCertificate } from "@shared/schema";
 
+const recyclingServiceSchema = {
+  "@context": "https://schema.org",
+  "@type": "Service",
+  "name": "Mattress Recycling — Central Illinois",
+  "description": "Kernovate deconstructs mattresses and box springs by hand, recovering steel, foam, fiber, and wood for certified recycling streams. Serving Bloomington-Normal, McLean County, and Central Illinois.",
+  "provider": {
+    "@type": "LocalBusiness",
+    "name": "Kernovate Inc.",
+    "telephone": "+1-309-846-1070",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "107 Caroline St",
+      "addressLocality": "Bloomington",
+      "addressRegion": "IL",
+      "postalCode": "61701",
+      "addressCountry": "US"
+    }
+  },
+  "areaServed": [
+    {"@type": "State", "name": "Illinois"},
+    {"@type": "City", "name": "Bloomington"},
+    {"@type": "City", "name": "Normal"},
+    {"@type": "AdministrativeArea", "name": "McLean County"}
+  ],
+  "serviceType": "Mattress Recycling",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD",
+    "description": "Free residential drop-off. $40 flat-rate in-home pickup."
+  }
+};
+
 const GREEN       = "#5a9e52";
 const FOREST      = "#161d16";
 const FOREST_HERO = "#192219";
@@ -148,6 +181,10 @@ function CertifiedPartners() {
 export default function Recycling() {
   return (
     <div className="min-h-screen pb-24" style={{ backgroundColor: FOREST }}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(recyclingServiceSchema) }}
+      />
 
       {/* ── HERO ──────────────────────────────────────────────────────────── */}
       <div
